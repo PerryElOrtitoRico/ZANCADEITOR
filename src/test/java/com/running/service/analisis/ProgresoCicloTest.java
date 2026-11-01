@@ -121,7 +121,7 @@ class ProgresoCicloTest {
     }
 
     @Test
-    void idPlanHuerfano_secuentaComoExtra_tambienEnMarcas() {
+    void idPlanHuerfano_secuentaComoExtraPeroNoEntraEnMarcas() {
         // el plan se regeneró con otras fechas: el id de la sesión ya no existe
         LocalDate dia = plan.semanas().get(1).semana().lunes().plusDays(1);
         SalidaRegistro huerfana = salida("h", "c1-s9-2020-01-01", dia + "T08:00:00", 1440, 5000, 3);
@@ -129,6 +129,6 @@ class ProgresoCicloTest {
 
         assertEquals(24, d.semanas().get(1).hecho(), 1e-9);
         assertEquals(24, d.hechoPorDia().get(dia).minutos(), 1e-9);
-        assertEquals(288, d.evolucionMarcas().get(5.0).get(0).ritmoSegKm());
+        assertTrue(d.evolucionMarcas().isEmpty()); // no se sabe su tipo
     }
 }

@@ -108,13 +108,18 @@ public final class ProgresoCiclo {
         return lista;
     }
 
-    /** Solo cuentan las carreras, los tempos y las salidas extra (las demás del plan no son esfuerzos de marca). */
+    /** Solo cuentan las carreras, los tempos y las salidas extra de verdad (sin idPlan) (las demás del plan no son esfuerzos de marca). */
     private static Map<Double, List<Marca>> evolucion(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones) {
         List<SalidaRegistro> candidatas = new ArrayList<>();
         for (SalidaRegistro s : hechas) {
-            SesionGenerada sesion = s.idPlan() == null ? null : sesiones.get(s.idPlan());
-            if (sesion == null || sesion.salida().tipo() == TipoSalida.CARRERA
-                    || sesion.salida().tipo() == TipoSalida.TEMPO) {
+            // Con idPlan huérfano no se conoce el tipo (puede ser un trote suave del plan viejo): no entra
+            if (s.idPlan() == null) {
+                candidatas.add(s);
+                continue;
+            }
+            SesionGenerada sesion = sesiones.get(s.idPlan());
+            if (sesion != null && (sesion.salida().tipo() == TipoSalida.CARRERA
+                    || sesion.salida().tipo() == TipoSalida.TEMPO)) {
                 candidatas.add(s);
             }
         }
