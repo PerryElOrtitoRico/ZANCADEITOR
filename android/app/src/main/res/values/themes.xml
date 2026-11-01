@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Tema rústico: grises, bordes de 1 dp, esquinas de 3 dp, botones planos. El oscuro sale de values-night/colors.xml. -->
+    <style name="Theme.Running" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/foco</item>
+        <item name="colorPrimaryVariant">@color/foco</item>
+        <item name="colorOnPrimary">@color/campo</item>
+        <item name="colorSecondary">@color/foco</item>
+        <item name="colorOnSecondary">@color/campo</item>
+        <item name="colorSurface">@color/campo</item>
+        <item name="colorOnSurface">@color/texto</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:textColorPrimary">@color/texto</item>
+        <item name="android:textColorSecondary">@color/secundario</item>
+        <item name="android:textColorHint">@color/secundario</item>
+        <item name="colorControlNormal">@color/secundario</item>
+        <item name="colorControlActivated">@color/foco</item>
+        <item name="colorControlHighlight">@color/borde</item>
+        <item name="android:statusBarColor">@color/barra</item>
+        <item name="android:navigationBarColor">@color/barra</item>
+        <item name="android:windowLightStatusBar">@bool/barra_clara</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/barra_clara</item>
+        <item name="materialButtonStyle">@style/Widget.Running.Boton</item>
+        <item name="editTextStyle">@style/Widget.Running.Campo</item>
+        <item name="spinnerStyle">@style/Widget.Running.Desplegable</item>
+        <item name="tabStyle">@style/Widget.Running.Pestanas</item>
+        <item name="shapeAppearanceSmallComponent">@style/Forma.Running</item>
+        <item name="shapeAppearanceMediumComponent">@style/Forma.Running</item>
+        <item name="shapeAppearanceLargeComponent">@style/Forma.Running</item>
+    </style>
+
+    <!-- Botón plano: borde fino, esquinas casi rectas, sin sombra ni mayúsculas -->
+    <style name="Widget.Running.Boton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">3dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/borde</item>
+        <item name="backgroundTint">@color/barra</item>
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="rippleColor">@color/borde</item>
+    </style>
+
+    <!-- Campo de texto: fondo claro/oscuro, borde de 1 dp y azul con foco -->
+    <style name="Widget.Running.Campo" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/fondo_campo</item>
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:textColorHint">@color/secundario</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:minHeight">40dp</item>
+    </style>
+
+    <!-- Desplegable con el mismo borde -->
+    <style name="Widget.Running.Desplegable" parent="Widget.AppCompat.Spinner">
+        <item name="android:background">@drawable/fondo_desplegable</item>
+        <item name="android:popupBackground">@color/campo</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">28dp</item>
+    </style>
+
+    <!-- Pestañas: grises, sin mayúsculas, subrayado azul en la elegida -->
+    <style name="Widget.Running.Pestanas" parent="Widget.MaterialComponents.TabLayout">
+        <item name="android:background">@color/barra</item>
+        <item name="tabIndicatorColor">@color/foco</item>
+        <item name="tabIndicatorHeight">2dp</item>
+        <item name="tabTextColor">@color/secundario</item>
+        <item name="tabSelectedTextColor">@color/texto</item>
+        <item name="tabRippleColor">@color/borde</item>
+        <item name="tabTextAppearance">@style/Running.TextoPestana</item>
+        <item name="tabMode">fixed</item>
+        <item name="tabGravity">fill</item>
+    </style>
+
+    <style name="Running.TextoPestana" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Esquinas casi rectas (3 dp) en todo -->
+    <style name="Forma.Running" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">3dp</item>
+    </style>
+
+    <style name="Running.Etiqueta" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textColor">@color/secundario</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+    </style>
+
+    <style name="Running.SubtituloBarra" parent="TextAppearance.AppCompat.Small">
+        <item name="android:textColor">@color/secundario</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Texto de la barra superior -->
+    <style name="Running.TituloBarra" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+</resources>
