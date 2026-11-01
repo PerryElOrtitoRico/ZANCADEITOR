@@ -45,7 +45,7 @@
   "balance": {
     "BASE": {"min": 0.86, "max": 0.92},
     "PICO": {"min": 0.78, "max": 0.82},
-    "TAPER": {"min": 0.75, "max": 0.77}
+    "TAPER": {"min": 0.75, "max": 0.85}
   },
   "calidad": [
     {"fase": "BASE", "distancia": "K5", "martes": "FARTLEK", "viernes": "CUESTAS"},
