@@ -1,0 +1,223 @@
+package com.running.app.ui;
+
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+
+import com.running.app.App;
+import com.running.app.R;
+import com.running.app.datos.RegistroIlegibleException;
+import com.running.app.logica.EntradaManual;
+import com.running.app.logica.GuardadoSalida;
+import com.running.app.logica.OpcionesSalida;
+import com.running.app.logica.TextosSesion;
+import com.running.registro.ActividadTcx;
+import com.running.registro.LectorTcx;
+import com.running.registro.PlanArchivo;
+import com.running.registro.RegistroArchivo;
+import com.running.registro.RegistroMutable;
+import com.running.registro.SalidaRegistro;
+import com.running.registro.SesionPlan;
+import com.running.registro.TcxInvalidoException;
+import com.running.registro.Vinculador;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Carga una salida hecha: desde un TCX (que llega por Compartir, Abrir con o el selector de archivos) o a mano. Siempre
+ * muestra la confirmación: a qué sesión corresponde (la propuesta, las demás de la semana o «Salida extra»), cómo terminé
+ * y una nota. Hasta tocar Guardar no se modifica nada.
+ */
+public class CargarSalidaActivity extends AppCompatActivity {
+
+    /** El TCX viene en el {@code data} del intent (con permiso de lectura) o, si no hay uri, en este extra. */
+    public static final String EXTRA_TCX = "tcx";
+    public static final String EXTRA_MANUAL = "manual";
+
+    private PlanArchivo plan;
+    private ActividadTcx actividad;
+    private List<OpcionesSalida.Opcion> opciones = new ArrayList<>();
+    private Spinner elegirSesion;
+    private Spinner comoTermine;
+    private EditText nota;
+    private EditText campoFecha;
+    private EditText campoTiempo;
+    private EditText campoKm;
+    private boolean manual;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Long activo = App.almacen().activo();
+        plan = activo == null ? null : App.almacen().plan(activo);
+        if (plan == null) {
+            terminarConAviso("Falta el plan", "Primero cargá un plan en la pestaña Planes. No se guardó nada.");
+            return;
+        }
+        manual = getIntent().getBooleanExtra(EXTRA_MANUAL, false);
+        RegistroArchivo registro;
+        try {
+            registro = App.almacen().registro(plan.cicloId());
+        } catch (RegistroIlegibleException e) {
+            terminarConAviso("No se pudo leer el registro", e.getMessage());
+            return;
+        }
+        if (!manual) {
+            try {
+                actividad = LectorTcx.leer(leerTcx());
+            } catch (TcxInvalidoException e) {
+                terminarConAviso("No se pudo leer el TCX", e.getMessage() + " No se guardó nada.");
+                return;
+            } catch (IOException | SecurityException e) {
+                terminarConAviso("No se pudo leer el archivo", String.valueOf(e.getMessage()) + " No se guardó nada.");
+                return;
+            }
+        }
+
+        setContentView(R.layout.activity_cargar_salida);
+        Toolbar barra = findViewById(R.id.barra_cargar);
+        barra.setNavigationOnClickListener(v -> finish());
+        elegirSesion = findViewById(R.id.elegir_sesion);
+        comoTermine = findViewById(R.id.como_termine);
+        nota = findViewById(R.id.campo_nota);
+        campoFecha = findViewById(R.id.campo_fecha);
+        campoTiempo = findViewById(R.id.campo_tiempo);
+        campoKm = findViewById(R.id.campo_km);
+        findViewById(R.id.guardar).setOnClickListener(v -> guardar());
+        findViewById(R.id.cancelar).setOnClickListener(v -> finish());
+
+        List<String> como = new ArrayList<>(List.of("Sin decir", "1", "2", "3", "4", "5"));
+        comoTermine.setAdapter(adaptador(como));
+
+        TextView resumen = findViewById(R.id.resumen);
+        if (manual) {
+            findViewById(R.id.manual).setVisibility(android.view.View.VISIBLE);
+            campoFecha.setText(LocalDate.now().toString());
+            resumen.setText("Salida cargada a mano");
+            armarOpciones(registro, LocalDate.now().toString(), sesionDelDia(LocalDate.now().toString()), null);
+            // Al escribir otra fecha completa se vuelven a ofrecer las sesiones de esa semana.
+            campoFecha.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence t, int a, int b, int c) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence t, int a, int b, int c) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable e) {
+                    String f = e.toString().trim();
+                    try {
+                        LocalDate.parse(f);
+                    } catch (RuntimeException ex) {
+                        return;
+                    }
+                    armarOpciones(registroActual(), f, sesionDelDia(f), null);
+                }
+            });
+        } else {
+            SalidaRegistro propia = RegistroMutable.desdeTcx(actividad, null, null, null);
+            SesionPlan propuesta = Vinculador.proponer(actividad, plan, registro).orElse(null);
+            boolean yaEstaba = false;
+            for (SalidaRegistro s : registro.salidas()) {
+                if (s.id().equals(propia.id())) yaEstaba = true;
+            }
+            resumen.setText(TextosSesion.diaYFecha(actividad.fecha()) + "\n"
+                    + "Tiempo: " + TextosSesion.tiempo(actividad.segundos()) + "\n"
+                    + "Distancia: " + TextosSesion.km(actividad.metros()) + "\n"
+                    + "Ritmo medio: " + TextosSesion.ritmo(actividad.segundos(), actividad.metros()) + "\n"
+                    + "FC media: " + (actividad.fcMedia() == null ? "—" : actividad.fcMedia() + " ppm")
+                    + (yaEstaba ? "\n\nEste archivo ya estaba cargado: si guardás, se actualiza (no se duplica)." : ""));
+            armarOpciones(registro, actividad.fecha(), propuesta, propia.id());
+        }
+    }
+
+    private void armarOpciones(RegistroArchivo registro, String fecha, SesionPlan propuesta, String idPropio) {
+        opciones = OpcionesSalida.armar(plan, registro, fecha, propuesta, idPropio);
+        List<String> textos = new ArrayList<>();
+        for (OpcionesSalida.Opcion o : opciones) textos.add(o.texto());
+        elegirSesion.setAdapter(adaptador(textos));
+        elegirSesion.setSelection(OpcionesSalida.indiceInicial(opciones, propuesta));
+    }
+
+    /** La sesión del plan de ese día, si hay una. */
+    private SesionPlan sesionDelDia(String fecha) {
+        for (SesionPlan s : plan.sesiones()) {
+            if (s.fecha().equals(fecha)) return s;
+        }
+        return null;
+    }
+
+    private RegistroArchivo registroActual() {
+        try {
+            return App.almacen().registro(plan.cicloId());
+        } catch (RegistroIlegibleException e) {
+            return new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of());
+        }
+    }
+
+    private ArrayAdapter<String> adaptador(List<String> textos) {
+        ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, textos);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return a;
+    }
+
+    private byte[] leerTcx() throws IOException {
+        Uri uri = getIntent().getData();
+        if (uri != null) return Archivos.leerBytes(getContentResolver(), uri);
+        byte[] bytes = getIntent().getByteArrayExtra(EXTRA_TCX);
+        if (bytes == null) throw new IOException("No llegó ningún archivo.");
+        return bytes;
+    }
+
+    private void guardar() {
+        try {
+            // Se relee el registro recién ahora: es lo que hay en disco, no lo que había al abrir la pantalla.
+            RegistroArchivo registro = App.almacen().registro(plan.cicloId());
+            OpcionesSalida.Opcion elegida = opciones.get(elegirSesion.getSelectedItemPosition());
+            String idPlan = elegida.sesion() == null ? null : elegida.sesion().id();
+            int p = comoTermine.getSelectedItemPosition();
+            Integer como = p == 0 ? null : p;
+            String texto = nota.getText().toString().strip();
+            String notaFinal = texto.isEmpty() ? null : texto;
+            SalidaRegistro salida;
+            if (manual) {
+                salida = RegistroMutable.manual(UUID.randomUUID().toString(), EntradaManual.inicio(campoFecha.getText().toString()),
+                        EntradaManual.segundos(campoTiempo.getText().toString()), EntradaManual.metros(campoKm.getText().toString()),
+                        idPlan, como, notaFinal);
+            } else {
+                salida = RegistroMutable.desdeTcx(actividad, idPlan, como, notaFinal);
+            }
+            App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.guardar(registro, salida));
+            Toast.makeText(this, "Salida guardada", Toast.LENGTH_SHORT).show();
+            finish();
+        } catch (IllegalArgumentException e) {
+            Dialogos.aviso(this, "No se pudo guardar", e.getMessage());
+        } catch (RegistroIlegibleException e) {
+            Dialogos.aviso(this, "No se pudo leer el registro", e.getMessage());
+        } catch (IOException e) {
+            Dialogos.aviso(this, "No se pudo guardar", String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Un aviso y, al aceptarlo, se cierra la pantalla sin haber tocado nada. */
+    private void terminarConAviso(String titulo, String mensaje) {
+        new AlertDialog.Builder(this).setTitle(titulo).setMessage(mensaje).setCancelable(false)
+                .setPositiveButton("Aceptar", (d, w) -> finish()).show();
+    }
+}

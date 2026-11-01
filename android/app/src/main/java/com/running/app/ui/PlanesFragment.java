@@ -52,8 +52,8 @@ public class PlanesFragment extends Fragment {
     private void alElegirArchivo(Uri uri) {
         if (uri == null) return;
         try {
-            String texto = Archivos.leerTexto(requireContext().getContentResolver(), uri);
-            ((MainActivity) requireActivity()).cargarTexto(texto);
+            byte[] contenido = Archivos.leerBytes(requireContext().getContentResolver(), uri);
+            ((MainActivity) requireActivity()).recibir(contenido, uri);
         } catch (IOException | SecurityException e) {
             Dialogos.aviso(requireContext(), "No se pudo leer el archivo", String.valueOf(e.getMessage()));
         }

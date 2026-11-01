@@ -19,6 +19,11 @@ final class Archivos {
     }
 
     static String leerTexto(ContentResolver cr, Uri uri) throws IOException {
+        return new String(leerBytes(cr, uri), StandardCharsets.UTF_8);
+    }
+
+    /** El contenido del archivo tal cual (un TCX se decodifica en {@code LectorTcx}). */
+    static byte[] leerBytes(ContentResolver cr, Uri uri) throws IOException {
         try (InputStream in = cr.openInputStream(uri)) {
             if (in == null) throw new IOException("No se pudo abrir el archivo");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -26,9 +31,9 @@ final class Archivos {
             int n;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
-                if (out.size() > MAXIMO) throw new IOException("El archivo es demasiado grande para ser un plan");
+                if (out.size() > MAXIMO) throw new IOException("El archivo es demasiado grande para ser un plan o un TCX");
             }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return out.toByteArray();
         }
     }
 

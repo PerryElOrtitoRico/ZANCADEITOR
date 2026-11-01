@@ -13,6 +13,8 @@ import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -101,8 +103,23 @@ public class InicioFragment extends Fragment {
             if (posicion < dias.size()) sesionSel = dias.get(posicion).id();
         }));
         v.findViewById(R.id.abrir_sesion).setOnClickListener(x -> abrirSesion());
+        v.findViewById(R.id.cargar_tcx).setOnClickListener(x -> selector.launch(new String[]{"*/*"}));
+        v.findViewById(R.id.cargar_a_mano).setOnClickListener(x -> startActivity(
+                new Intent(requireContext(), CargarSalidaActivity.class).putExtra(CargarSalidaActivity.EXTRA_MANUAL, true)));
         return v;
     }
+
+    /** El selector de archivos del sistema: el TCX (o un plan) se reconoce por su contenido. */
+    private final ActivityResultLauncher<String[]> selector =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                try {
+                    byte[] contenido = Archivos.leerBytes(requireContext().getContentResolver(), uri);
+                    ((MainActivity) requireActivity()).recibir(contenido, uri);
+                } catch (IOException | SecurityException e) {
+                    Dialogos.aviso(requireContext(), "No se pudo leer el archivo", String.valueOf(e.getMessage()));
+                }
+            });
 
     /** Escucha un desplegable e ignora los eventos que se disparan al llenarlo por código. */
     private final class AlElegir implements AdapterView.OnItemSelectedListener {

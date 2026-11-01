@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.tabs.TabLayout;
 import com.running.app.App;
 import com.running.app.R;
+import com.running.app.logica.TipoArchivo;
 import com.running.registro.JsonRunning;
 import com.running.registro.PlanArchivo;
 
@@ -106,19 +107,48 @@ public class MainActivity extends AppCompatActivity {
     private void manejarIntent(Intent intent) {
         if (intent == null) return;
         String accion = intent.getAction();
-        String texto = null;
+        Uri uri = null;
+        byte[] contenido = null;
         try {
             if (Intent.ACTION_SEND.equals(accion)) {
-                Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                texto = uri != null ? Archivos.leerTexto(getContentResolver(), uri) : intent.getStringExtra(Intent.EXTRA_TEXT);
-            } else if (Intent.ACTION_VIEW.equals(accion) && intent.getData() != null) {
-                texto = Archivos.leerTexto(getContentResolver(), intent.getData());
+                uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (uri == null && intent.getStringExtra(Intent.EXTRA_TEXT) != null) {
+                    contenido = intent.getStringExtra(Intent.EXTRA_TEXT).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+            } else if (Intent.ACTION_VIEW.equals(accion)) {
+                uri = intent.getData();
             }
+            if (uri != null) contenido = Archivos.leerBytes(getContentResolver(), uri);
         } catch (IOException | SecurityException e) {
             Dialogos.aviso(this, "No se pudo leer el archivo", String.valueOf(e.getMessage()));
             return;
         }
-        if (texto != null) cargarTexto(texto);
+        if (contenido != null) recibir(contenido, uri);
+    }
+
+    /**
+     * Qué hacer con un archivo, según su contenido: un plan se carga; un TCX abre la confirmación de la salida; cualquier
+     * otra cosa avisa y no toca nada.
+     */
+    void recibir(byte[] contenido, Uri uri) {
+        switch (TipoArchivo.de(contenido)) {
+            case PLAN:
+                cargarTexto(new String(contenido, java.nio.charset.StandardCharsets.UTF_8));
+                break;
+            case TCX:
+                Intent i = new Intent(this, CargarSalidaActivity.class);
+                if (uri != null) {
+                    i.setData(uri);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } else {
+                    i.putExtra(CargarSalidaActivity.EXTRA_TCX, contenido);
+                }
+                startActivity(i);
+                break;
+            default:
+                Dialogos.aviso(this, "No se reconoce el archivo",
+                        "No es un TCX ni un plan de RUNNING. No se cambió nada.");
+        }
     }
 
     /** Carga un plan; lo deja activo y muestra la pestaña Sesión. Si ya estaba (mismo ciclo), lo reemplaza y conserva lo anotado. */

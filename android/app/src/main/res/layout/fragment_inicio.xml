@@ -87,6 +87,20 @@
                 android:layout_marginTop="16dp"
                 android:text="Abrir sesión" />
 
+            <Button
+                android:id="@+id/cargar_tcx"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Cargar archivo (TCX)" />
+
+            <Button
+                android:id="@+id/cargar_a_mano"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Cargar a mano" />
+
             <TextView
                 android:id="@+id/titulo_tabla"
                 style="@style/Running.Etiqueta"
