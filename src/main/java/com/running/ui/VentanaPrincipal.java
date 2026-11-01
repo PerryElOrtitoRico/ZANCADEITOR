@@ -18,6 +18,8 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import panel.cliente.ConexionPanel;
+import panel.cliente.PanelCompartido;
 import javax.swing.WindowConstants;
 
 /** Ventana con las pestañas Corredor, Plantillas, Macrociclo, Plan y Progreso, barra de estado y menú Panel. */
@@ -25,7 +27,7 @@ public final class VentanaPrincipal extends JFrame {
 
     private final JLabel barraEstado = new JLabel(" ");
 
-    private VentanaPrincipal(Database db) {
+    private VentanaPrincipal(Database db, PanelCompartido panel) {
         super("RUNNING");
         setIconImages(Estilo.iconos());
 
@@ -34,7 +36,7 @@ public final class VentanaPrincipal extends JFrame {
         pestanas.addTab("Plantillas", new PlantillasPanel(new TablasRepo(db), this::estado));
         pestanas.addTab("Macrociclo", new MacrocicloPanel(new CicloRepo(db), this::estado));
         pestanas.addTab("Plan", new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
-                new RegistroRepo(db), this::estado));
+                new RegistroRepo(db), panel, this::estado));
         pestanas.addTab("Progreso", new ProgresoPanel(new CicloRepo(db), new CorredorRepo(db), new RegistroRepo(db),
                 this::estado));
 
@@ -43,7 +45,7 @@ public final class VentanaPrincipal extends JFrame {
             if (pestanas.getSelectedComponent() instanceof Recargable r) r.recargar();
         });
 
-        setJMenuBar(armarMenu());
+        setJMenuBar(armarMenu(panel));
         JPanel contenido = new JPanel(new BorderLayout());
         contenido.add(armarBarra(), BorderLayout.NORTH);
         contenido.add(pestanas, BorderLayout.CENTER);
@@ -54,6 +56,7 @@ public final class VentanaPrincipal extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
+                panel.close(); // primero: así el hilo de envío no sobrevive a un fallo al cerrar la base
                 try {
                     db.close();
                 } catch (Exception ignorada) {
@@ -65,14 +68,13 @@ public final class VentanaPrincipal extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private JMenuBar armarMenu() {
+    private JMenuBar armarMenu(PanelCompartido panel) {
         JMenuBar barra = new JMenuBar();
-        JMenu panel = new JMenu("Panel");
+        JMenu menuPanel = new JMenu("Panel");
         JMenuItem conexion = new JMenuItem("Conexión con el panel…");
-        conexion.setEnabled(false); // el diálogo llega con la conexión al panel
-        conexion.setToolTipText("Todavía no disponible.");
-        panel.add(conexion);
-        barra.add(panel);
+        conexion.addActionListener(e -> ConexionPanelDialog.mostrar(this, panel));
+        menuPanel.add(conexion);
+        barra.add(menuPanel);
         return barra;
     }
 
@@ -115,9 +117,11 @@ public final class VentanaPrincipal extends JFrame {
                     JOptionPane.ERROR_MESSAGE);
             return;
         }
+        PanelCompartido panel = new PanelCompartido(ConexionPanel.abrir(Database.rutaPorDefecto().getParent()));
         try {
-            new VentanaPrincipal(db).setVisible(true);
+            new VentanaPrincipal(db, panel).setVisible(true);
         } catch (RuntimeException e) {
+            panel.close();
             try {
                 db.close();
             } catch (Exception ignorada) {

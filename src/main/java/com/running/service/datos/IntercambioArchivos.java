@@ -22,8 +22,15 @@ import java.time.format.DateTimeParseException;
  */
 public final class IntercambioArchivos {
 
-    /** Resultado de importar: las salidas que traía el archivo y cuántas se omitieron por ser de otro ciclo. */
-    public record Importacion(int total, int omitidas) {
+    /**
+     * Resultado de importar: las salidas que traía el archivo y cuántas se omitieron por ser de otro ciclo.
+     * {@code registro} es el archivo leído (null si no se lo guardó).
+     */
+    public record Importacion(int total, int omitidas, RegistroArchivo registro) {
+        public Importacion(int total, int omitidas) {
+            this(total, omitidas, null);
+        }
+
         public String mensaje() {
             if (total == 0) return "El archivo no tiene salidas.";
             int nuevas = total - omitidas;
@@ -58,7 +65,7 @@ public final class IntercambioArchivos {
         RegistroArchivo registro = JsonRunning.registroDeJson(texto);
         for (SalidaRegistro s : registro.salidas()) validar(s);
         int omitidas = repo.importar(registro);
-        return new Importacion(registro.salidas().size(), omitidas);
+        return new Importacion(registro.salidas().size(), omitidas, registro);
     }
 
     /** Escribe a un temporal y lo reemplaza, así un corte no deja el archivo a medias. */

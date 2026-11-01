@@ -9,9 +9,12 @@ import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.Zona;
 import com.running.model.Zonas;
+import com.running.panel.EnvioRegistro;
+import com.running.registro.PlanArchivo;
 import com.running.registro.SalidaRegistro;
 import com.running.service.analisis.ProgresoCiclo;
 import com.running.service.analisis.ResumenSemana;
+import com.running.service.calculo.ArmadorPlan;
 import com.running.service.calculo.EditorPlan;
 import com.running.service.calculo.EntradaPlan;
 import com.running.service.calculo.GeneradorPlan;
@@ -46,6 +49,8 @@ import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import panel.cliente.ConexionPanel;
+import panel.cliente.PanelCompartido;
 
 /**
  * Pestaña Plan: los parámetros arriba, la lista de semanas con su resumen y, debajo, la grilla de la semana elegida.
@@ -60,6 +65,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private final CorredorRepo corredorRepo;
     private final TablasRepo tablasRepo;
     private final RegistroRepo registroRepo;
+    private final PanelCompartido panel;
     private final Consumer<String> estado;
 
     private final JComboBox<OpcionCiclo> comboCiclo = new JComboBox<>();
@@ -84,12 +90,13 @@ final class PlanPanel extends JPanel implements Recargable {
     private String errorProgreso;
 
     PlanPanel(CicloRepo ciclos, CorredorRepo corredorRepo, TablasRepo tablasRepo, RegistroRepo registroRepo,
-              Consumer<String> estado) {
+              PanelCompartido panel, Consumer<String> estado) {
         super(new BorderLayout(0, 8));
         this.ciclos = ciclos;
         this.corredorRepo = corredorRepo;
         this.tablasRepo = tablasRepo;
         this.registroRepo = registroRepo;
+        this.panel = panel;
         this.estado = estado;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
@@ -466,12 +473,31 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             IntercambioArchivos.Importacion r = IntercambioArchivos.importarRegistro(fc.getSelectedFile().toPath(),
                     registroRepo);
-            estado.accept(r.mensaje());
-            Avisos.info(this, "Importar registro", r.mensaje());
+            // Ya está guardado: el panel es aparte y un error suyo no deshace la importación
+            String aviso = r.mensaje() + enviarAlPanel(r);
+            estado.accept(aviso);
+            Avisos.info(this, "Importar registro", aviso);
             analizar();
             mostrarPlan(Math.max(0, tablaSemanas.getSelectedRow()));
         } catch (SQLException | RuntimeException e) {
             Avisos.error(this, "No se pudo importar el registro", e);
+        }
+    }
+
+    /** Manda las salidas importadas al panel; devuelve el texto para el aviso (vacío si no hay panel activo). */
+    private String enviarAlPanel(IntercambioArchivos.Importacion importacion) {
+        try {
+            ConexionPanel conexion = panel.get();
+            if (conexion == null || !conexion.activo() || importacion.registro() == null) return "";
+            PlanArchivo delPlan = null;
+            if (plan != null) {
+                delPlan = ArmadorPlan.armar(cicloId, plan, zonasDelPlan(corredorRepo.cargar()));
+            }
+            String mensaje = EnvioRegistro.mensaje(EnvioRegistro.enviar(conexion, importacion.registro(), delPlan,
+                    System.currentTimeMillis()));
+            return mensaje == null ? "" : "\n" + mensaje;
+        } catch (SQLException | RuntimeException e) {
+            return "\nNo se pudo mandar al panel; el registro quedó importado igual.";
         }
     }
 
