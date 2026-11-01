@@ -1,8 +1,11 @@
 package com.running.app.ui;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -11,10 +14,16 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.tabs.TabLayout;
 import com.running.app.App;
 import com.running.app.R;
+import com.running.registro.JsonRunning;
+import com.running.registro.PlanArchivo;
 
 import java.io.IOException;
 
-/** Inicio de RUNNING: pestañas Sesión · Planes · Exportar y el interruptor de modo oscuro en el menú. */
+/**
+ * Inicio de RUNNING: pestañas Sesión · Planes · Exportar y el interruptor de modo oscuro en el menú. También recibe el
+ * plan que llega por el menú Compartir o "Abrir con" de Android, sin mirar el nombre ni el tipo del archivo (decide el
+ * campo "formato").
+ */
 public class MainActivity extends AppCompatActivity {
 
     private static final String ESTADO_PESTANA = "pestana";
@@ -49,7 +58,16 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             TabLayout.Tab tab = pestanas.getTabAt(savedInstanceState.getInt(ESTADO_PESTANA, 0));
             if (tab != null) tab.select();
+        } else {
+            manejarIntent(getIntent());
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        manejarIntent(intent);
     }
 
     @Override
@@ -62,15 +80,60 @@ public class MainActivity extends AppCompatActivity {
         Fragment f;
         switch (posicion) {
             case 1:
-                f = TextoFragment.con("Planes");
+                f = new PlanesFragment();
                 break;
             case 2:
-                f = TextoFragment.con("Exportar");
+                f = TextoFragment.con("Exportar: todavía no está");
                 break;
             default:
-                f = TextoFragment.con("Sesión");
+                f = new InicioFragment();
         }
         getSupportFragmentManager().beginTransaction().replace(R.id.contenido, f).commit();
+    }
+
+    /** Muestra la pestaña Sesión (y la rearma si ya estaba ahí). */
+    void irASesion() {
+        if (pestanas.getSelectedTabPosition() == 0) {
+            mostrar(0);
+        } else {
+            TabLayout.Tab tab = pestanas.getTabAt(0);
+            if (tab != null) tab.select();
+        }
+    }
+
+    /** Un archivo recibido por Compartir (ACTION_SEND) o "Abrir con" (ACTION_VIEW). */
+    @SuppressWarnings("deprecation")
+    private void manejarIntent(Intent intent) {
+        if (intent == null) return;
+        String accion = intent.getAction();
+        String texto = null;
+        try {
+            if (Intent.ACTION_SEND.equals(accion)) {
+                Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                texto = uri != null ? Archivos.leerTexto(getContentResolver(), uri) : intent.getStringExtra(Intent.EXTRA_TEXT);
+            } else if (Intent.ACTION_VIEW.equals(accion) && intent.getData() != null) {
+                texto = Archivos.leerTexto(getContentResolver(), intent.getData());
+            }
+        } catch (IOException | SecurityException e) {
+            Dialogos.aviso(this, "No se pudo leer el archivo", String.valueOf(e.getMessage()));
+            return;
+        }
+        if (texto != null) cargarTexto(texto);
+    }
+
+    /** Carga un plan; lo deja activo y muestra la pestaña Sesión. Si ya estaba (mismo ciclo), lo reemplaza y conserva lo anotado. */
+    void cargarTexto(String texto) {
+        try {
+            PlanArchivo plan = JsonRunning.planDeJson(texto.replace("\uFEFF", "").strip());
+            App.almacen().guardarPlan(plan);
+            App.almacen().activar(plan.cicloId());
+            Toast.makeText(this, "Plan cargado: " + plan.titulo(), Toast.LENGTH_SHORT).show();
+            irASesion();
+        } catch (IllegalArgumentException e) {
+            Dialogos.aviso(this, "No se pudo cargar", String.valueOf(e.getMessage()));
+        } catch (IOException e) {
+            Dialogos.aviso(this, "No se pudo guardar", String.valueOf(e.getMessage()));
+        }
     }
 
     @Override

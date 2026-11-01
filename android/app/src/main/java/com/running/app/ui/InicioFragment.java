@@ -1,0 +1,262 @@
+package com.running.app.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import android.widget.TableLayout;
+import android.widget.TableRow;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.running.app.App;
+import com.running.app.R;
+import com.running.app.logica.Sesiones;
+import com.running.app.logica.TextosSesion;
+import com.running.registro.PlanArchivo;
+import com.running.registro.SalidaRegistro;
+import com.running.registro.SesionPlan;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.TreeSet;
+
+/**
+ * Pestaña Sesión: elegir plan, semana y día, abrir la sesión y ver las sesiones ya anotadas. Abre en la semana y el día
+ * de hoy (o el más cercano que tenga el plan).
+ */
+public class InicioFragment extends Fragment {
+
+    private static final String ESTADO_SEMANA = "semana";
+    private static final String ESTADO_SESION = "sesion";
+
+    private View conPlan;
+    private TextView sinPlan;
+    private Spinner elegirPlan;
+    private Spinner elegirSemana;
+    private Spinner elegirDia;
+    private TableLayout tabla;
+    private TextView tituloTabla;
+
+    private List<PlanArchivo> planes = new ArrayList<>();
+    private List<Integer> semanas = new ArrayList<>();
+    private List<SesionPlan> dias = new ArrayList<>();
+    /** 0 = todavía sin elegir: se arma con la semana de hoy. */
+    private int semanaSel;
+    private String sesionSel;
+    /** true mientras se llenan los desplegables por código (para ignorar los eventos que eso dispara). */
+    private boolean cargando;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup contenedor, @Nullable Bundle estado) {
+        View v = inflater.inflate(R.layout.fragment_inicio, contenedor, false);
+        conPlan = v.findViewById(R.id.con_plan);
+        sinPlan = v.findViewById(R.id.sin_plan);
+        elegirPlan = v.findViewById(R.id.elegir_plan);
+        elegirSemana = v.findViewById(R.id.elegir_semana);
+        elegirDia = v.findViewById(R.id.elegir_dia);
+        tabla = v.findViewById(R.id.tabla_sesiones);
+        tituloTabla = v.findViewById(R.id.titulo_tabla);
+        if (estado != null) {
+            semanaSel = estado.getInt(ESTADO_SEMANA, 0);
+            sesionSel = estado.getString(ESTADO_SESION);
+        }
+
+        elegirPlan.setOnItemSelectedListener(new AlElegir(posicion -> {
+            if (posicion >= planes.size()) return;
+            PlanArchivo plan = planes.get(posicion);
+            Long activo = App.almacen().activo();
+            if (activo != null && activo == plan.cicloId()) return;
+            try {
+                App.almacen().activar(plan.cicloId());
+            } catch (IOException e) {
+                // el plan se usa igual en esta pantalla
+            }
+            semanaSel = 0;
+            sesionSel = null;
+            rearmar(plan);
+        }));
+        elegirSemana.setOnItemSelectedListener(new AlElegir(posicion -> {
+            if (posicion >= semanas.size() || semanas.get(posicion) == semanaSel) return;
+            semanaSel = semanas.get(posicion);
+            sesionSel = null;
+            Long activo = App.almacen().activo();
+            PlanArchivo plan = activo == null ? null : planDe(activo);
+            if (plan != null) armarDias(plan);
+        }));
+        elegirDia.setOnItemSelectedListener(new AlElegir(posicion -> {
+            if (posicion < dias.size()) sesionSel = dias.get(posicion).id();
+        }));
+        v.findViewById(R.id.abrir_sesion).setOnClickListener(x -> abrirSesion());
+        return v;
+    }
+
+    /** Escucha un desplegable e ignora los eventos que se disparan al llenarlo por código. */
+    private final class AlElegir implements AdapterView.OnItemSelectedListener {
+        private final java.util.function.IntConsumer accion;
+
+        AlElegir(java.util.function.IntConsumer accion) {
+            this.accion = accion;
+        }
+
+        @Override
+        public void onItemSelected(AdapterView<?> parent, View view, int posicion, long id) {
+            if (!cargando) accion.accept(posicion);
+        }
+
+        @Override
+        public void onNothingSelected(AdapterView<?> parent) {
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        recargar();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle salida) {
+        super.onSaveInstanceState(salida);
+        salida.putInt(ESTADO_SEMANA, semanaSel);
+        salida.putString(ESTADO_SESION, sesionSel);
+    }
+
+    private PlanArchivo planDe(long cicloId) {
+        for (PlanArchivo p : planes) {
+            if (p.cicloId() == cicloId) return p;
+        }
+        return null;
+    }
+
+    /** Vuelve a leer los planes del almacén y rearma los desplegables y la tabla. */
+    private void recargar() {
+        planes = App.almacen().planes();
+        boolean hay = !planes.isEmpty();
+        conPlan.setVisibility(hay ? View.VISIBLE : View.GONE);
+        sinPlan.setVisibility(hay ? View.GONE : View.VISIBLE);
+        if (!hay) return;
+
+        Long activo = App.almacen().activo();
+        int indice = 0;
+        List<String> nombres = new ArrayList<>();
+        for (int i = 0; i < planes.size(); i++) {
+            PlanArchivo p = planes.get(i);
+            nombres.add(TextosSesion.nombrePlan(p));
+            if (activo != null && activo == p.cicloId()) indice = i;
+        }
+        PlanArchivo plan = planes.get(indice);
+        if (activo == null || activo != plan.cicloId()) {
+            try {
+                App.almacen().activar(plan.cicloId());
+            } catch (IOException e) {
+                // sin poder guardarlo, se usa igual
+            }
+        }
+        cargando = true;
+        elegirPlan.setAdapter(adaptador(nombres));
+        elegirPlan.setSelection(indice);
+        cargando = false;
+        rearmar(plan);
+    }
+
+    /** Semanas, días y tabla de sesiones anotadas del plan elegido. */
+    private void rearmar(PlanArchivo plan) {
+        TreeSet<Integer> s = new TreeSet<>();
+        for (SesionPlan x : plan.sesiones()) s.add(x.semana());
+        semanas = new ArrayList<>(s);
+        if (!semanas.contains(semanaSel)) {
+            semanaSel = semanas.isEmpty() ? 0 : Sesiones.semanaDe(plan, LocalDate.now());
+            sesionSel = null;
+        }
+        List<String> textos = new ArrayList<>();
+        for (int x : semanas) textos.add(String.valueOf(x));
+        cargando = true;
+        elegirSemana.setAdapter(adaptador(textos));
+        if (semanas.contains(semanaSel)) elegirSemana.setSelection(semanas.indexOf(semanaSel));
+        cargando = false;
+        armarDias(plan);
+        dibujarTabla(plan);
+    }
+
+    /** Los días de la semana elegida; elige el de hoy (o el siguiente) la primera vez, y después el que ya estaba. */
+    private void armarDias(PlanArchivo plan) {
+        dias = Sesiones.deSemana(plan, semanaSel);
+        List<String> textos = new ArrayList<>();
+        int indice = -1;
+        for (int i = 0; i < dias.size(); i++) {
+            textos.add(TextosSesion.lineaDia(dias.get(i)));
+            if (dias.get(i).id().equals(sesionSel)) indice = i;
+        }
+        if (indice < 0 && !dias.isEmpty()) {
+            SesionPlan inicial = Sesiones.sesionInicial(dias, LocalDate.now());
+            indice = dias.indexOf(inicial);
+        }
+        sesionSel = indice < 0 ? null : dias.get(indice).id();
+        cargando = true;
+        elegirDia.setAdapter(adaptador(textos));
+        if (indice >= 0) elegirDia.setSelection(indice);
+        cargando = false;
+    }
+
+    private ArrayAdapter<String> adaptador(List<String> textos) {
+        ArrayAdapter<String> a = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, textos);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return a;
+    }
+
+    /** Tabla Fecha | Distancia | Tiempo | Ritmo | FC con las salidas ya anotadas del plan. */
+    private void dibujarTabla(PlanArchivo plan) {
+        tabla.removeAllViews();
+        List<SalidaRegistro> salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).salidas());
+        salidas.sort(Comparator.comparing(SalidaRegistro::inicio));
+        tituloTabla.setText("Sesiones anotadas: " + salidas.size());
+        tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC"));
+        for (SalidaRegistro s : salidas) {
+            tabla.addView(fila(false, TextosSesion.fechaCorta(s.inicio()), TextosSesion.km(s.metros()),
+                    TextosSesion.tiempo(s.segundos()), TextosSesion.ritmo(s.segundos(), s.metros()),
+                    s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia())));
+        }
+    }
+
+    private TableRow fila(boolean encabezado, String... textos) {
+        TableRow fila = new TableRow(requireContext());
+        for (String t : textos) {
+            TextView c = new TextView(requireContext());
+            c.setText(t);
+            c.setGravity(Gravity.CENTER);
+            c.setTextSize(13);
+            c.setPadding(dp(4), dp(8), dp(4), dp(8));
+            c.setTextColor(requireContext().getColor(R.color.texto));
+            c.setBackgroundResource(encabezado ? R.drawable.celda_encabezado : R.drawable.celda);
+            if (encabezado) c.setTypeface(c.getTypeface(), android.graphics.Typeface.BOLD);
+            fila.addView(c, new TableRow.LayoutParams(0, TableRow.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return fila;
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    private void abrirSesion() {
+        Long activo = App.almacen().activo();
+        if (activo == null || sesionSel == null) return;
+        Intent i = new Intent(requireContext(), SesionActivity.class);
+        i.putExtra(SesionActivity.EXTRA_PLAN, (long) activo);
+        i.putExtra(SesionActivity.EXTRA_SESION, sesionSel);
+        startActivity(i);
+    }
+}
