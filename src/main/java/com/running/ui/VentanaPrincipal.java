@@ -1,0 +1,129 @@
+package com.running.ui;
+
+import com.running.service.datos.CorredorRepo;
+import com.running.service.datos.Database;
+import com.running.service.datos.TablasRepo;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingConstants;
+import javax.swing.WindowConstants;
+
+/** Ventana con las pestañas Corredor, Plantillas, Macrociclo, Plan y Progreso, barra de estado y menú Panel. */
+public final class VentanaPrincipal extends JFrame {
+
+    private final JLabel barraEstado = new JLabel(" ");
+
+    private VentanaPrincipal(Database db) {
+        super("RUNNING");
+        setIconImages(Estilo.iconos());
+
+        JTabbedPane pestanas = new JTabbedPane();
+        pestanas.addTab("Corredor", new CorredorPanel(new CorredorRepo(db), this::estado));
+        pestanas.addTab("Plantillas", new PlantillasPanel(new TablasRepo(db), this::estado));
+        pestanas.addTab("Macrociclo", vacio("Macrociclo: todavía no disponible."));
+        pestanas.addTab("Plan", vacio("Plan: todavía no disponible."));
+        pestanas.addTab("Progreso", vacio("Progreso: todavía no disponible."));
+
+        setJMenuBar(armarMenu());
+        JPanel contenido = new JPanel(new BorderLayout());
+        contenido.add(armarBarra(), BorderLayout.NORTH);
+        contenido.add(pestanas, BorderLayout.CENTER);
+        contenido.add(armarEstado(db), BorderLayout.SOUTH);
+        setContentPane(contenido);
+
+        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                try {
+                    db.close();
+                } catch (Exception ignorada) {
+                    // se está cerrando el programa
+                }
+            }
+        });
+        setSize(1100, 760);
+        setLocationRelativeTo(null);
+    }
+
+    private JMenuBar armarMenu() {
+        JMenuBar barra = new JMenuBar();
+        JMenu panel = new JMenu("Panel");
+        JMenuItem conexion = new JMenuItem("Conexión con el panel…");
+        conexion.setEnabled(false); // el diálogo llega con la conexión al panel
+        conexion.setToolTipText("Todavía no disponible.");
+        panel.add(conexion);
+        barra.add(panel);
+        return barra;
+    }
+
+    /** Barra superior con los cuatro discos y el nombre. */
+    private static JPanel armarBarra() {
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 7));
+        barra.setBackground(Estilo.CABECERA);
+        barra.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Estilo.BORDE));
+        barra.add(Estilo.discos());
+        JLabel nombre = new JLabel("RUNNING");
+        nombre.setFont(nombre.getFont().deriveFont(java.awt.Font.BOLD));
+        barra.add(nombre);
+        return barra;
+    }
+
+    private JPanel armarEstado(Database db) {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Estilo.BORDE),
+                BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        barraEstado.setForeground(Estilo.GRIS);
+        p.add(barraEstado, BorderLayout.CENTER);
+        JLabel datos = new JLabel("Datos: " + Database.rutaPorDefecto());
+        datos.setForeground(Estilo.GRIS);
+        p.add(datos, BorderLayout.EAST);
+        return p;
+    }
+
+    private void estado(String texto) {
+        barraEstado.setText(texto);
+    }
+
+    private static JPanel vacio(String texto) {
+        JPanel p = new JPanel(new BorderLayout());
+        JLabel l = new JLabel(texto, SwingConstants.CENTER);
+        l.setForeground(Estilo.GRIS);
+        p.add(l, BorderLayout.CENTER);
+        return p;
+    }
+
+    /** Abre la base y muestra la ventana; si la base no abre, muestra el motivo y sale sin tocar nada. */
+    public static void iniciar() {
+        Database db;
+        try {
+            db = Database.abrir(Database.rutaPorDefecto());
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, e.getMessage(), "No se pudo abrir la base de datos",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        try {
+            new VentanaPrincipal(db).setVisible(true);
+        } catch (RuntimeException e) {
+            try {
+                db.close();
+            } catch (Exception ignorada) {
+                // ya se informa el error original
+            }
+            JOptionPane.showMessageDialog(null, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
