@@ -184,4 +184,34 @@ class ProgresoCicloTest {
     void hoyDelCiclo_sinCicloPrevioEsAhora() {
         assertEquals(HOY, EntradaPlan.hoyDelCiclo(Optional.empty(), HOY));
     }
+
+    @Test
+    void extrasSinFc_noCambianElBalanceTotal() {
+        SesionGenerada s = sesion(0, TipoSalida.FUNDACION);
+        SalidaRegistro base = salida("a", s.id(), s.dia().fecha() + "T08:00:00", 1800, 5000, null);
+        Double sin = ProgresoCiclo.calcular(1, plan, List.of(base), ZONAS).totales().balanceEstimado();
+        assertTrue(sin != null);
+
+        LocalDate otraSemana = plan.semanas().get(2).semana().lunes();
+        List<SalidaRegistro> conExtras = List.of(base,
+                sinFc("x1", otraSemana.plusDays(1)), sinFc("x2", otraSemana.plusDays(2)),
+                sinFc("x3", otraSemana.plusDays(3)));
+        ProgresoCiclo.Datos d = ProgresoCiclo.calcular(1, plan, conExtras, ZONAS);
+
+        assertEquals(sin, d.totales().balanceEstimado(), 1e-9);
+        assertEquals(0, d.semanas().get(2).evaluable(), 1e-9);
+        assertEquals(30, d.semanas().get(0).evaluable(), 1e-9);
+        assertEquals(30 + 3 * 20, d.totales().minutosHechos(), 1e-9);
+    }
+
+    @Test
+    void soloExtrasSinFc_noHayBalance() {
+        LocalDate lunes = plan.semanas().get(1).semana().lunes();
+        ProgresoCiclo.Datos d = ProgresoCiclo.calcular(1, plan, List.of(sinFc("x", lunes.plusDays(1))), ZONAS);
+        assertNull(d.totales().balanceEstimado());
+    }
+
+    private static SalidaRegistro sinFc(String id, LocalDate dia) {
+        return new SalidaRegistro(id, null, dia + "T08:00:00", 1200, 3000, null, null, null, null, null, "manual", null);
+    }
 }

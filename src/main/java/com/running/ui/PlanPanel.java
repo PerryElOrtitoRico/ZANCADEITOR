@@ -364,7 +364,7 @@ final class PlanPanel extends JPanel implements Recargable {
             case 5 -> r == null ? "—" : Textos.duracion(r.hecho());
             case 6 -> hecho ? Textos.porcentaje(r.cumplimiento()) : "—";
             case 7 -> s.planilla() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—";
-            default -> hecho ? Textos.porcentaje(r.balanceEstimado()) : "—";
+            default -> r != null && r.evaluable() > 0 ? Textos.porcentaje(r.balanceEstimado()) : "—";
         };
     }
 

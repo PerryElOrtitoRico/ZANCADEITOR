@@ -28,7 +28,8 @@ public final class ProgresoCiclo {
 
     /**
      * Totales del ciclo. {@code cumplimiento} es hecho / planilla (0 sin planilla); {@code balanceEstimado} es la
-     * fracción estimada del tiempo hecho en baja intensidad, o null si todavía no hay nada hecho. Los minutos y km
+     * fracción estimada del tiempo en baja intensidad sobre el tiempo evaluable (el que tiene FC o bloques), o null si
+     * no hay nada evaluable. Los minutos y km
      * son los de las semanas del plan; lo hecho en otras fechas está en {@code fueraDelPlan}.
      */
     public record Totales(int salidas, double minutosPlanilla, double minutosHechos, double km, double cumplimiento,
@@ -77,14 +78,16 @@ public final class ProgresoCiclo {
         double planilla = 0;
         double hecho = 0;
         double km = 0;
+        double evaluable = 0;
         double bajaPonderada = 0;
         for (ResumenSemana r : semanas) {
             planilla += r.planilla();
             hecho += r.hecho();
             km += r.kmHechos();
-            bajaPonderada += r.balanceEstimado() * r.hecho();
+            evaluable += r.evaluable();
+            bajaPonderada += r.balanceEstimado() * r.evaluable();
         }
-        Double balance = hecho > 0 ? bajaPonderada / hecho : null;
+        Double balance = evaluable > 0 ? bajaPonderada / evaluable : null;
         return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance, fuera);
     }
 

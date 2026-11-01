@@ -95,7 +95,8 @@ public final class AnalisisPlan {
 
         List<ResumenSemana> resumen = new ArrayList<>();
         semanas.forEach((n, a) -> resumen.add(new ResumenSemana(n, a.planilla, a.hecho, a.metros / 1000.0,
-                a.planilla > 0 ? a.hecho / a.planilla : 0, a.evaluable > 0 ? a.baja / a.evaluable : 0)));
+                a.planilla > 0 ? a.hecho / a.planilla : 0, a.evaluable > 0 ? a.baja / a.evaluable : 0,
+                a.evaluable)));
         return new Analisis(List.copyOf(resumen), new FueraDelPlan(salidasFuera, minutosFuera, metrosFuera / 1000.0));
     }
 

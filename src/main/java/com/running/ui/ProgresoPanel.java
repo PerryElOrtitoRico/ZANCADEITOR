@@ -225,7 +225,7 @@ final class ProgresoPanel extends JPanel implements Recargable {
             planilla[i] = Math.round(s.planilla());
             hecho[i] = Math.round(r.hecho());
             bajaPlan[i] = s.planilla() > 0 ? Math.round(s.balanceBaja() * 1000) / 10.0 : Double.NaN;
-            bajaHecho[i] = r.hecho() > 0 ? Math.round(r.balanceEstimado() * 1000) / 10.0 : Double.NaN;
+            bajaHecho[i] = r.evaluable() > 0 ? Math.round(r.balanceEstimado() * 1000) / 10.0 : Double.NaN;
         }
         reemplazar(panelCumplimiento, Graficos.barras("Cumplimiento por semana (hecho / planilla)", "%", semanas,
                 Map.of("Cumplimiento", cumplimiento)));
@@ -266,7 +266,7 @@ final class ProgresoPanel extends JPanel implements Recargable {
                     Textos.duracion(s.planilla()), Textos.duracion(r.hecho()), hay ? Textos.porcentaje(r.cumplimiento()) : "—",
                     String.format(Locale.ROOT, "%.1f", r.kmHechos()).replace('.', ','),
                     s.planilla() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—",
-                    hay ? Textos.porcentaje(r.balanceEstimado()) : "—"});
+                    r.evaluable() > 0 ? Textos.porcentaje(r.balanceEstimado()) : "—"});
         }
         tablaSemanas.refrescar();
 
