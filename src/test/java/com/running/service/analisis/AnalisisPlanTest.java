@@ -121,4 +121,13 @@ class AnalisisPlanTest {
         assertEquals(0, r.planilla(), 1e-9);
         assertEquals(0, r.cumplimiento(), 1e-9);
     }
+
+    @Test
+    void idPlanQueElPlanYaNoTiene_cuentaComoExtraEnLaSemanaDeSuFecha() {
+        // plan regenerado: el id viejo no existe, la salida cae por fecha (2026-11-04 es de la semana 1)
+        ResumenSemana r = unica(plan(TEMPO), registro(salida("a", "c1-s1-2020-01-01", "2026-11-04", 1200, 4000, 150)));
+        assertEquals(20, r.hecho(), 1e-9);
+        assertEquals(4, r.kmHechos(), 1e-9);
+        assertEquals(1.0, r.balanceEstimado(), 1e-9); // extra con FC en Z2
+    }
 }

@@ -76,6 +76,8 @@ final class PlanPanel extends JPanel implements Recargable {
 
     private boolean actualizando;
     private long cicloId;
+    /** El ciclo cuyos parámetros muestran los campos de arriba; null si es uno nuevo. */
+    private Long parametrosDelCiclo;
     private PlanGenerado plan;
     /** Lo hecho del ciclo; null si no hay ciclo o no se pudo analizar. */
     private ProgresoCiclo.Datos progreso;
@@ -247,6 +249,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private void elegirCiclo(int filaPreferida) {
         Long id = opcionElegida().id();
         if (id == null) {
+            parametrosDelCiclo = null;
             plan = null;
             progreso = null;
             errorProgreso = null;
@@ -262,11 +265,15 @@ final class PlanPanel extends JPanel implements Recargable {
             }
             cicloId = id;
             plan = cargado.get();
-            Parametros p = plan.parametros();
-            comboDistancia.setSelectedItem(p.distancia());
-            comboNivel.setSelectedItem(p.nivel());
-            comboDias.setSelectedItem(p.dias());
-            campoFecha.setText(EntradaPlan.formatearFecha(p.carrera()));
+            // Solo al cambiar de ciclo: si no, se pisaría lo que el usuario está escribiendo
+            if (!id.equals(parametrosDelCiclo)) {
+                Parametros p = plan.parametros();
+                comboDistancia.setSelectedItem(p.distancia());
+                comboNivel.setSelectedItem(p.nivel());
+                comboDias.setSelectedItem(p.dias());
+                campoFecha.setText(EntradaPlan.formatearFecha(p.carrera()));
+                parametrosDelCiclo = id;
+            }
             analizar();
             mostrarPlan(filaPreferida >= 0 ? filaPreferida : semanaInicial());
         } catch (SQLException | RuntimeException e) {
@@ -370,9 +377,10 @@ final class PlanPanel extends JPanel implements Recargable {
 
             if (existente != null) {
                 int hechas = registroRepo.listar(existente).size();
-                if (hechas > 0 && !Avisos.confirmar(this, "Regenerar el ciclo",
-                        "El ciclo " + existente + " ya tiene " + hechas + (hechas == 1 ? " salida hecha" : " salidas hechas")
-                                + ".\nSe reemplaza el plan (incluidas las salidas que editaste); lo hecho se conserva.\n\n¿Regenerar?")) {
+                String conservado = hechas == 0 ? "" : "Las " + hechas + (hechas == 1 ? " salida hecha se conserva" : " salidas hechas se conservan")
+                        + " (aparecen como extra si cambió la fecha de la sesión).\n";
+                if (!Avisos.confirmar(this, "Regenerar el ciclo", "Vas a reemplazar el plan del ciclo " + existente
+                        + ".\nSe pierden las ediciones que hiciste en sus salidas.\n" + conservado + "\n¿Regenerar?")) {
                     return;
                 }
             }

@@ -152,4 +152,39 @@ class CicloRepoTest {
             assertEquals(enMemoria.semanas().get(1).sesiones(), enBase.semanas().get(1).sesiones());
         }
     }
+
+    @Test
+    void regenerarConOtrasFechas_conservaTodasLasSalidasHechas(@TempDir Path dir) throws Exception {
+        PlanGenerado viejo = DatosPrueba.plan(7, 1);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            RegistroRepo registro = new RegistroRepo(db);
+            repo.guardar(viejo);
+            String idViejo = viejo.semanas().get(0).sesiones().get(0).id();
+            registro.importar(DatosPrueba.registro(
+                    DatosPrueba.salida("v", idViejo, DatosPrueba.HOY.toString(), 1800),
+                    DatosPrueba.salida("x", null, DatosPrueba.HOY.plusDays(2).toString(), 900)));
+            var antes = registro.listar(7);
+            assertEquals(2, antes.size());
+
+            // mismo ciclo, otras fechas: los ids de las sesiones cambian
+            PlanGenerado nuevo = com.running.service.calculo.GeneradorPlan.generar(7,
+                    new com.running.model.Parametros(viejo.parametros().distancia(),
+                            viejo.parametros().carrera().plusWeeks(2), 1, 4, 170, DatosPrueba.HOY.plusWeeks(1)),
+                    com.running.service.calculo.Tablas.originales(), null);
+            repo.guardar(nuevo);
+
+            assertEquals(2, filasHechas(db));
+            assertEquals(antes, registro.listar(7));
+            assertTrue(nuevo.semanas().stream().flatMap(s -> s.sesiones().stream())
+                    .noneMatch(s -> s.id().equals(idViejo)));
+        }
+    }
+
+    private static int filasHechas(Database db) throws Exception {
+        try (var st = db.conexion().createStatement(); var rs = st.executeQuery("SELECT COUNT(*) FROM salida_hecha")) {
+            rs.next();
+            return rs.getInt(1);
+        }
+    }
 }

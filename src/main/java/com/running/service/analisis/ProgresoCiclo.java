@@ -91,7 +91,7 @@ public final class ProgresoCiclo {
                                                      Map<String, LocalDate> fechas) {
         Map<LocalDate, Double> minutos = new TreeMap<>();
         Map<LocalDate, Integer> como = new HashMap<>();
-        for (SalidaRegistro s : ordenadas(hechas, fechas)) {
+        for (SalidaRegistro s : ordenadas(hechas)) {
             SesionGenerada sesion = s.idPlan() == null ? null : sesiones.get(s.idPlan());
             LocalDate dia = sesion != null ? sesion.dia().fecha() : fechas.get(s.id());
             minutos.merge(dia, s.segundos() / 60.0, Double::sum);
@@ -102,7 +102,7 @@ public final class ProgresoCiclo {
         return res;
     }
 
-    private static List<SalidaRegistro> ordenadas(List<SalidaRegistro> hechas, Map<String, LocalDate> fechas) {
+    private static List<SalidaRegistro> ordenadas(List<SalidaRegistro> hechas) {
         List<SalidaRegistro> lista = new ArrayList<>(hechas);
         lista.sort(Comparator.comparing((SalidaRegistro s) -> s.inicio()).thenComparing(SalidaRegistro::id));
         return lista;
