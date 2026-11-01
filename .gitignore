@@ -1,0 +1,10 @@
+target/
+.superpowers/
+.idea/
+.vscode/
+*.iml
+*.db
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
