@@ -13,6 +13,11 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
 ## Requisitos
 
 - OpenJDK 21 y Maven 3.9.
+- La librería `panel:sync-core:1.0.0-SNAPSHOT` en el Maven local (`~/.m2`): no está en ningún repositorio público, así que sin instalarla `mvn compile` falla con un error de `panel:sync-core` sin resolver. Vive en el repo `Panel` (`~/Escritorio/Hobbies/programacion/Proyectos/Panel`, rama `main`); desde esa carpeta:
+
+  ```bash
+  mvn -q -pl sync-core -am install -DskipTests
+  ```
 - Para la app del celular: el SDK de Android y un celular con depuración USB (ver más abajo).
 
 ## Compilar, ejecutar y testear
@@ -44,7 +49,7 @@ flowchart LR
 
 1. En la PC, pestaña **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
 2. En el celular, cargá el plan con **Planes → Cargar plan**, o abrí el archivo desde **Compartir** o **Abrir con**.
-3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: elegí plan, semana y día, tocá **Abrir sesión** y después **Cargar archivo (TCX)**. También podés cargar la salida con **Cargar a mano**. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
+3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone la sesión del plan que corresponde. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
    Si una salida quedó mal, tocala en la tabla **Sesiones anotadas**: podés **corregirla** (se actualiza la misma salida, no se crea otra) o **borrarla**. Una salida borrada deja de verse en la app pero viaja en el registro marcada como borrada, y la PC la elimina al importar (y avisa al panel, si está activo).
 4. En la pestaña **Exportar**: **Compartir registro** o **Guardar en Descargas** (`running-registro-AAAA-MM-DD.json`). Pasá ese archivo a la PC.
 5. En la PC, **Plan → Importar registro**, y mirá **Progreso**. Importar el mismo registro dos veces no duplica nada.

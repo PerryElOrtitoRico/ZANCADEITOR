@@ -147,4 +147,12 @@ class LectorTcxTest {
         rechaza(tcx(ID + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>Infinity</DistanceMeters>")), "distancia");
         rechaza(tcx(ID + lap("<TotalTimeSeconds>0.4</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "tiempo");
     }
+
+    @Test
+    void idQueNoEmpiezaConUnaFecha() {
+        String malo = "<Id>hola mundo, no es fecha</Id>";
+        rechaza(tcx(malo + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "Id");
+        String imposible = "<Id>2026-13-45T08:10:16Z</Id>";
+        rechaza(tcx(imposible + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "Id");
+    }
 }

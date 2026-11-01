@@ -151,4 +151,17 @@ class AnalisisPlanTest {
         assertEquals(20, a.fueraDelPlan().minutos(), 1e-9);
         assertEquals(3, a.fueraDelPlan().km(), 1e-9);
     }
+
+    @Test
+    void unaFilaPorCadaSemana_tambienLasQueNoTienenSesiones() {
+        SesionPlan s1 = new SesionPlan("a", "2026-11-03", "FUNDACION", 1, "BASE", 30, List.of(bloque(2, 30)));
+        SesionPlan s3 = new SesionPlan("b", "2026-11-17", "FUNDACION", 3, "BASE", 30, List.of(bloque(2, 30)));
+
+        List<ResumenSemana> r = AnalisisPlan.resumir(plan(s1, s3), registro(
+                salida("x", null, "2026-11-10", 1200, 3000, 140)), ZONAS);
+
+        assertEquals(List.of(1, 2, 3), r.stream().map(ResumenSemana::semana).toList());
+        assertEquals(0, r.get(1).planilla(), 1e-9);
+        assertEquals(20, r.get(1).hecho(), 1e-9); // la extra del martes de la semana 2 cuenta ahí
+    }
 }

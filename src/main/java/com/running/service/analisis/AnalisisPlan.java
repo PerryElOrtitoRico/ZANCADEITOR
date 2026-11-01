@@ -40,7 +40,7 @@ public final class AnalisisPlan {
     public record Analisis(List<ResumenSemana> semanas, FueraDelPlan fueraDelPlan) {}
 
     /**
-     * Un resumen por cada semana del plan, en orden. Una salida vinculada cuenta en la semana de su sesión; una
+     * Un resumen por cada semana del plan, en orden (también las que no tienen sesiones). Una salida vinculada cuenta en la semana de su sesión; una
      * extra (o con {@code idPlan} que el plan ya no tiene) en la semana de su fecha; si cae fuera del plan no está
      * acá (ver {@link #analizar}).
      */
@@ -48,11 +48,36 @@ public final class AnalisisPlan {
         return analizar(plan, registro, zonas).semanas();
     }
 
-    /** Como {@link #resumir}, pero con lo hecho fuera del plan aparte, para no perderlo de vista. */
+    /**
+     * Como {@link #resumir}, pero con lo hecho fuera del plan aparte, para no perderlo de vista. Las semanas sin
+     * sesiones entre la primera y la última se deducen de las demás; para contar también las de los extremos hay que
+     * pasar los lunes ({@link #analizar(PlanArchivo, RegistroArchivo, List, Map)}).
+     */
     public static Analisis analizar(PlanArchivo plan, RegistroArchivo registro, List<Zona> zonas) {
+        TreeMap<Integer, LocalDate> lunes = new TreeMap<>();
+        for (SesionPlan s : plan.sesiones()) lunes.putIfAbsent(s.semana(), lunesDe(LocalDate.parse(s.fecha())));
+        if (!lunes.isEmpty()) {
+            int primera = lunes.firstKey();
+            int ultima = lunes.lastKey();
+            LocalDate base = lunes.get(primera);
+            for (int n = primera; n <= ultima; n++) lunes.putIfAbsent(n, base.plusWeeks(n - primera));
+        }
+        return analizar(plan, registro, zonas, lunes);
+    }
+
+    /**
+     * Como {@link #analizar(PlanArchivo, RegistroArchivo, List)}, con el lunes de cada semana del plan (número de
+     * semana a lunes): así hay una fila por cada semana, tenga o no sesiones.
+     */
+    public static Analisis analizar(PlanArchivo plan, RegistroArchivo registro, List<Zona> zonas,
+                                    Map<Integer, LocalDate> lunesDeSemana) {
         Map<String, SesionPlan> sesiones = new HashMap<>();
         Map<Integer, Acumulado> semanas = new TreeMap<>();
         Map<LocalDate, Integer> semanaDelLunes = new HashMap<>();
+        lunesDeSemana.forEach((n, l) -> {
+            semanas.put(n, new Acumulado());
+            semanaDelLunes.put(l, n);
+        });
         for (SesionPlan s : plan.sesiones()) {
             sesiones.put(s.id(), s);
             Acumulado a = semanas.computeIfAbsent(s.semana(), k -> new Acumulado());

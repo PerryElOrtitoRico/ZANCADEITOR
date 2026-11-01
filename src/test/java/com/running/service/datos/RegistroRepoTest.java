@@ -139,4 +139,44 @@ class RegistroRepoTest {
             }
         }
     }
+
+    @Test
+    void unaExtraYaGuardada_conservaSuCicloAlActualizarse(@TempDir Path dir) throws Exception {
+        PlanGenerado uno = DatosPrueba.plan(7, 1);
+        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo ciclos = new CicloRepo(db);
+            ciclos.guardar(uno);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(DatosPrueba.registro(DatosPrueba.salida("x", null, fecha, 1200)));
+            // Aparece un ciclo más nuevo que cubre la misma fecha: por fecha le tocaría el 8, pero ya es del 7
+            ciclos.guardar(DatosPrueba.plan(8, 1));
+
+            RegistroRepo.Resultado r = repo.importar(DatosPrueba.registro(DatosPrueba.salida("x", null, fecha, 1500)));
+
+            assertEquals(0, r.omitidas());
+            assertEquals(java.util.Map.of(7L, 1), r.porCiclo());
+            assertEquals(1500, repo.listar(7).get(0).segundos());
+            assertEquals(0, repo.listar(8).size());
+        }
+    }
+
+    @Test
+    void importar_cuentaLasQueQuedanSinCicloYLasDeCadaCiclo(@TempDir Path dir) throws Exception {
+        PlanGenerado uno = DatosPrueba.plan(7, 1);
+        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(uno);
+            RegistroRepo repo = new RegistroRepo(db);
+
+            RegistroRepo.Resultado r = repo.importar(DatosPrueba.registro(
+                    DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800),
+                    DatosPrueba.salida("b", null, fecha, 1200),
+                    DatosPrueba.salida("lejos", null, "2020-01-01", 1200)));
+
+            assertEquals(1, r.sinCiclo());
+            assertEquals(java.util.Map.of(7L, 2), r.porCiclo());
+            assertEquals(0, r.omitidas());
+        }
+    }
 }

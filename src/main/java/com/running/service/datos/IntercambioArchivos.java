@@ -15,6 +15,10 @@ import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Los archivos que van y vienen del celular: el plan que se exporta y el registro que se importa. Un archivo que
@@ -23,10 +27,16 @@ import java.time.format.DateTimeParseException;
 public final class IntercambioArchivos {
 
     /**
-     * Resultado de importar: las salidas que traía el archivo, cuántas se omitieron por ser de otro ciclo y cuántas
-     * venían borradas. {@code registro} es el archivo leído (null si no se lo guardó).
+     * Resultado de importar: las salidas que traía el archivo, cuántas se omitieron por ser de otro ciclo, cuántas
+     * venían borradas, cuántas quedaron sin ciclo y cuántas se guardaron en cada ciclo. {@code registro} es el
+     * archivo leído (null si no se lo guardó).
      */
-    public record Importacion(int total, int omitidas, int borradas, RegistroArchivo registro) {
+    public record Importacion(int total, int omitidas, int borradas, int sinCiclo, SortedMap<Long, Integer> porCiclo,
+                              RegistroArchivo registro) {
+        public Importacion(int total, int omitidas, int borradas, RegistroArchivo registro) {
+            this(total, omitidas, borradas, 0, new TreeMap<>(), registro);
+        }
+
         public Importacion(int total, int omitidas) {
             this(total, omitidas, 0, null);
         }
@@ -34,9 +44,16 @@ public final class IntercambioArchivos {
         public String mensaje() {
             if (total == 0) return "El archivo no tiene salidas.";
             int nuevas = total - omitidas - borradas;
-            java.util.List<String> frases = new java.util.ArrayList<>();
-            if (nuevas > 0) {
-                frases.add(nuevas == 1 ? "Se importó 1 salida." : "Se importaron " + nuevas + " salidas.");
+            int conCiclo = porCiclo.values().stream().mapToInt(Integer::intValue).sum();
+            List<String> frases = new ArrayList<>();
+            if (conCiclo > 0) {
+                frases.add(salidas(conCiclo) + aCiclos());
+            } else if (sinCiclo == 0 && nuevas > 0) {
+                frases.add(salidas(nuevas) + ".");
+            }
+            if (sinCiclo > 0) {
+                frases.add((sinCiclo == 1 ? "1 salida quedó" : sinCiclo + " salidas quedaron")
+                        + " sin ciclo: su fecha no cae en ninguno de los ciclos guardados.");
             }
             if (borradas > 0) {
                 frases.add(borradas == 1 ? "Se aplicó el borrado de 1 salida."
@@ -47,6 +64,19 @@ public final class IntercambioArchivos {
                         + " por ser de otro ciclo.");
             }
             return String.join(" ", frases);
+        }
+
+        private static String salidas(int n) {
+            return n == 1 ? "Se importó 1 salida" : "Se importaron " + n + " salidas";
+        }
+
+        /** « al ciclo 7.» o, con varios, «: 3 al ciclo 7 y 2 al ciclo 8.» */
+        private String aCiclos() {
+            if (porCiclo.size() == 1) return " al ciclo " + porCiclo.firstKey() + ".";
+            List<String> partes = new ArrayList<>();
+            porCiclo.forEach((ciclo, n) -> partes.add(n + " al ciclo " + ciclo));
+            String ultima = partes.remove(partes.size() - 1);
+            return ": " + (partes.isEmpty() ? ultima : String.join(", ", partes) + " y " + ultima) + ".";
         }
     }
 
@@ -69,7 +99,8 @@ public final class IntercambioArchivos {
         RegistroArchivo registro = JsonRunning.registroDeJson(texto);
         for (SalidaRegistro s : registro.salidas()) validar(s);
         RegistroRepo.Resultado r = repo.importar(registro);
-        return new Importacion(registro.salidas().size(), r.omitidas(), r.borradas(), registro);
+        return new Importacion(registro.salidas().size(), r.omitidas(), r.borradas(), r.sinCiclo(), r.porCiclo(),
+                registro);
     }
 
     /** Escribe a un temporal y lo reemplaza, así un corte no deja el archivo a medias. */

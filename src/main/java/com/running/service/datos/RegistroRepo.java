@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Salidas hechas, importadas del celular. Cada salida queda asignada a un ciclo: el de su sesión del plan o, si es
- * extra (o su sesión ya no existe), el que cubre su fecha. Importar nunca borra y no pisa las de otros ciclos.
+ * extra (o su sesión ya no existe), el que cubre su fecha. Importar solo borra las que llegan marcadas como borradas y no pisa las de otros ciclos.
  */
 public final class RegistroRepo {
 
@@ -22,35 +22,48 @@ public final class RegistroRepo {
     }
 
     /**
-     * Lo que pasó al importar: {@code omitidas} son las de otro ciclo que no se tocaron y {@code borradas} las que
-     * llegaron marcadas como borradas en el celular (se eliminaron de la base si estaban).
+     * Lo que pasó al importar: {@code omitidas} son las de otro ciclo que no se tocaron, {@code borradas} las que
+     * llegaron marcadas como borradas en el celular (se eliminaron de la base si estaban), {@code sinCiclo} las
+     * guardadas sin ningún ciclo que las cubra y {@code porCiclo} cuántas se guardaron en cada ciclo.
      */
-    public record Resultado(int omitidas, int borradas) {}
+    public record Resultado(int omitidas, int borradas, int sinCiclo, java.util.SortedMap<Long, Integer> porCiclo) {}
 
     /**
-     * Agrega las salidas del archivo; una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza. Una
-     * marcada como borrada se elimina de la base.
+     * Agrega las salidas del archivo. Una vinculada a una sesión va al ciclo de esa sesión; una extra (o con una
+     * sesión que ya no existe) conserva el ciclo con que ya estaba guardada y, si es nueva, va al ciclo que cubre su
+     * fecha. Una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza; si su sesión es de otro ciclo
+     * que el guardado, se omite. Una marcada como borrada se elimina de la base.
      */
     public Resultado importar(RegistroArchivo registro) throws SQLException {
         return db.transaccion(c -> {
             int omitidas = 0;
             int borradas = 0;
+            int sinCiclo = 0;
+            java.util.SortedMap<Long, Integer> porCiclo = new java.util.TreeMap<>();
             for (SalidaRegistro s : registro.salidas()) {
                 if (s.estaBorrada()) {
                     borrar(c, s.id());
                     borradas++;
                     continue;
                 }
-                Long ciclo = cicloDe(c, s);
+                Long delPlan = cicloDeLaSesion(c, s);
                 Long actual = cicloGuardado(c, s.id());
-                if (actual != null && ciclo != null && !actual.equals(ciclo)) {
-                    omitidas++;
-                    continue;
+                Long ciclo;
+                if (delPlan != null) {
+                    if (actual != null && !actual.equals(delPlan)) {
+                        omitidas++;
+                        continue;
+                    }
+                    ciclo = delPlan;
+                } else {
+                    // Por fecha no se discute: si ya tenía ciclo se lo conserva y se actualiza
+                    ciclo = actual != null ? actual : cicloDeLaFecha(c, s);
                 }
-                if (ciclo == null) ciclo = actual;
                 guardar(c, s, ciclo);
+                if (ciclo == null) sinCiclo++;
+                else porCiclo.merge(ciclo, 1, Integer::sum);
             }
-            return new Resultado(omitidas, borradas);
+            return new Resultado(omitidas, borradas, sinCiclo, porCiclo);
         });
     }
 
@@ -85,16 +98,19 @@ public final class RegistroRepo {
         return List.copyOf(lista);
     }
 
-    private static Long cicloDe(Connection c, SalidaRegistro s) throws SQLException {
-        if (s.idPlan() != null) {
-            try (PreparedStatement ps = c.prepareStatement("SELECT ciclo_id FROM salida_plan WHERE id = ?")) {
-                ps.setString(1, s.idPlan());
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) return rs.getLong(1);
-                }
+    /** El ciclo de la sesión a la que está vinculada la salida; null si es extra o la sesión ya no existe. */
+    private static Long cicloDeLaSesion(Connection c, SalidaRegistro s) throws SQLException {
+        if (s.idPlan() == null) return null;
+        try (PreparedStatement ps = c.prepareStatement("SELECT ciclo_id FROM salida_plan WHERE id = ?")) {
+            ps.setString(1, s.idPlan());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
             }
         }
-        // Si hay varios ciclos que cubren la fecha, el más nuevo
+    }
+
+    /** El ciclo que cubre la fecha de la salida (el más nuevo si hay varios); null si ninguno. */
+    private static Long cicloDeLaFecha(Connection c, SalidaRegistro s) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT ciclo_id FROM semana GROUP BY ciclo_id"
                 + " HAVING MIN(lunes) <= ? AND date(MAX(lunes), '+6 days') >= ? ORDER BY ciclo_id DESC LIMIT 1")) {
             String fecha = s.inicio().substring(0, 10);

@@ -1,6 +1,7 @@
 package com.running.app.logica;
 
 import com.running.registro.BloquePlan;
+import com.running.registro.NombresTipo;
 import com.running.registro.PlanArchivo;
 import com.running.registro.SesionPlan;
 import com.running.registro.ZonaPlan;
@@ -60,12 +61,12 @@ public final class TextosSesion {
     /** "Base · 50 min"; sin la duración si la sesión no tiene (la carrera). */
     public static String faseYDuracion(SesionPlan s) {
         String fase = capitalizar(s.fase());
-        return s.minutos() > 0 ? fase + " · " + numero(s.minutos()) + " min" : fase;
+        return s.minutos() > 0 ? fase + " · " + Math.round(s.minutos()) + " min" : fase;
     }
 
-    /** "SERIES_CORTAS" → "Series cortas". */
+    /** "SERIES_CORTAS" → "Series cortas", "FUNDACION" → "Fundación" (igual que en la PC). */
     public static String tipo(String nombre) {
-        return capitalizar(nombre);
+        return NombresTipo.de(nombre);
     }
 
     /** "2026-10-30" → "vie 30/10". */
@@ -110,10 +111,9 @@ public final class TextosSesion {
         return String.format(Locale.ROOT, "%d:%02d", segKm / 60, segKm % 60);
     }
 
-    /** Sin ceros de más y con coma: 1.0 → "1", 1.5 → "1,5". */
+    /** Sin ceros de más y con coma, con un decimal como mucho (igual que la PC): 1.0 → "1", 1.5 → "1,5". */
     private static String numero(double v) {
-        if (v == Math.rint(v)) return String.valueOf((long) v);
-        return String.valueOf(v).replace('.', ',');
+        return (v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v)).replace('.', ',');
     }
 
     private static String capitalizar(String enMayusculas) {

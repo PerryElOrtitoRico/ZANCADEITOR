@@ -4,6 +4,7 @@ import com.running.model.Bloque;
 import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.TipoSalida;
+import com.running.registro.NombresTipo;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,22 +16,7 @@ public final class Textos {
     private Textos() {}
 
     public static String nombre(TipoSalida tipo) {
-        return switch (tipo) {
-            case RECUPERACION -> "Recuperación";
-            case FUNDACION -> "Fundación";
-            case LARGA -> "Larga";
-            case FINAL_RAPIDO -> "Final rápido";
-            case TEMPO -> "Tempo";
-            case CRUCERO -> "Crucero";
-            case LARGA_VELOCIDAD -> "Larga con velocidad";
-            case LARGA_FINAL_RAPIDO -> "Larga con final rápido";
-            case FARTLEK -> "Fartlek";
-            case CUESTAS -> "Cuestas";
-            case SERIES_CORTAS -> "Series cortas";
-            case SERIES_LARGAS -> "Series largas";
-            case SERIES_MIXTAS -> "Series mixtas";
-            case CARRERA -> "Carrera";
-        };
+        return NombresTipo.de(tipo.name());
     }
 
     public static String nombre(Distancia d) {

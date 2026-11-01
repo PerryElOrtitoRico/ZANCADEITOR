@@ -33,7 +33,16 @@ public final class ProgresoCiclo {
      * son los de las semanas del plan; lo hecho en otras fechas está en {@code fueraDelPlan}.
      */
     public record Totales(int salidas, double minutosPlanilla, double minutosHechos, double km, double cumplimiento,
-                          Double balanceEstimado, AnalisisPlan.FueraDelPlan fueraDelPlan) {}
+                          Double balanceEstimado, AnalisisPlan.FueraDelPlan fueraDelPlan,
+                          double minutosPlanillaHastaHoy) {
+        /**
+         * Hecho / lo planeado hasta hoy (0 si todavía no había nada planeado). Es lo que sirve para saber cómo se va
+         * a mitad de ciclo; {@code cumplimiento} es contra el ciclo completo.
+         */
+        public double cumplimientoHastaHoy() {
+            return minutosPlanillaHastaHoy > 0 ? minutosHechos / minutosPlanillaHastaHoy : 0;
+        }
+    }
 
     /** {@code evolucionMarcas}: por distancia (km), cada vez que mejoró la marca, en orden de fecha. */
     public record Datos(List<ResumenSemana> semanas, Totales totales, Map<LocalDate, Hecho> hechoPorDia,
@@ -46,6 +55,12 @@ public final class ProgresoCiclo {
      * @throws IllegalStateException si alguna salida tiene una fecha de inicio inválida
      */
     public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, List<Zona> zonas) {
+        return calcular(cicloId, plan, todas, zonas, LocalDate.now());
+    }
+
+    /** Como {@link #calcular(long, PlanGenerado, List, List)}, con el «hoy» con que se mide el cumplimiento hasta hoy. */
+    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, List<Zona> zonas,
+                                 LocalDate hoy) {
         // Las borradas en el celular no cuentan para nada
         List<SalidaRegistro> hechas = todas.stream().filter(s -> !s.estaBorrada()).toList();
         Map<String, SesionGenerada> sesiones = new HashMap<>();
@@ -56,14 +71,17 @@ public final class ProgresoCiclo {
 
         AnalisisPlan.Analisis analisis;
         try {
+            // Con los lunes del plan: una fila por cada semana, también las que no tienen sesiones
+            Map<Integer, LocalDate> lunes = new TreeMap<>();
+            plan.semanas().forEach(s -> lunes.put(s.semana().numero(), s.semana().lunes()));
             analisis = AnalisisPlan.analizar(ArmadorPlan.armar(cicloId, plan, zonas),
                     new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
-                            com.running.registro.RegistroArchivo.VERSION, hechas), zonas);
+                            com.running.registro.RegistroArchivo.VERSION, hechas), zonas, lunes);
         } catch (RuntimeException e) {
             throw new IllegalStateException("No se pudo analizar lo hecho: " + e.getMessage(), e);
         }
         List<ResumenSemana> semanas = analisis.semanas();
-        return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan()), hechoPorDia(hechas, sesiones, fechas),
+        return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan(), plan, hoy), hechoPorDia(hechas, sesiones, fechas),
                 evolucion(hechas, sesiones));
     }
 
@@ -76,7 +94,14 @@ public final class ProgresoCiclo {
         }
     }
 
-    private static Totales totales(List<ResumenSemana> semanas, int salidas, AnalisisPlan.FueraDelPlan fuera) {
+    private static Totales totales(List<ResumenSemana> semanas, int salidas, AnalisisPlan.FueraDelPlan fuera,
+                                   PlanGenerado plan, LocalDate hoy) {
+        double hastaHoy = 0;
+        for (SemanaPlan semana : plan.semanas()) {
+            for (SesionGenerada s : semana.sesiones()) {
+                if (!s.dia().carrera() && !s.dia().fecha().isAfter(hoy)) hastaHoy += s.salida().minutos();
+            }
+        }
         double planilla = 0;
         double hecho = 0;
         double km = 0;
@@ -90,7 +115,8 @@ public final class ProgresoCiclo {
             bajaPonderada += r.balanceEstimado() * r.evaluable();
         }
         Double balance = evaluable > 0 ? bajaPonderada / evaluable : null;
-        return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance, fuera);
+        return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance, fuera,
+                hastaHoy);
     }
 
     /** Una salida vinculada cuenta en el día de su sesión; una extra, en el suyo. */

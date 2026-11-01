@@ -1,6 +1,7 @@
 package com.running.ui;
 
 import com.running.service.analisis.AnalisisPlan;
+import com.running.service.analisis.ProgresoCiclo;
 import com.running.service.calculo.Textos;
 import java.util.Locale;
 
@@ -8,6 +9,11 @@ import java.util.Locale;
 final class TextosProgreso {
 
     private TextosProgreso() {}
+
+    /** El cumplimiento contra lo planeado hasta hoy; «—» si todavía no había nada planeado. */
+    static String cumplimientoHastaHoy(ProgresoCiclo.Totales t) {
+        return t.minutosPlanillaHastaHoy() > 0 ? Textos.porcentaje(t.cumplimientoHastaHoy()) : "—";
+    }
 
     /** «2 salidas · 40 min · 7,0 km»: lo hecho en fechas que no son de ninguna semana del plan. */
     static String fueraDelPlan(AnalisisPlan.FueraDelPlan f) {

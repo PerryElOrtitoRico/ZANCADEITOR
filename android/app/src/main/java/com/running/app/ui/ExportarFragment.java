@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -134,7 +135,10 @@ public class ExportarFragment extends Fragment {
         }
     }
 
-    /** Android 10 o más: crea el archivo en Descargas sin pedir permisos. */
+    /**
+     * Android 10 o más: crea el archivo en Descargas sin pedir permisos. Si algo falla (también por una excepción
+     * inesperada del sistema), se borra la fila pendiente para no dejar un archivo a medias en Descargas.
+     */
     private void guardarConMediaStore(RegistroArchivo r) {
         ContentResolver cr = requireContext().getContentResolver();
         ContentValues valores = new ContentValues();
@@ -142,20 +146,29 @@ public class ExportarFragment extends Fragment {
         valores.put(MediaStore.Downloads.MIME_TYPE, "application/json");
         valores.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
         valores.put(MediaStore.Downloads.IS_PENDING, 1);
-        Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores);
-        if (uri == null) {
-            Dialogos.aviso(requireContext(), "No se pudo guardar", "Android no dejó crear el archivo en Descargas.");
-            return;
-        }
-        try (OutputStream out = cr.openOutputStream(uri)) {
-            if (out == null) throw new IOException("No se pudo abrir el archivo para guardar");
-            out.write(Exportacion.contenido(r).getBytes(StandardCharsets.UTF_8));
+        Uri uri = null;
+        try {
+            uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores);
+            if (uri == null) {
+                Dialogos.aviso(requireContext(), "No se pudo guardar", "Android no dejó crear el archivo en Descargas.");
+                return;
+            }
+            try (OutputStream out = cr.openOutputStream(uri)) {
+                if (out == null) throw new IOException("No se pudo abrir el archivo para guardar");
+                out.write(Exportacion.contenido(r).getBytes(StandardCharsets.UTF_8));
+            }
             ContentValues listo = new ContentValues();
             listo.put(MediaStore.Downloads.IS_PENDING, 0);
             cr.update(uri, listo, null, null);
             Toast.makeText(requireContext(), "Guardado en Descargas", Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
-            cr.delete(uri, null, null);
+        } catch (IOException | RuntimeException e) {
+            if (uri != null) {
+                try {
+                    cr.delete(uri, null, null);
+                } catch (RuntimeException ignorada) {
+                    // queda el error original
+                }
+            }
             Dialogos.aviso(requireContext(), "No se pudo guardar", String.valueOf(e.getMessage()));
         }
     }
@@ -163,13 +176,28 @@ public class ExportarFragment extends Fragment {
     /** Android 8 y 9: el destino lo elige el usuario en el selector del sistema. */
     private void alElegirDestino(Uri uri) {
         if (uri == null) return;
+        ContentResolver cr = requireContext().getContentResolver();
+        // El selector ya creó el documento (vacío): si no hay registro que escribir, no se lo deja ahí
         RegistroArchivo r = registroParaExportar();
-        if (r == null) return;
+        if (r == null) {
+            borrarDocumento(cr, uri);
+            return;
+        }
         try {
-            Archivos.escribirTexto(requireContext().getContentResolver(), uri, Exportacion.contenido(r));
+            Archivos.escribirTexto(cr, uri, Exportacion.contenido(r));
             Toast.makeText(requireContext(), "Registro guardado", Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            borrarDocumento(cr, uri);
             Dialogos.aviso(requireContext(), "No se pudo guardar", String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Borra el documento que creó el selector del sistema; si no se puede, queda donde está. */
+    private static void borrarDocumento(ContentResolver cr, Uri uri) {
+        try {
+            DocumentsContract.deleteDocument(cr, uri);
+        } catch (java.io.FileNotFoundException | RuntimeException ignorada) {
+            // sin poder borrarlo, el aviso al usuario ya dice qué pasó
         }
     }
 }

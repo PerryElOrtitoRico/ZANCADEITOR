@@ -51,7 +51,9 @@ class IntercambioArchivosTest {
 
             assertEquals(2, r.total());
             assertEquals(0, r.omitidas());
-            assertEquals("Se importaron 2 salidas.", r.mensaje());
+            assertEquals(2, r.sinCiclo());
+            assertEquals("2 salidas quedaron sin ciclo: su fecha no cae en ninguno de los ciclos guardados.",
+                    r.mensaje());
             // sin ciclo que las cubra no se listan por ciclo, pero quedaron guardadas
             try (var st = db.conexion().createStatement(); var rs = st.executeQuery("SELECT COUNT(*) FROM salida_hecha")) {
                 rs.next();
@@ -69,6 +71,16 @@ class IntercambioArchivosTest {
         assertEquals("El archivo no tiene salidas.", new IntercambioArchivos.Importacion(0, 0).mensaje());
         assertEquals("Se aplicó el borrado de 1 salida.",
                 new IntercambioArchivos.Importacion(1, 0, 1, null).mensaje());
+        java.util.SortedMap<Long, Integer> uno = new java.util.TreeMap<>(java.util.Map.of(7L, 3));
+        assertEquals("Se importaron 3 salidas al ciclo 7.", new IntercambioArchivos.Importacion(3, 0, 0, 0, uno, null).mensaje());
+        assertEquals("Se importó 1 salida al ciclo 7. 1 salida quedó sin ciclo: su fecha no cae en ninguno de los"
+                + " ciclos guardados.", new IntercambioArchivos.Importacion(2, 0, 0, 1,
+                new java.util.TreeMap<>(java.util.Map.of(7L, 1)), null).mensaje());
+        assertEquals("Se importaron 5 salidas: 3 al ciclo 7 y 2 al ciclo 8.", new IntercambioArchivos.Importacion(5, 0, 0, 0,
+                new java.util.TreeMap<>(java.util.Map.of(7L, 3, 8L, 2)), null).mensaje());
+        assertEquals("Se importaron 6 salidas: 1 al ciclo 6, 3 al ciclo 7 y 2 al ciclo 8.",
+                new IntercambioArchivos.Importacion(6, 0, 0, 0,
+                        new java.util.TreeMap<>(java.util.Map.of(6L, 1, 7L, 3, 8L, 2)), null).mensaje());
         assertEquals("Se importaron 2 salidas. Se aplicó el borrado de 3 salidas. Se omitió 1 salida por ser de otro ciclo.",
                 new IntercambioArchivos.Importacion(6, 1, 3, null).mensaje());
     }

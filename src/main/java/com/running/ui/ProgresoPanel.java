@@ -50,7 +50,7 @@ final class ProgresoPanel extends JPanel implements Recargable {
 
     private final JComboBox<OpcionCiclo> comboCiclo = new JComboBox<>();
     private final JLabel mensaje = new JLabel(" ");
-    private final JPanel tarjetas = new JPanel(new GridLayout(1, 0, 8, 0));
+    private final JPanel tarjetas = new JPanel(new GridLayout(0, 4, 8, 8));
     private final JTabbedPane graficos = new JTabbedPane();
     private final JPanel panelCumplimiento = new JPanel(new BorderLayout());
     private final JPanel panelCarga = new JPanel(new BorderLayout());
@@ -183,7 +183,8 @@ final class ProgresoPanel extends JPanel implements Recargable {
         tarjetas.add(tarjeta("Salidas hechas", String.valueOf(t.salidas())));
         tarjetas.add(tarjeta("Tiempo hecho", Textos.duracion(t.minutosHechos())));
         tarjetas.add(tarjeta("Tiempo planeado", Textos.duracion(t.minutosPlanilla())));
-        tarjetas.add(tarjeta("Cumplimiento", Textos.porcentaje(t.cumplimiento())));
+        tarjetas.add(tarjeta("Cumplimiento (ciclo completo)", Textos.porcentaje(t.cumplimiento())));
+        tarjetas.add(tarjeta("Cumplimiento hasta hoy", TextosProgreso.cumplimientoHastaHoy(t)));
         tarjetas.add(tarjeta("Distancia hecha", String.format(Locale.ROOT, "%.1f km", t.km()).replace('.', ',')));
         tarjetas.add(tarjeta("Baja intensidad (estimado)", t.balanceEstimado() == null ? "—"
                 : Textos.porcentaje(t.balanceEstimado())));

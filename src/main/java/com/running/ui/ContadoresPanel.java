@@ -64,7 +64,8 @@ final class ContadoresPanel extends JPanel {
             ProgresoCiclo.Totales t = datos.totales();
             agregar(i++, "Salidas hechas", String.valueOf(t.salidas()));
             agregar(i++, "Tiempo hecho", Textos.duracion(t.minutosHechos()));
-            agregar(i++, "Cumplimiento", Textos.porcentaje(t.cumplimiento()));
+            agregar(i++, "Cumplimiento (ciclo completo)", Textos.porcentaje(t.cumplimiento()));
+            agregar(i++, "Cumplimiento hasta hoy", TextosProgreso.cumplimientoHastaHoy(t));
             if (t.fueraDelPlan().salidas() > 0) {
                 agregar(i++, "Fuera del plan", TextosProgreso.fueraDelPlan(t.fueraDelPlan()));
             }

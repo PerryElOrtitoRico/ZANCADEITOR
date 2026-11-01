@@ -231,4 +231,50 @@ class ProgresoCicloTest {
         assertEquals(1, d.hechoPorDia().size());
         assertTrue(d.evolucionMarcas().isEmpty());
     }
+
+    @Test
+    void unaSemanaSinSesiones_tieneSuFila() {
+        List<com.running.model.SemanaPlan> semanas = new java.util.ArrayList<>(plan.semanas());
+        com.running.model.SemanaPlan primera = semanas.get(0);
+        com.running.model.SemanaPlan ultima = semanas.get(semanas.size() - 1);
+        semanas.set(0, new com.running.model.SemanaPlan(primera.semana(), 0, 0, 0, List.of()));
+        semanas.set(5, new com.running.model.SemanaPlan(semanas.get(5).semana(), 0, 0, 0, List.of()));
+        semanas.set(semanas.size() - 1, new com.running.model.SemanaPlan(ultima.semana(), 0, 0, 0, List.of()));
+        PlanGenerado rala = new PlanGenerado(plan.parametros(), semanas, plan.avisos());
+        LocalDate dia = primera.semana().lunes().plusDays(1);
+
+        ProgresoCiclo.Datos d = ProgresoCiclo.calcular(1, rala, List.of(
+                salida("x", null, dia + "T08:00:00", 1200, 3000, null)), ZONAS);
+
+        assertEquals(plan.semanas().size(), d.semanas().size());
+        for (int i = 0; i < d.semanas().size(); i++) {
+            assertEquals(plan.semanas().get(i).semana().numero(), d.semanas().get(i).semana());
+        }
+        assertEquals(20, d.semanas().get(0).hecho(), 1e-9);
+        assertEquals(0, d.semanas().get(5).planilla(), 1e-9);
+        assertEquals(0, d.totales().fueraDelPlan().salidas());
+    }
+
+    @Test
+    void cumplimientoHastaHoy_soloCuentaLoPlaneadoHastaEseDia() {
+        SesionGenerada s0 = sesion(0, TipoSalida.FUNDACION);
+        List<SalidaRegistro> hechas = List.of(salida("a", s0.id(), s0.dia().fecha() + "T08:00:00", 1800, 5000, null));
+        LocalDate hoy = plan.semanas().get(1).semana().lunes().plusDays(6);
+
+        ProgresoCiclo.Totales t = ProgresoCiclo.calcular(1, plan, hechas, ZONAS, hoy).totales();
+
+        double planeadoHastaHoy = 0;
+        for (int i = 0; i <= 1; i++) {
+            for (SesionGenerada s : plan.semanas().get(i).sesiones()) {
+                if (!s.dia().carrera()) planeadoHastaHoy += s.salida().minutos();
+            }
+        }
+        assertEquals(planeadoHastaHoy, t.minutosPlanillaHastaHoy(), 1e-9);
+        assertEquals(30 / planeadoHastaHoy, t.cumplimientoHastaHoy(), 1e-9);
+        assertTrue(t.cumplimientoHastaHoy() > t.cumplimiento(), "el del ciclo completo es más bajo");
+        // antes de que empiece el ciclo todavía no había nada planeado
+        ProgresoCiclo.Totales antes = ProgresoCiclo.calcular(1, plan, hechas, ZONAS, HOY.minusDays(1)).totales();
+        assertEquals(0, antes.minutosPlanillaHastaHoy(), 1e-9);
+        assertEquals(0, antes.cumplimientoHastaHoy(), 1e-9);
+    }
 }

@@ -69,4 +69,26 @@ class TextosSesionTest {
         assertEquals("7:39 /km", TextosSesion.ritmo(1807, 3934));
         assertEquals("—", TextosSesion.ritmo(1807, 0));
     }
+
+    @Test
+    void minutosDeLaSesionRedondeadosAEntero() {
+        SesionPlan s = new SesionPlan("a", "2026-10-30", "LARGA", 1, "BASE", 47.6, List.of());
+        assertEquals("Base · 48 min", TextosSesion.faseYDuracion(s));
+        assertEquals("Base · 47 min", TextosSesion.faseYDuracion(new SesionPlan("a", "2026-10-30", "LARGA", 1, "BASE", 47.4, List.of())));
+    }
+
+    @Test
+    void bloqueConUnDecimalComoMucho() {
+        assertEquals("1,3' Z1 (128-136 ppm)", TextosSesion.bloque(new BloquePlan(1, 1.2999, null, 1, null, null), ZONAS));
+    }
+
+    @Test
+    void nombresDeTipoConTildesComoEnLaPc() {
+        assertEquals("Fundación", TextosSesion.tipo("FUNDACION"));
+        assertEquals("Recuperación", TextosSesion.tipo("RECUPERACION"));
+        assertEquals("Final rápido", TextosSesion.tipo("FINAL_RAPIDO"));
+        assertEquals("Larga con final rápido", TextosSesion.tipo("LARGA_FINAL_RAPIDO"));
+        SesionPlan s = new SesionPlan("a", "2026-10-30", "FUNDACION", 1, "BASE", 40, List.of());
+        assertEquals("vie 30/10 · Fundación", TextosSesion.lineaDia(s));
+    }
 }

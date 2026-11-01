@@ -100,6 +100,11 @@ public final class LectorTcx {
         if (id.length() < 10) {
             throw new TcxInvalidoException("El TCX no trae el Id (fecha y hora de inicio) de la actividad.");
         }
+        try {
+            java.time.LocalDate.parse(id.substring(0, 10));
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new TcxInvalidoException("El Id del TCX (" + id + ") no empieza con una fecha válida AAAA-MM-DD.");
+        }
         Double calActividad = numero(hijo(actividad, "Calories"));
         Integer calorias = calActividad != null ? (Integer) (int) Math.round(calActividad)
                 : hayCalVueltas ? (Integer) (int) Math.round(calVueltas) : null;
