@@ -18,7 +18,6 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 
 /** Ventana con las pestañas Corredor, Plantillas, Macrociclo, Plan y Progreso, barra de estado y menú Panel. */
@@ -33,10 +32,11 @@ public final class VentanaPrincipal extends JFrame {
         JTabbedPane pestanas = new JTabbedPane();
         pestanas.addTab("Corredor", new CorredorPanel(new CorredorRepo(db), this::estado));
         pestanas.addTab("Plantillas", new PlantillasPanel(new TablasRepo(db), this::estado));
-        pestanas.addTab("Macrociclo", vacio("Macrociclo: todavía no disponible."));
+        pestanas.addTab("Macrociclo", new MacrocicloPanel(new CicloRepo(db), this::estado));
         pestanas.addTab("Plan", new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
                 new RegistroRepo(db), this::estado));
-        pestanas.addTab("Progreso", vacio("Progreso: todavía no disponible."));
+        pestanas.addTab("Progreso", new ProgresoPanel(new CicloRepo(db), new CorredorRepo(db), new RegistroRepo(db),
+                this::estado));
 
         // Las pestañas que muestran datos de otras vuelven a leerlos al abrirse
         pestanas.addChangeListener(e -> {
@@ -103,14 +103,6 @@ public final class VentanaPrincipal extends JFrame {
 
     private void estado(String texto) {
         barraEstado.setText(texto);
-    }
-
-    private static JPanel vacio(String texto) {
-        JPanel p = new JPanel(new BorderLayout());
-        JLabel l = new JLabel(texto, SwingConstants.CENTER);
-        l.setForeground(Estilo.GRIS);
-        p.add(l, BorderLayout.CENTER);
-        return p;
     }
 
     /** Abre la base y muestra la ventana; si la base no abre, muestra el motivo y sale sin tocar nada. */

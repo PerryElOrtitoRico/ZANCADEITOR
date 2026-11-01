@@ -1,6 +1,7 @@
 package com.running.ui;
 
 import com.running.model.Corredor;
+import com.running.pdf.PlanPdf;
 import com.running.model.Distancia;
 import com.running.model.Parametros;
 import com.running.model.PlanGenerado;
@@ -67,6 +68,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private final JTextField campoFecha = new JTextField(9);
     private final JComboBox<Integer> comboDias = new JComboBox<>(new Integer[]{2, 3, 4, 5, 6, 7});
     private final JButton botonPlanCelular = new JButton("Plan al celular");
+    private final JButton botonPdf = new JButton("Plan en PDF");
     private final TablaEditable tablaSemanas;
     private final SemanaTabla semanaTabla = new SemanaTabla(this::editar);
     private final ContadoresPanel contadores = new ContadoresPanel();
@@ -126,6 +128,7 @@ final class PlanPanel extends JPanel implements Recargable {
         add(armarParametros(), BorderLayout.NORTH);
         add(armarCentro(), BorderLayout.CENTER);
         botonPlanCelular.setEnabled(false);
+        botonPdf.setEnabled(false);
         recargar(true);
     }
 
@@ -152,6 +155,8 @@ final class PlanPanel extends JPanel implements Recargable {
         importar.addActionListener(e -> importarRegistro());
         fila2.add(botonPlanCelular);
         fila2.add(importar);
+        botonPdf.addActionListener(e -> planEnPdf());
+        fila2.add(botonPdf);
         p.add(fila1);
         p.add(fila2);
         return p;
@@ -302,6 +307,7 @@ final class PlanPanel extends JPanel implements Recargable {
 
     private void mostrarPlan(int semanaElegida) {
         botonPlanCelular.setEnabled(plan != null);
+        botonPdf.setEnabled(plan != null);
         tablaSemanas.refrescar();
         if (plan == null) {
             contadores.vaciar();
@@ -428,6 +434,19 @@ final class PlanPanel extends JPanel implements Recargable {
             Avisos.info(this, "Plan al celular", "Listo. Pasá el archivo al celular:\n" + destino);
         } catch (SQLException | RuntimeException e) {
             Avisos.error(this, "No se pudo guardar el plan", e);
+        }
+    }
+
+    private void planEnPdf() {
+        if (plan == null) return;
+        try {
+            Path destino = elegirArchivoParaGuardar("plan-c" + cicloId + ".pdf", "PDF", "pdf");
+            if (destino == null) return;
+            PlanPdf.exportar(plan, zonasDelPlan(corredorRepo.cargar()), destino);
+            estado.accept("PDF guardado en " + destino);
+            Avisos.info(this, "Plan en PDF", "Listo:\n" + destino);
+        } catch (SQLException | RuntimeException e) {
+            Avisos.error(this, "No se pudo guardar el PDF", e);
         }
     }
 

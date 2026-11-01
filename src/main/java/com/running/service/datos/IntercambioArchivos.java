@@ -66,7 +66,8 @@ public final class IntercambioArchivos {
         Path absoluto = destino.toAbsolutePath();
         Path temporal = null;
         try {
-            temporal = Files.createTempFile(absoluto.getParent(), absoluto.getFileName().toString(), ".tmp");
+            // Un temporal común (no createTempFile, que lo deja legible solo por el dueño): el archivo es para llevarlo
+            temporal = absoluto.resolveSibling(absoluto.getFileName() + ".tmp");
             Files.write(temporal, contenido);
             try {
                 Files.move(temporal, absoluto, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
