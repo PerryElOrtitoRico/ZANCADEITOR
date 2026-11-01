@@ -96,6 +96,16 @@ class AnalisisPlanTest {
     }
 
     @Test
+    void vinculadaSinBloques_fueraDelBalance() {
+        SesionPlan vacia = sesion("c1-s1-2026-11-05", "2026-11-05", "FUNDACION", 30);
+        ResumenSemana r = unica(plan(TEMPO, vacia), registro(
+                salida("a", TEMPO.id(), "2026-11-03", 1800, 5000, 150),
+                salida("v", vacia.id(), "2026-11-05", 1800, 5000, 150)));
+        assertEquals(60, r.hecho(), 1e-9);
+        assertEquals(0.5, r.balanceEstimado(), 1e-9);
+    }
+
+    @Test
     void huerfana_seTrataComoExtra() {
         // idPlan de una sesión que el plan regenerado ya no tiene
         ResumenSemana r = unica(plan(TEMPO), registro(

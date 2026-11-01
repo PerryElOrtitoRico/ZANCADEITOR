@@ -1,6 +1,7 @@
 package com.running.service.datos;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.running.service.calculo.Tablas;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -24,7 +25,15 @@ public final class TablasRepo {
     public Tablas cargar() throws SQLException {
         try (Statement st = db.conexion().createStatement();
              ResultSet rs = st.executeQuery("SELECT json FROM plantilla WHERE id = 1")) {
-            return rs.next() ? GSON.fromJson(rs.getString(1), Tablas.class) : Tablas.originales();
+            if (!rs.next()) return Tablas.originales();
+            try {
+                Tablas t = GSON.fromJson(rs.getString(1), Tablas.class);
+                if (t != null) return t;
+            } catch (JsonParseException e) {
+                // cae al mensaje de abajo
+            }
+            throw new IllegalStateException("Las tablas guardadas están dañadas. Restaurá los valores originales"
+                    + " desde Plantillas.");
         }
     }
 

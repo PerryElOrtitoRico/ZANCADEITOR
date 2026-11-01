@@ -46,10 +46,11 @@ public final class CicloRepo {
         this.db = db;
     }
 
-    /** Un id que ningún ciclo guardado usa; sirve para generar un plan nuevo antes de guardarlo. */
+    /** Un id que ningún ciclo usa ni usó (los borrados no se reutilizan); sirve para generar un plan nuevo antes de guardarlo. */
     public long siguienteId() throws SQLException {
         try (Statement st = db.conexion().createStatement();
-             ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(id), 0) + 1 FROM ciclo")) {
+             ResultSet rs = st.executeQuery("SELECT MAX(COALESCE((SELECT MAX(id) FROM ciclo), 0),"
+                     + " COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'ciclo'), 0)) + 1")) {
             rs.next();
             return rs.getLong(1);
         }
@@ -146,6 +147,7 @@ public final class CicloRepo {
                 parametros = new Parametros(Distancia.valueOf(rs.getString(1)), LocalDate.parse(rs.getString(2)),
                         rs.getInt(3), rs.getInt(4), rs.getInt(5), LocalDate.parse(rs.getString(6)));
                 avisos = GSON.fromJson(rs.getString(7), LISTA_TEXTOS);
+                if (avisos == null) avisos = List.of();
             }
         }
         List<SemanaPlan> semanas = new ArrayList<>();
@@ -182,6 +184,11 @@ public final class CicloRepo {
     public void borrar(long cicloId) throws SQLException {
         db.transaccion(c -> {
             borrarCiclo(c, cicloId);
+            // Lo hecho se conserva, pero ya no pertenece a ningún ciclo
+            try (PreparedStatement ps = c.prepareStatement("UPDATE salida_hecha SET ciclo_id = NULL WHERE ciclo_id = ?")) {
+                ps.setLong(1, cicloId);
+                ps.executeUpdate();
+            }
             return null;
         });
     }

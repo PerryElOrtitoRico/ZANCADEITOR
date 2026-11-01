@@ -57,6 +57,42 @@ class RegistroRepoTest {
     }
 
     @Test
+    void borrar_conservaLoHecho(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo ciclos = new CicloRepo(db);
+            RegistroRepo registro = new RegistroRepo(db);
+            ciclos.guardar(plan);
+            registro.importar(DatosPrueba.registro(DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800)));
+            ciclos.borrar(7);
+            try (var st = db.conexion().createStatement();
+                 var rs = st.executeQuery("SELECT COUNT(*), COUNT(ciclo_id) FROM salida_hecha")) {
+                rs.next();
+                assertEquals(1, rs.getInt(1));
+                assertEquals(0, rs.getInt(2));
+            }
+        }
+    }
+
+    @Test
+    void importarCuentaLasOmitidas(@TempDir Path dir) throws Exception {
+        PlanGenerado uno = DatosPrueba.plan(7, 1);
+        PlanGenerado otro = DatosPrueba.plan(8, 1);
+        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(uno);
+            new CicloRepo(db).guardar(otro);
+            RegistroRepo repo = new RegistroRepo(db);
+            assertEquals(0, repo.importar(DatosPrueba.registro(
+                    DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800))));
+            assertEquals(1, repo.importar(DatosPrueba.registro(
+                    DatosPrueba.salida("a", idPrimeraSesion(otro), fecha, 999),
+                    DatosPrueba.salida("b", idPrimeraSesion(otro), fecha, 999))));
+        }
+    }
+
+    @Test
     void regenerar_noBorraLoHecho(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();

@@ -21,17 +21,24 @@ public final class RegistroRepo {
         this.db = db;
     }
 
-    /** Agrega las salidas del archivo; una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza. */
-    public void importar(RegistroArchivo registro) throws SQLException {
-        db.transaccion(c -> {
+    /**
+     * Agrega las salidas del archivo; una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza.
+     * Devuelve cuántas omitió por ser de otro ciclo.
+     */
+    public int importar(RegistroArchivo registro) throws SQLException {
+        return db.transaccion(c -> {
+            int omitidas = 0;
             for (SalidaRegistro s : registro.salidas()) {
                 Long ciclo = cicloDe(c, s);
                 Long actual = cicloGuardado(c, s.id());
-                if (actual != null && ciclo != null && !actual.equals(ciclo)) continue;
+                if (actual != null && ciclo != null && !actual.equals(ciclo)) {
+                    omitidas++;
+                    continue;
+                }
                 if (ciclo == null) ciclo = actual;
                 guardar(c, s, ciclo);
             }
-            return null;
+            return omitidas;
         });
     }
 

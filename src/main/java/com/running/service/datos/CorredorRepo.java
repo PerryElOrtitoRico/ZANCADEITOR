@@ -1,6 +1,7 @@
 package com.running.service.datos;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import com.running.model.Corredor;
 import java.lang.reflect.Type;
@@ -31,8 +32,13 @@ public final class CorredorRepo {
             try (ResultSet rs = st.executeQuery("SELECT fcu, ritmos_json FROM perfil WHERE id = 1")) {
                 if (rs.next()) {
                     fcu = rs.getInt(1);
-                    Map<Integer, Integer> leidos = GSON.fromJson(rs.getString(2), RITMOS);
-                    if (leidos != null) ritmos = leidos;
+                    try {
+                        Map<Integer, Integer> leidos = GSON.fromJson(rs.getString(2), RITMOS);
+                        if (leidos != null) ritmos = leidos;
+                    } catch (JsonParseException e) {
+                        throw new IllegalStateException("Los ritmos guardados en el perfil están dañados."
+                                + " Volvé a cargarlos.", e);
+                    }
                 }
             }
             try (ResultSet rs = st.executeQuery("SELECT km, ritmo_seg_km FROM marca")) {

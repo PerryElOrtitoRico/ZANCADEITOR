@@ -3,6 +3,11 @@ package com.running.service.datos;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -23,7 +28,7 @@ public final class Database implements AutoCloseable {
                     + " ritmos_json TEXT NOT NULL)",
             // Una sola fila (id = 1): las tablas del método editadas, en JSON; sin fila valen las originales
             "CREATE TABLE IF NOT EXISTS plantilla (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS ciclo (id INTEGER PRIMARY KEY, distancia TEXT NOT NULL, carrera TEXT NOT NULL,"
+            "CREATE TABLE IF NOT EXISTS ciclo (id INTEGER PRIMARY KEY AUTOINCREMENT, distancia TEXT NOT NULL, carrera TEXT NOT NULL,"
                     + " nivel INTEGER NOT NULL, dias INTEGER NOT NULL, fcu INTEGER NOT NULL, hoy TEXT NOT NULL,"
                     + " avisos_json TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS semana (ciclo_id INTEGER NOT NULL, numero INTEGER NOT NULL, lunes TEXT NOT NULL,"
@@ -55,16 +60,37 @@ public final class Database implements AutoCloseable {
 
     /** {@code $XDG_DATA_HOME/running/running.db}, o {@code ~/.local/share/running/running.db}. Siempre absoluta. */
     public static Path rutaPorDefecto() {
-        String xdg = System.getenv("XDG_DATA_HOME");
-        Path base = xdg != null && !xdg.isBlank()
-                ? Path.of(xdg)
-                : Path.of(System.getProperty("user.home"), ".local", "share");
+        return rutaPorDefecto(System.getenv("XDG_DATA_HOME"), Path.of(System.getProperty("user.home")));
+    }
+
+    /** Como {@link #rutaPorDefecto()} con los valores a la vista; un XDG_DATA_HOME relativo o vacío se ignora. */
+    static Path rutaPorDefecto(String xdgDataHome, Path home) {
+        Path base = null;
+        if (xdgDataHome != null && !xdgDataHome.isBlank()) {
+            Path xdg = Path.of(xdgDataHome);
+            if (xdg.isAbsolute()) base = xdg;
+        }
+        if (base == null) base = home.resolve(".local").resolve("share");
         return base.toAbsolutePath().resolve("running").resolve("running.db");
     }
 
     public static Database abrir(Path archivo) throws IOException, SQLException {
         Path absoluto = archivo.toAbsolutePath();
         Files.createDirectories(absoluto.getParent());
+        try {
+            return preparar(absoluto);
+        } catch (SQLException e) {
+            if (!estaDanada(e) || !Files.exists(absoluto)) throw e;
+            // El original no se toca: se copia para que el usuario pueda recuperarlo
+            String sello = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+            Path respaldo = absoluto.resolveSibling(absoluto.getFileName() + ".danado-" + sello);
+            Files.copy(absoluto, respaldo, StandardCopyOption.REPLACE_EXISTING);
+            throw new SQLException("No se pudo abrir la base de datos " + absoluto + ": el archivo está dañado. "
+                    + "Se guardó una copia en " + respaldo + " y el original quedó como estaba.", e);
+        }
+    }
+
+    private static Database preparar(Path absoluto) throws SQLException {
         Connection c = DriverManager.getConnection("jdbc:sqlite:" + absoluto);
         try {
             try (Statement st = c.createStatement()) {
@@ -76,6 +102,12 @@ public final class Database implements AutoCloseable {
             c.close();
             throw e;
         }
+    }
+
+    private static boolean estaDanada(SQLException e) {
+        int codigo = e instanceof SQLiteException s ? s.getResultCode().code : e.getErrorCode();
+        int primario = codigo & 0xFF;
+        return primario == SQLiteErrorCode.SQLITE_NOTADB.code || primario == SQLiteErrorCode.SQLITE_CORRUPT.code;
     }
 
     public Connection conexion() {

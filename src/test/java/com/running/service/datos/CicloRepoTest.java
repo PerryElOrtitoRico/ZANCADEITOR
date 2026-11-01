@@ -48,6 +48,31 @@ class CicloRepoTest {
     }
 
     @Test
+    void siguienteId_noReutilizaBorrados(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(DatosPrueba.plan(7, 1));
+            repo.borrar(7);
+            assertEquals(8, repo.siguienteId());
+            repo.guardar(DatosPrueba.plan(8, 1));
+            repo.borrar(8);
+            assertEquals(9, repo.siguienteId());
+        }
+    }
+
+    @Test
+    void avisosNulos_noRompen(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(DatosPrueba.plan(7, 1));
+            try (var st = db.conexion().createStatement()) {
+                st.executeUpdate("UPDATE ciclo SET avisos_json = 'null'");
+            }
+            assertTrue(repo.cargar(7).orElseThrow().avisos().isEmpty());
+        }
+    }
+
+    @Test
     void guardarOtraVezReemplazaElCiclo(@TempDir Path dir) throws Exception {
         PlanGenerado primero = DatosPrueba.plan(7, 1);
         PlanGenerado segundo = DatosPrueba.plan(7, 2);

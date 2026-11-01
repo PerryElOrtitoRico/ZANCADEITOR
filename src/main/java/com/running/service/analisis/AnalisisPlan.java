@@ -62,8 +62,11 @@ public final class AnalisisPlan {
             a.hecho += minutos;
             if (vinculada != null) {
                 double fraccion = fraccionBaja(vinculada, ritmoZ2);
-                a.baja += minutos * fraccion;
-                a.evaluable += minutos;
+                // Una sesión sin bloques no dice en qué zona se corrió: queda fuera del balance
+                if (fraccion >= 0) {
+                    a.baja += minutos * fraccion;
+                    a.evaluable += minutos;
+                }
             } else if (sal.fcMedia() != null) {
                 if (zonaDeFc(sal.fcMedia(), zonas) <= 2) a.baja += minutos;
                 a.evaluable += minutos;
@@ -93,7 +96,7 @@ public final class AnalisisPlan {
     }
 
     /**
-     * Fracción del tiempo de la sesión en Z1 y Z2, según sus bloques. Un bloque con repeticiones en Z3 o más
+     * Fracción del tiempo de la sesión en Z1 y Z2, según sus bloques (-1 si no tiene bloques con tiempo). Un bloque con repeticiones en Z3 o más
      * cuenta entero (pausas incluidas) como no bajo, igual que en el generador del plan.
      */
     private static double fraccionBaja(SesionPlan s, double ritmoZ2) {
@@ -107,7 +110,7 @@ public final class AnalisisPlan {
             if (b.zona() <= 2) baja += b.repeticiones() * trabajo;
             if (b.zonaPausa() != null && b.zonaPausa() <= 2) baja += b.repeticiones() * pausa;
         }
-        return total > 0 ? baja / total : 0;
+        return total > 0 ? baja / total : -1;
     }
 
     /** Zona de una FC media: la que la contiene o, en un hueco, la más cercana (en un empate, la más alta). */
