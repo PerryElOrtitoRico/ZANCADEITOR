@@ -132,4 +132,24 @@ class CicloRepoTest {
             }
         }
     }
+
+    @Test
+    void guardarEdicion_coincideConElRecalculoDeEditorPlan(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        SesionGenerada original = plan.semanas().get(1).sesiones().get(0);
+        SesionGenerada nueva = com.running.service.calculo.EditorPlan.editar(original, TipoSalida.RECUPERACION, 1,
+                com.running.service.calculo.Tablas.originales(), null);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(plan);
+            repo.guardarEdicion(7, nueva);
+
+            PlanGenerado enBase = repo.cargar(7).orElseThrow();
+            PlanGenerado enMemoria = com.running.service.calculo.EditorPlan.reemplazar(plan, nueva);
+            assertEquals(enMemoria.semanas().get(1).planilla(), enBase.semanas().get(1).planilla(), 1e-9);
+            assertEquals(enMemoria.semanas().get(1).balanceBaja(), enBase.semanas().get(1).balanceBaja(), 1e-9);
+            assertEquals(enMemoria.semanas().get(1).teoria(), enBase.semanas().get(1).teoria());
+            assertEquals(enMemoria.semanas().get(1).sesiones(), enBase.semanas().get(1).sesiones());
+        }
+    }
 }

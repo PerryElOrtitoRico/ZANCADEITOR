@@ -1,0 +1,151 @@
+package com.running.ui;
+
+import com.running.model.SemanaPlan;
+import com.running.model.SesionGenerada;
+import com.running.model.TipoSalida;
+import com.running.service.analisis.ProgresoCiclo;
+import com.running.service.calculo.EntradaPlan;
+import com.running.service.calculo.Textos;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+
+/** La grilla de una semana: un día por fila, con la salida planeada y lo hecho. Editar una salida abre el editor. */
+final class SemanaTabla extends JPanel {
+
+    private final JLabel titulo = new JLabel(" ");
+    private final JLabel balance = new JLabel(" ");
+    private final JButton editar = new JButton("Editar salida…");
+    private final TablaEditable tabla;
+    private final Consumer<SesionGenerada> alEditar;
+
+    /** Un día de la semana: su fecha, la salida (null si descansa) y lo hecho (null si no hay nada). */
+    private record Fila(LocalDate fecha, SesionGenerada sesion, ProgresoCiclo.Hecho hecho) {}
+
+    private final List<Fila> filas = new ArrayList<>();
+
+    SemanaTabla(Consumer<SesionGenerada> alEditar) {
+        super(new BorderLayout(0, 6));
+        this.alEditar = alEditar;
+        tabla = new TablaEditable(new String[]{"Día", "Salida planificada", "Estructura", "Min", "Hecho (min)",
+                "Cómo terminé (1-5)"}, new TablaEditable.Celdas() {
+            @Override
+            public int filas() {
+                return filas.size();
+            }
+
+            @Override
+            public Object leer(int f, int c) {
+                return celda(filas.get(f), c);
+            }
+
+            @Override
+            public boolean editable(int f, int c) {
+                return false;
+            }
+
+            @Override
+            public String escribir(int f, int c, String valor) {
+                return null;
+            }
+        }, () -> { });
+        tabla.getColumnModel().getColumn(0).setPreferredWidth(110);
+        tabla.getColumnModel().getColumn(1).setPreferredWidth(190);
+        tabla.getColumnModel().getColumn(2).setPreferredWidth(380);
+        tabla.getColumnModel().getColumn(3).setPreferredWidth(50);
+        tabla.getColumnModel().getColumn(4).setPreferredWidth(90);
+        tabla.getColumnModel().getColumn(5).setPreferredWidth(130);
+        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBoton());
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) editarElegida();
+            }
+        });
+        editar.setEnabled(false);
+        editar.addActionListener(e -> editarElegida());
+
+        titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD));
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(titulo, BorderLayout.WEST);
+        balance.setForeground(Estilo.GRIS);
+        arriba.add(balance, BorderLayout.EAST);
+        add(arriba, BorderLayout.NORTH);
+        JScrollPane sp = new JScrollPane(tabla);
+        sp.setBorder(Estilo.bordeFino());
+        sp.setPreferredSize(new java.awt.Dimension(600, 8 * 24 + 8));
+        add(sp, BorderLayout.CENTER);
+        JPanel abajo = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        abajo.add(editar);
+        JLabel nota = new JLabel("   Cambia el tipo y el nivel de la salida; la planilla y el balance de la semana se recalculan.");
+        nota.setForeground(Estilo.GRIS);
+        abajo.add(nota);
+        add(abajo, BorderLayout.SOUTH);
+        setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+    }
+
+    void vaciar() {
+        filas.clear();
+        titulo.setText(" ");
+        balance.setText(" ");
+        tabla.refrescar();
+        actualizarBoton();
+    }
+
+    /** {@code hechoPorDia} puede ser null si no se pudo analizar lo hecho. */
+    void mostrar(SemanaPlan semana, Map<LocalDate, ProgresoCiclo.Hecho> hechoPorDia) {
+        filas.clear();
+        for (int i = 0; i < 7; i++) {
+            LocalDate fecha = semana.semana().lunes().plusDays(i);
+            SesionGenerada s = semana.sesiones().stream().filter(x -> x.dia().fecha().equals(fecha)).findFirst().orElse(null);
+            filas.add(new Fila(fecha, s, hechoPorDia == null ? null : hechoPorDia.get(fecha)));
+        }
+        titulo.setText("Semana " + semana.semana().numero() + " · " + Textos.nombre(semana.semana().fase())
+                + (semana.semana().recuperacion() ? " (recuperación)" : "") + " · lunes "
+                + EntradaPlan.formatearFecha(semana.semana().lunes()));
+        balance.setText("Planilla " + Textos.duracion(semana.planilla()) + " · baja intensidad estimada "
+                + Textos.porcentaje(semana.balanceBaja()));
+        tabla.refrescar();
+        actualizarBoton();
+    }
+
+    private static Object celda(Fila f, int col) {
+        SesionGenerada s = f.sesion();
+        return switch (col) {
+            case 0 -> Textos.nombre(f.fecha().getDayOfWeek()) + " " + f.fecha().getDayOfMonth() + "/" + f.fecha().getMonthValue();
+            case 1 -> s == null ? "Descanso" : s.salida().tipo() == TipoSalida.CARRERA ? "Carrera"
+                    : Textos.nombre(s.salida().tipo()) + " (nivel " + s.salida().nivel() + ")";
+            case 2 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Textos.estructura(s.salida().bloques());
+            case 3 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Math.round(s.salida().minutos());
+            case 4 -> f.hecho() == null ? "" : Math.round(f.hecho().minutos());
+            default -> f.hecho() == null || f.hecho().comoTermine() == null ? "" : f.hecho().comoTermine();
+        };
+    }
+
+    private SesionGenerada elegida() {
+        int fila = tabla.getSelectedRow();
+        if (fila < 0 || fila >= filas.size()) return null;
+        SesionGenerada s = filas.get(fila).sesion();
+        return s == null || s.dia().carrera() ? null : s;
+    }
+
+    private void actualizarBoton() {
+        editar.setEnabled(elegida() != null);
+    }
+
+    private void editarElegida() {
+        SesionGenerada s = elegida();
+        if (s != null) alEditar.accept(s);
+    }
+}

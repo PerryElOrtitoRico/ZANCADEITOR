@@ -1,7 +1,9 @@
 package com.running.ui;
 
+import com.running.service.datos.CicloRepo;
 import com.running.service.datos.CorredorRepo;
 import com.running.service.datos.Database;
+import com.running.service.datos.RegistroRepo;
 import com.running.service.datos.TablasRepo;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -32,8 +34,14 @@ public final class VentanaPrincipal extends JFrame {
         pestanas.addTab("Corredor", new CorredorPanel(new CorredorRepo(db), this::estado));
         pestanas.addTab("Plantillas", new PlantillasPanel(new TablasRepo(db), this::estado));
         pestanas.addTab("Macrociclo", vacio("Macrociclo: todavía no disponible."));
-        pestanas.addTab("Plan", vacio("Plan: todavía no disponible."));
+        pestanas.addTab("Plan", new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
+                new RegistroRepo(db), this::estado));
         pestanas.addTab("Progreso", vacio("Progreso: todavía no disponible."));
+
+        // Las pestañas que muestran datos de otras vuelven a leerlos al abrirse
+        pestanas.addChangeListener(e -> {
+            if (pestanas.getSelectedComponent() instanceof Recargable r) r.recargar();
+        });
 
         setJMenuBar(armarMenu());
         JPanel contenido = new JPanel(new BorderLayout());
