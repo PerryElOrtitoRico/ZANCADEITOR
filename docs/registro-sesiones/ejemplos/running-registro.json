@@ -1,0 +1,29 @@
+{
+  "formato": "running-registro",
+  "version": 1,
+  "salidas": [
+    {
+      "id": "act:2026-10-30T08:10:16.000Z",
+      "idPlan": "c1-s1-2026-10-30",
+      "inicio": "2026-10-30T08:10:16.000Z",
+      "segundos": 1807,
+      "metros": 3934,
+      "fcMedia": 139,
+      "calorias": 339,
+      "pasos": 4346,
+      "comoTermine": 4,
+      "nota": "Se sintió bien",
+      "origen": "tcx",
+      "idActividad": "2026-10-30T08:10:16.000Z"
+    },
+    {
+      "id": "3f2c1b7e-0d4a-4e6f-9a55-2f0c6b1d8a10",
+      "inicio": "2026-11-01T09:00:00",
+      "segundos": 1800,
+      "metros": 4000,
+      "comoTermine": 3,
+      "nota": "Salida extra sin reloj",
+      "origen": "manual"
+    }
+  ]
+}

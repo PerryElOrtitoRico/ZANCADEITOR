@@ -1,0 +1,90 @@
+{
+  "formato": "running-plan",
+  "version": 1,
+  "cicloId": 1,
+  "titulo": "Media maratón 2026",
+  "zonas": [
+    {
+      "numero": 1,
+      "nombre": "Aeróbica baja",
+      "fcMin": 128,
+      "fcMax": 136
+    },
+    {
+      "numero": 2,
+      "nombre": "Aeróbica moderada",
+      "fcMin": 138,
+      "fcMax": 151
+    },
+    {
+      "numero": 3,
+      "nombre": "Umbral",
+      "fcMin": 163,
+      "fcMax": 170
+    },
+    {
+      "numero": 4,
+      "nombre": "VO₂máx",
+      "fcMin": 173,
+      "fcMax": 179
+    },
+    {
+      "numero": 5,
+      "nombre": "Velocidad",
+      "fcMin": 180
+    }
+  ],
+  "sesiones": [
+    {
+      "id": "c1-s1-2026-11-03",
+      "fecha": "2026-11-03",
+      "tipo": "SERIES_CORTAS",
+      "semana": 1,
+      "fase": "BASE",
+      "minutos": 50.0,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 15.0,
+          "repeticiones": 1
+        },
+        {
+          "zona": 4,
+          "minutos": 1.0,
+          "repeticiones": 6,
+          "zonaPausa": 1,
+          "minutosPausa": 1.5
+        },
+        {
+          "zona": 1,
+          "minutos": 10.0,
+          "repeticiones": 1
+        }
+      ]
+    },
+    {
+      "id": "c1-s1-2026-11-08",
+      "fecha": "2026-11-08",
+      "tipo": "LARGA",
+      "semana": 1,
+      "fase": "BASE",
+      "minutos": 75.0,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 75.0,
+          "repeticiones": 1
+        }
+      ]
+    },
+    {
+      "id": "c1-s24-2027-04-18",
+      "fecha": "2027-04-18",
+      "tipo": "CARRERA",
+      "semana": 24,
+      "fase": "TAPER",
+      "minutos": 0.0,
+      "bloques": []
+    }
+  ]
+}
