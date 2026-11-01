@@ -141,10 +141,9 @@ public class Almacen {
         escribirAtomico(archivoRegistro(cicloId), JsonRunning.aJson(registro));
     }
 
-    /** Borra el plan y su registro; si era el activo, deja {@link #activo()} en null. */
+    /** Borra el plan pero conserva su registro (lo hecho no se pierde); si era el activo, deja {@link #activo()} en null. */
     public void borrarPlan(long cicloId) throws IOException {
         Files.deleteIfExists(archivoPlan(cicloId));
-        Files.deleteIfExists(archivoRegistro(cicloId));
         JsonObject o = leerPreferencias();
         if (o.has("activo") && !o.get("activo").isJsonNull() && o.get("activo").getAsLong() == cicloId) {
             o.remove("activo");

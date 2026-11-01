@@ -84,12 +84,16 @@ class AlmacenTest {
     }
 
     @Test
-    void borrarElPlanBorraSuRegistro() throws IOException {
+    void borrarPlan_conservaRegistro() throws IOException {
         Almacen a = new Almacen(dir);
         a.guardarPlan(plan(2, "Octubre", "2026-10-26"));
         a.guardarRegistro(2, registroConUnaSalida());
         a.borrarPlan(2);
-        assertTrue(a.registro(2).salidas().isEmpty());
+        assertNull(a.plan(2));
+        assertEquals(1, a.registro(2).salidas().size());
+        // Si el plan vuelve a cargarse, lo hecho sigue ahí.
+        a.guardarPlan(plan(2, "Octubre", "2026-10-26"));
+        assertEquals(1, new Almacen(dir).registro(2).salidas().size());
     }
 
     @Test

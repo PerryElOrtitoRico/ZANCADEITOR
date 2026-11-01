@@ -102,7 +102,7 @@ public class PlanesFragment extends Fragment {
     }
 
     private void pedirBorrado(PlanArchivo plan) {
-        String mensaje = "¿Borrar el plan \"" + TextosSesion.nombrePlan(plan) + "\" y todo lo anotado en él?";
+        String mensaje = "¿Borrar el plan \"" + TextosSesion.nombrePlan(plan) + "\"? Lo que cargaste como hecho no se borra: vuelve a aparecer si cargás de nuevo el plan.";
         Dialogos.confirmar(requireContext(), mensaje, "Borrar", () -> {
             try {
                 App.almacen().borrarPlan(plan.cicloId());
