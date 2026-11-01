@@ -1,0 +1,332 @@
+package com.running.service.datos;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.running.model.Bloque;
+import com.running.model.Distancia;
+import com.running.model.Fase;
+import com.running.model.Parametros;
+import com.running.model.PlanGenerado;
+import com.running.model.Salida;
+import com.running.model.SemanaPlan;
+import com.running.model.SesionGenerada;
+import com.running.model.TipoSalida;
+import com.running.service.calculo.DiaPlan;
+import com.running.service.calculo.Semana;
+import java.lang.reflect.Type;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Ciclos de entrenamiento: el plan generado con sus semanas, salidas y bloques. Guardar un ciclo que ya existe
+ * reemplaza sus semanas, salidas y bloques; lo hecho ({@code salida_hecha}) nunca se toca.
+ */
+public final class CicloRepo {
+
+    /** Un ciclo en la lista: lo justo para elegirlo. */
+    public record Resumen(long id, Distancia distancia, LocalDate carrera, int semanas) {}
+
+    private static final Gson GSON = new Gson();
+    private static final Type LISTA_TEXTOS = new TypeToken<List<String>>() {}.getType();
+    /** El id de cada salida del plan empieza con {@code c<cicloId>-}. */
+    private static final Pattern ID_SALIDA = Pattern.compile("^c(\\d+)-");
+
+    private final Database db;
+
+    public CicloRepo(Database db) {
+        this.db = db;
+    }
+
+    /** Un id que ningún ciclo guardado usa; sirve para generar un plan nuevo antes de guardarlo. */
+    public long siguienteId() throws SQLException {
+        try (Statement st = db.conexion().createStatement();
+             ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(id), 0) + 1 FROM ciclo")) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    /**
+     * Guarda el plan. El ciclo es el que dicen los ids de sus salidas ({@code c<id>-…}); si ya existía, se
+     * reemplaza. Devuelve el id del ciclo.
+     */
+    public long guardar(PlanGenerado plan) throws SQLException {
+        long id = cicloDe(plan);
+        db.transaccion(c -> {
+            borrarCiclo(c, id);
+            Parametros p = plan.parametros();
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO ciclo (id, distancia, carrera, nivel, dias, fcu,"
+                    + " hoy, avisos_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                ps.setLong(1, id);
+                ps.setString(2, p.distancia().name());
+                ps.setString(3, p.carrera().toString());
+                ps.setInt(4, p.nivel());
+                ps.setInt(5, p.dias());
+                ps.setInt(6, p.fcu());
+                ps.setString(7, p.hoy().toString());
+                ps.setString(8, GSON.toJson(plan.avisos()));
+                ps.executeUpdate();
+            }
+            for (SemanaPlan s : plan.semanas()) {
+                insertarSemana(c, id, s);
+                int orden = 0;
+                for (SesionGenerada sesion : s.sesiones()) {
+                    insertarSalida(c, id, s.semana().numero(), orden++, sesion);
+                }
+            }
+            return null;
+        });
+        return id;
+    }
+
+    /**
+     * Reemplaza una salida del ciclo (la que tiene el mismo id) y recalcula la planilla y el balance de su semana.
+     *
+     * @throws IllegalArgumentException si el ciclo no tiene una salida con ese id
+     */
+    public void guardarEdicion(long cicloId, SesionGenerada sesion) throws SQLException {
+        db.transaccion(c -> {
+            int semana;
+            int orden;
+            try (PreparedStatement ps = c.prepareStatement("SELECT semana, orden FROM salida_plan WHERE id = ? AND ciclo_id = ?")) {
+                ps.setString(1, sesion.id());
+                ps.setLong(2, cicloId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new IllegalArgumentException("El ciclo " + cicloId + " no tiene la salida " + sesion.id());
+                    }
+                    semana = rs.getInt(1);
+                    orden = rs.getInt(2);
+                }
+            }
+            borrarSalida(c, sesion.id());
+            insertarSalida(c, cicloId, semana, orden, sesion);
+            try (PreparedStatement ps = c.prepareStatement("UPDATE semana SET planilla = ?, balance_baja = ?"
+                    + " WHERE ciclo_id = ? AND numero = ?")) {
+                double planilla;
+                double baja;
+                try (PreparedStatement suma = c.prepareStatement("SELECT COALESCE(SUM(minutos), 0),"
+                        + " COALESCE(SUM(minutos_baja), 0) FROM salida_plan WHERE ciclo_id = ? AND semana = ?")) {
+                    suma.setLong(1, cicloId);
+                    suma.setInt(2, semana);
+                    try (ResultSet rs = suma.executeQuery()) {
+                        rs.next();
+                        planilla = rs.getDouble(1);
+                        baja = rs.getDouble(2);
+                    }
+                }
+                ps.setDouble(1, planilla);
+                ps.setDouble(2, planilla > 0 ? baja / planilla : 0);
+                ps.setLong(3, cicloId);
+                ps.setInt(4, semana);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    public Optional<PlanGenerado> cargar(long cicloId) throws SQLException {
+        Connection c = db.conexion();
+        Parametros parametros;
+        List<String> avisos;
+        try (PreparedStatement ps = c.prepareStatement("SELECT distancia, carrera, nivel, dias, fcu, hoy, avisos_json"
+                + " FROM ciclo WHERE id = ?")) {
+            ps.setLong(1, cicloId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+                parametros = new Parametros(Distancia.valueOf(rs.getString(1)), LocalDate.parse(rs.getString(2)),
+                        rs.getInt(3), rs.getInt(4), rs.getInt(5), LocalDate.parse(rs.getString(6)));
+                avisos = GSON.fromJson(rs.getString(7), LISTA_TEXTOS);
+            }
+        }
+        List<SemanaPlan> semanas = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT numero, lunes, fase, recuperacion, teoria, planilla,"
+                + " balance_baja FROM semana WHERE ciclo_id = ? ORDER BY numero")) {
+            ps.setLong(1, cicloId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int numero = rs.getInt(1);
+                    Semana semana = new Semana(numero, LocalDate.parse(rs.getString(2)), Fase.valueOf(rs.getString(3)),
+                            rs.getInt(4) != 0);
+                    semanas.add(new SemanaPlan(semana, rs.getInt(5), rs.getDouble(6), rs.getDouble(7),
+                            sesiones(c, cicloId, numero)));
+                }
+            }
+        }
+        return Optional.of(new PlanGenerado(parametros, List.copyOf(semanas), List.copyOf(avisos)));
+    }
+
+    public List<Resumen> listar() throws SQLException {
+        List<Resumen> lista = new ArrayList<>();
+        try (Statement st = db.conexion().createStatement();
+             ResultSet rs = st.executeQuery("SELECT c.id, c.distancia, c.carrera,"
+                     + " (SELECT COUNT(*) FROM semana s WHERE s.ciclo_id = c.id) FROM ciclo c ORDER BY c.id")) {
+            while (rs.next()) {
+                lista.add(new Resumen(rs.getLong(1), Distancia.valueOf(rs.getString(2)),
+                        LocalDate.parse(rs.getString(3)), rs.getInt(4)));
+            }
+        }
+        return List.copyOf(lista);
+    }
+
+    /** Borra el ciclo y su plan. Lo hecho se conserva. */
+    public void borrar(long cicloId) throws SQLException {
+        db.transaccion(c -> {
+            borrarCiclo(c, cicloId);
+            return null;
+        });
+    }
+
+    private static long cicloDe(PlanGenerado plan) {
+        Long id = null;
+        for (SemanaPlan s : plan.semanas()) {
+            for (SesionGenerada sesion : s.sesiones()) {
+                Matcher m = ID_SALIDA.matcher(sesion.id());
+                if (!m.find()) {
+                    throw new IllegalArgumentException("El id de la salida no tiene la forma c<ciclo>-…: " + sesion.id());
+                }
+                long este = Long.parseLong(m.group(1));
+                if (id != null && id != este) {
+                    throw new IllegalArgumentException("Las salidas del plan son de ciclos distintos: " + id + " y " + este);
+                }
+                id = este;
+            }
+        }
+        if (id == null) throw new IllegalArgumentException("El plan no tiene salidas, no se sabe de qué ciclo es.");
+        return id;
+    }
+
+    private static void borrarCiclo(Connection c, long id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM bloque WHERE salida_id IN"
+                + " (SELECT id FROM salida_plan WHERE ciclo_id = ?)")) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+        for (String tabla : new String[]{"salida_plan", "semana"}) {
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + tabla + " WHERE ciclo_id = ?")) {
+                ps.setLong(1, id);
+                ps.executeUpdate();
+            }
+        }
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM ciclo WHERE id = ?")) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    private static void borrarSalida(Connection c, String id) throws SQLException {
+        for (String tabla : new String[]{"bloque", "salida_plan"}) {
+            String columna = tabla.equals("bloque") ? "salida_id" : "id";
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + tabla + " WHERE " + columna + " = ?")) {
+                ps.setString(1, id);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static void insertarSemana(Connection c, long id, SemanaPlan s) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO semana (ciclo_id, numero, lunes, fase, recuperacion,"
+                + " teoria, planilla, balance_baja) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            ps.setLong(1, id);
+            ps.setInt(2, s.semana().numero());
+            ps.setString(3, s.semana().lunes().toString());
+            ps.setString(4, s.semana().fase().name());
+            ps.setInt(5, s.semana().recuperacion() ? 1 : 0);
+            ps.setInt(6, s.teoria());
+            ps.setDouble(7, s.planilla());
+            ps.setDouble(8, s.balanceBaja());
+            ps.executeUpdate();
+        }
+    }
+
+    private static void insertarSalida(Connection c, long ciclo, int semana, int orden, SesionGenerada s)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO salida_plan (id, ciclo_id, semana, orden, fecha,"
+                + " dia_minutos, duro, largo, carrera, tipo, nivel, minutos, minutos_baja)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            ps.setString(1, s.id());
+            ps.setLong(2, ciclo);
+            ps.setInt(3, semana);
+            ps.setInt(4, orden);
+            ps.setString(5, s.dia().fecha().toString());
+            ps.setDouble(6, s.dia().minutos());
+            ps.setInt(7, s.dia().duro() ? 1 : 0);
+            ps.setInt(8, s.dia().largo() ? 1 : 0);
+            ps.setInt(9, s.dia().carrera() ? 1 : 0);
+            ps.setString(10, s.salida().tipo().name());
+            ps.setInt(11, s.salida().nivel());
+            ps.setDouble(12, s.salida().minutos());
+            ps.setDouble(13, s.salida().minutosBaja());
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO bloque (salida_id, orden, zona, minutos, km,"
+                + " repeticiones, zona_pausa, minutos_pausa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            int i = 0;
+            for (Bloque b : s.salida().bloques()) {
+                ps.setString(1, s.id());
+                ps.setInt(2, i++);
+                ps.setInt(3, b.zona());
+                ps.setObject(4, b.minutos());
+                ps.setObject(5, b.km());
+                ps.setInt(6, b.repeticiones());
+                ps.setObject(7, b.zonaPausa());
+                ps.setObject(8, b.minutosPausa());
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private static List<SesionGenerada> sesiones(Connection c, long ciclo, int semana) throws SQLException {
+        List<SesionGenerada> lista = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT id, fecha, dia_minutos, duro, largo, carrera, tipo,"
+                + " nivel, minutos, minutos_baja FROM salida_plan WHERE ciclo_id = ? AND semana = ? ORDER BY orden")) {
+            ps.setLong(1, ciclo);
+            ps.setInt(2, semana);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String id = rs.getString(1);
+                    DiaPlan dia = new DiaPlan(LocalDate.parse(rs.getString(2)), rs.getDouble(3), rs.getInt(4) != 0,
+                            rs.getInt(5) != 0, rs.getInt(6) != 0);
+                    Salida salida = new Salida(TipoSalida.valueOf(rs.getString(7)), rs.getInt(8), bloques(c, id),
+                            rs.getDouble(9), rs.getDouble(10));
+                    lista.add(new SesionGenerada(id, dia, salida));
+                }
+            }
+        }
+        return List.copyOf(lista);
+    }
+
+    private static List<Bloque> bloques(Connection c, String salidaId) throws SQLException {
+        List<Bloque> lista = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT zona, minutos, km, repeticiones, zona_pausa, minutos_pausa"
+                + " FROM bloque WHERE salida_id = ? ORDER BY orden")) {
+            ps.setString(1, salidaId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new Bloque(rs.getInt(1), doubleONulo(rs, 2), doubleONulo(rs, 3), rs.getInt(4),
+                            enteroONulo(rs, 5), doubleONulo(rs, 6)));
+                }
+            }
+        }
+        return List.copyOf(lista);
+    }
+
+    static Double doubleONulo(ResultSet rs, int columna) throws SQLException {
+        double v = rs.getDouble(columna);
+        return rs.wasNull() ? null : v;
+    }
+
+    static Integer enteroONulo(ResultSet rs, int columna) throws SQLException {
+        int v = rs.getInt(columna);
+        return rs.wasNull() ? null : v;
+    }
+}

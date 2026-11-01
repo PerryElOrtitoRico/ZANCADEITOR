@@ -1,0 +1,110 @@
+package com.running.service.datos;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.running.model.Bloque;
+import com.running.model.PlanGenerado;
+import com.running.model.Salida;
+import com.running.model.SesionGenerada;
+import com.running.model.TipoSalida;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class CicloRepoTest {
+
+    @Test
+    void ciclo_idaYVuelta(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            assertEquals(7, repo.guardar(plan));
+        }
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            assertEquals(plan, repo.cargar(7).orElseThrow());
+            List<CicloRepo.Resumen> lista = repo.listar();
+            assertEquals(1, lista.size());
+            assertEquals(7, lista.get(0).id());
+            assertEquals(plan.parametros().carrera(), lista.get(0).carrera());
+            assertEquals(plan.semanas().size(), lista.get(0).semanas());
+            assertTrue(repo.cargar(99).isEmpty());
+        }
+    }
+
+    @Test
+    void siguienteId(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            assertEquals(1, repo.siguienteId());
+            repo.guardar(DatosPrueba.plan(7, 1));
+            assertEquals(8, repo.siguienteId());
+        }
+    }
+
+    @Test
+    void guardarOtraVezReemplazaElCiclo(@TempDir Path dir) throws Exception {
+        PlanGenerado primero = DatosPrueba.plan(7, 1);
+        PlanGenerado segundo = DatosPrueba.plan(7, 2);
+        assertNotEquals(primero, segundo);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(primero);
+            repo.guardar(segundo);
+            assertEquals(segundo, repo.cargar(7).orElseThrow());
+            assertEquals(1, repo.listar().size());
+        }
+    }
+
+    @Test
+    void guardarEdicion(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        SesionGenerada original = plan.semanas().get(0).sesiones().get(0);
+        Salida nueva = new Salida(TipoSalida.FUNDACION, 1, List.of(new Bloque(2, 20.0, null, 1, null, null)), 20, 20);
+        SesionGenerada editada = new SesionGenerada(original.id(), original.dia(), nueva);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(plan);
+            repo.guardarEdicion(7, editada);
+            PlanGenerado leido = repo.cargar(7).orElseThrow();
+            assertEquals(editada, leido.semanas().get(0).sesiones().get(0));
+            // La planilla y el balance de la semana se recalculan con la salida nueva
+            double planilla = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().minutos()).sum();
+            double baja = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().minutosBaja()).sum();
+            assertEquals(planilla, leido.semanas().get(0).planilla(), 1e-9);
+            assertEquals(baja / planilla, leido.semanas().get(0).balanceBaja(), 1e-9);
+            // Las otras semanas no cambian
+            assertEquals(plan.semanas().get(1), leido.semanas().get(1));
+
+            SesionGenerada ajena = new SesionGenerada("c7-s1-1999-01-01", original.dia(), nueva);
+            assertThrows(IllegalArgumentException.class, () -> repo.guardarEdicion(7, ajena));
+            assertThrows(IllegalArgumentException.class, () -> repo.guardarEdicion(8, editada));
+        }
+    }
+
+    @Test
+    void borrar(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(DatosPrueba.plan(7, 1));
+            repo.guardar(DatosPrueba.plan(8, 1));
+            repo.borrar(7);
+            assertTrue(repo.cargar(7).isEmpty());
+            assertFalse(repo.cargar(8).isEmpty());
+            assertEquals(1, repo.listar().size());
+            for (String t : new String[]{"semana", "salida_plan", "bloque"}) {
+                try (var st = db.conexion().createStatement();
+                     var rs = st.executeQuery("SELECT COUNT(*) FROM " + t + " WHERE "
+                             + (t.equals("bloque") ? "salida_id LIKE 'c7-%'" : "ciclo_id = 7"))) {
+                    rs.next();
+                    assertEquals(0, rs.getInt(1), t);
+                }
+            }
+        }
+    }
+}

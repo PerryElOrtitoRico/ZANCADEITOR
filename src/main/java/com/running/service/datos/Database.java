@@ -1,0 +1,105 @@
+package com.running.service.datos;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+/** Archivo SQLite del programa: abre la conexión, crea el esquema y da transacciones a los repositorios. */
+public final class Database implements AutoCloseable {
+
+    /** Un trabajo dentro de una transacción. */
+    @FunctionalInterface
+    interface Trabajo<T> {
+        T ejecutar(Connection c) throws SQLException;
+    }
+
+    private static final String[] ESQUEMA = {
+            // Una sola fila (id = 1): ritmos por zona en JSON
+            "CREATE TABLE IF NOT EXISTS perfil (id INTEGER PRIMARY KEY CHECK (id = 1), fcu INTEGER NOT NULL,"
+                    + " ritmos_json TEXT NOT NULL)",
+            // Una sola fila (id = 1): las tablas del método editadas, en JSON; sin fila valen las originales
+            "CREATE TABLE IF NOT EXISTS plantilla (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS ciclo (id INTEGER PRIMARY KEY, distancia TEXT NOT NULL, carrera TEXT NOT NULL,"
+                    + " nivel INTEGER NOT NULL, dias INTEGER NOT NULL, fcu INTEGER NOT NULL, hoy TEXT NOT NULL,"
+                    + " avisos_json TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS semana (ciclo_id INTEGER NOT NULL, numero INTEGER NOT NULL, lunes TEXT NOT NULL,"
+                    + " fase TEXT NOT NULL, recuperacion INTEGER NOT NULL, teoria INTEGER NOT NULL,"
+                    + " planilla REAL NOT NULL, balance_baja REAL NOT NULL, PRIMARY KEY (ciclo_id, numero))",
+            "CREATE TABLE IF NOT EXISTS salida_plan (id TEXT PRIMARY KEY, ciclo_id INTEGER NOT NULL,"
+                    + " semana INTEGER NOT NULL, orden INTEGER NOT NULL, fecha TEXT NOT NULL,"
+                    + " dia_minutos REAL NOT NULL, duro INTEGER NOT NULL, largo INTEGER NOT NULL,"
+                    + " carrera INTEGER NOT NULL, tipo TEXT NOT NULL, nivel INTEGER NOT NULL,"
+                    + " minutos REAL NOT NULL, minutos_baja REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS bloque (salida_id TEXT NOT NULL, orden INTEGER NOT NULL, zona INTEGER NOT NULL,"
+                    + " minutos REAL, km REAL, repeticiones INTEGER NOT NULL, zona_pausa INTEGER,"
+                    + " minutos_pausa REAL, PRIMARY KEY (salida_id, orden))",
+            // ciclo_id es el ciclo al que se asignó al importar (null si no cayó en ninguno); el id es la clave,
+            // así reimportar reemplaza
+            "CREATE TABLE IF NOT EXISTS salida_hecha (id TEXT PRIMARY KEY, ciclo_id INTEGER, id_plan TEXT,"
+                    + " inicio TEXT NOT NULL, segundos INTEGER NOT NULL, metros INTEGER NOT NULL, fc_media INTEGER,"
+                    + " calorias INTEGER, pasos INTEGER, como_termine INTEGER, nota TEXT, origen TEXT NOT NULL,"
+                    + " id_actividad TEXT)",
+            // Marcas cargadas a mano: distancia en km y ritmo en s/km
+            "CREATE TABLE IF NOT EXISTS marca (km REAL PRIMARY KEY, ritmo_seg_km INTEGER NOT NULL)",
+    };
+
+    private final Connection conexion;
+
+    private Database(Connection conexion) {
+        this.conexion = conexion;
+    }
+
+    /** {@code $XDG_DATA_HOME/running/running.db}, o {@code ~/.local/share/running/running.db}. Siempre absoluta. */
+    public static Path rutaPorDefecto() {
+        String xdg = System.getenv("XDG_DATA_HOME");
+        Path base = xdg != null && !xdg.isBlank()
+                ? Path.of(xdg)
+                : Path.of(System.getProperty("user.home"), ".local", "share");
+        return base.toAbsolutePath().resolve("running").resolve("running.db");
+    }
+
+    public static Database abrir(Path archivo) throws IOException, SQLException {
+        Path absoluto = archivo.toAbsolutePath();
+        Files.createDirectories(absoluto.getParent());
+        Connection c = DriverManager.getConnection("jdbc:sqlite:" + absoluto);
+        try {
+            try (Statement st = c.createStatement()) {
+                for (String sql : ESQUEMA) st.execute(sql);
+                st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json) VALUES (1, 0, '{}')");
+            }
+            return new Database(c);
+        } catch (SQLException e) {
+            c.close();
+            throw e;
+        }
+    }
+
+    public Connection conexion() {
+        return conexion;
+    }
+
+    /** Ejecuta el trabajo en una transacción: si falla, no queda nada a medias. */
+    <T> T transaccion(Trabajo<T> trabajo) throws SQLException {
+        boolean auto = conexion.getAutoCommit();
+        conexion.setAutoCommit(false);
+        try {
+            T resultado = trabajo.ejecutar(conexion);
+            conexion.commit();
+            return resultado;
+        } catch (SQLException | RuntimeException e) {
+            conexion.rollback();
+            throw e;
+        } finally {
+            conexion.setAutoCommit(auto);
+        }
+    }
+
+    @Override
+    public void close() throws SQLException {
+        conexion.close();
+    }
+}
