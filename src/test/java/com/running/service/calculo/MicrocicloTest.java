@@ -84,8 +84,31 @@ class MicrocicloTest {
         assertEquals(0, dia.minutos(), 1e-9);
         assertFalse(dia.duro());
         assertFalse(dia.largo());
-        // La carga de la semana se reparte en los días previos a la carrera.
-        assertEquals(120, plan.stream().mapToDouble(DiaPlan::minutos).sum(), 1.0);
+        // Los días previos conservan su parte (reparto normalizado sobre toda la semana); no se redistribuye.
+        double esperado = 120 * (0.13 + 0.15 + 0.10) / 1.0;
+        assertEquals(esperado, plan.stream().mapToDouble(DiaPlan::minutos).sum(), 1e-9);
+        assertEquals(120 * 0.13, plan.get(0).minutos(), 1e-9);
+    }
+
+    @Test
+    void carreraDomingo() {
+        List<DiaPlan> plan = Microciclo.repartir(SEMANA, 200, params(7, LUNES.plusDays(6)), t);
+
+        assertEquals(7, plan.size());
+        assertTrue(plan.get(6).carrera());
+        assertEquals(0, plan.get(6).minutos(), 1e-9);
+        assertFalse(plan.get(6).largo());
+        assertEquals(200 * 0.73, plan.stream().mapToDouble(DiaPlan::minutos).sum(), 1e-9);
+    }
+
+    @Test
+    void carreraLunes_sinDiasPrevios() {
+        List<DiaPlan> plan = Microciclo.repartir(SEMANA, 200, params(7, LUNES), t);
+
+        assertEquals(1, plan.size());
+        assertTrue(plan.get(0).carrera());
+        assertEquals(LUNES, plan.get(0).fecha());
+        assertEquals(0, plan.get(0).minutos(), 1e-9);
     }
 
     @Test
