@@ -11,6 +11,7 @@ import com.running.registro.JsonRunning;
 import com.running.registro.PlanArchivo;
 import com.running.registro.RegistroArchivo;
 
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
@@ -57,12 +58,28 @@ public class Almacen {
         return new String(Files.readAllBytes(archivo), StandardCharsets.UTF_8);
     }
 
-    /** Escribe el texto en un temporal de la misma carpeta y lo mueve sobre el destino (crea la carpeta si falta). */
+    /**
+     * Escribe el texto en un temporal de la misma carpeta, lo fuerza a disco y lo mueve sobre el destino (crea la carpeta
+     * si falta). Si algo falla, el temporal se borra y el destino queda como estaba.
+     */
     static void escribirAtomico(Path destino, String texto) throws IOException {
         Files.createDirectories(destino.getParent());
         Path tmp = destino.resolveSibling(destino.getFileName() + ".tmp");
-        Files.write(tmp, texto.getBytes(StandardCharsets.UTF_8));
-        Files.move(tmp, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp.toFile())) {
+                out.write(texto.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                out.getChannel().force(true);
+            }
+            Files.move(tmp, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException e) {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignorada) {
+                // el original es el error que importa
+            }
+            throw e;
+        }
     }
 
     /** Renombra un archivo dañado a {@code <nombre>.roto-<epoch ms>} (misma carpeta). Si no puede, no hace nada. */
@@ -75,23 +92,56 @@ public class Almacen {
         }
     }
 
-    /** El plan guardado en ese archivo; null si no existe; si está dañado lo aparta y devuelve null. */
+    /** true si el texto es un JSON con un {@code version} mayor que el que entiende esta app. */
+    private static boolean esVersionNueva(String texto, int versionMaxima) {
+        try {
+            return JsonParser.parseString(texto).getAsJsonObject().get("version").getAsInt() > versionMaxima;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * El plan guardado en ese archivo; null si no existe. Solo si el contenido está dañado se aparta; un error de lectura
+     * o una versión más nueva dejan el archivo donde está (y devuelven null).
+     */
     static PlanArchivo leerPlan(Path archivo) {
         if (!Files.exists(archivo)) return null;
+        String texto;
         try {
-            return JsonRunning.planDeJson(leerTexto(archivo));
-        } catch (IOException | IllegalArgumentException e) {
-            apartarRoto(archivo);
+            texto = leerTexto(archivo);
+        } catch (IOException e) {
+            return null;
+        }
+        try {
+            return JsonRunning.planDeJson(texto);
+        } catch (IllegalArgumentException e) {
+            if (!esVersionNueva(texto, PlanArchivo.VERSION)) apartarRoto(archivo);
             return null;
         }
     }
 
-    /** El registro guardado en ese archivo; null si no existe; si está dañado lo aparta y devuelve null. */
+    /**
+     * El registro guardado en ese archivo; null si no existe; si el contenido está dañado lo aparta y devuelve null.
+     *
+     * @throws RegistroIlegibleException ante un error de lectura o una versión más nueva: no se aparta nada
+     */
     static RegistroArchivo leerRegistro(Path archivo) {
         if (!Files.exists(archivo)) return null;
+        String texto;
         try {
-            return JsonRunning.registroDeJson(leerTexto(archivo));
-        } catch (IOException | IllegalArgumentException e) {
+            texto = leerTexto(archivo);
+        } catch (IOException e) {
+            throw new RegistroIlegibleException("No se pudo leer el registro (" + e.getMessage()
+                    + "). No se tocó nada: probá de nuevo.", e);
+        }
+        try {
+            return JsonRunning.registroDeJson(texto);
+        } catch (IllegalArgumentException e) {
+            if (esVersionNueva(texto, RegistroArchivo.VERSION)) {
+                throw new RegistroIlegibleException("El registro guardado es de una versión más nueva de RUNNING que esta app. "
+                        + "No se tocó nada: actualizá la app.", e);
+            }
             apartarRoto(archivo);
             return null;
         }
@@ -145,7 +195,8 @@ public class Almacen {
     public void borrarPlan(long cicloId) throws IOException {
         Files.deleteIfExists(archivoPlan(cicloId));
         JsonObject o = leerPreferencias();
-        if (o.has("activo") && !o.get("activo").isJsonNull() && o.get("activo").getAsLong() == cicloId) {
+        Long activo = activoDe(o);
+        if (activo != null && activo == cicloId) {
             o.remove("activo");
             guardarPreferencias(o);
         }
@@ -155,9 +206,16 @@ public class Almacen {
 
     /** Id del plan activo; null si no hay. */
     public Long activo() {
-        JsonObject o = leerPreferencias();
-        if (!o.has("activo") || o.get("activo").isJsonNull()) return null;
-        return o.get("activo").getAsLong();
+        return activoDe(leerPreferencias());
+    }
+
+    private static Long activoDe(JsonObject o) {
+        try {
+            if (!o.has("activo")) return null;
+            return o.get("activo").getAsLong();
+        } catch (RuntimeException e) {
+            return null; // dañado (texto, lista, null): se lo trata como si no hubiera plan activo
+        }
     }
 
     /** Deja ese plan como el activo. */
@@ -188,7 +246,11 @@ public class Almacen {
     /** Si el modo oscuro está encendido (por defecto no). */
     public boolean oscuro() {
         JsonObject o = leerPreferencias();
-        return o.has("oscuro") && o.get("oscuro").getAsBoolean();
+        try {
+            return o.has("oscuro") && o.get("oscuro").getAsBoolean();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public void oscuro(boolean oscuro) throws IOException {

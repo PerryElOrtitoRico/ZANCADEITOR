@@ -10,6 +10,7 @@ import androidx.appcompat.widget.Toolbar;
 
 import com.running.app.App;
 import com.running.app.R;
+import com.running.app.datos.RegistroIlegibleException;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.BloquePlan;
 import com.running.registro.PlanArchivo;
@@ -57,8 +58,18 @@ public class SesionActivity extends AppCompatActivity {
 
         TextView hecha = findViewById(R.id.hecha);
         SalidaRegistro salida = null;
-        for (SalidaRegistro s : App.almacen().registro(plan.cicloId()).salidas()) {
-            if (sesion.id().equals(s.idPlan())) salida = s;
+        boolean ilegible = false;
+        try {
+            for (SalidaRegistro s : App.almacen().registro(plan.cicloId()).salidas()) {
+                if (sesion.id().equals(s.idPlan())) salida = s;
+            }
+        } catch (RegistroIlegibleException e) {
+            ilegible = true;
+            Dialogos.aviso(this, "No se pudo leer el registro", e.getMessage());
+        }
+        if (ilegible) {
+            hecha.setText("No se pudo leer lo anotado");
+            return;
         }
         hecha.setText(salida == null ? "Sin anotar todavía"
                 : "Anotada el " + TextosSesion.fechaCorta(salida.inicio()) + ": " + TextosSesion.tiempo(salida.segundos())

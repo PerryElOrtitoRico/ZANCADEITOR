@@ -3,6 +3,7 @@ package com.running.app.datos;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.running.registro.JsonRunning;
@@ -138,5 +139,48 @@ class AlmacenTest {
         Almacen otra = new Almacen(dir);
         assertTrue(otra.oscuro());
         assertEquals(3L, otra.activo());
+    }
+
+    @Test
+    void versionNueva_noApartaElRegistro() throws IOException {
+        Files.createDirectories(dir.resolve("registros"));
+        Path archivo = dir.resolve("registros").resolve("1.json");
+        Files.write(archivo, "{\"formato\":\"running-registro\",\"version\":99,\"salidas\":[]}".getBytes(StandardCharsets.UTF_8));
+        Almacen a = new Almacen(dir);
+        RegistroIlegibleException e = assertThrows(RegistroIlegibleException.class, () -> a.registro(1));
+        assertTrue(e.getMessage().contains("más nueva"));
+        assertTrue(Files.exists(archivo));
+        assertEquals(0, cuantos("registros", "1.json.roto-"));
+    }
+
+    @Test
+    void ioException_noApartaElRegistro() throws IOException {
+        // Un directorio donde debería haber un archivo: leerlo da IOException, que no es daño del contenido.
+        Path archivo = dir.resolve("registros").resolve("1.json");
+        Files.createDirectories(archivo);
+        Almacen a = new Almacen(dir);
+        assertThrows(RegistroIlegibleException.class, () -> a.registro(1));
+        assertTrue(Files.isDirectory(archivo));
+        assertEquals(0, cuantos("registros", "1.json.roto-"));
+    }
+
+    @Test
+    void activoDanado_noRompe() throws IOException {
+        Files.write(dir.resolve("preferencias.json"), "{\"activo\":\"abc\",\"oscuro\":[1]}".getBytes(StandardCharsets.UTF_8));
+        Almacen a = new Almacen(dir);
+        assertNull(a.activo());
+        assertFalse(a.oscuro());
+        a.activar(4);
+        assertEquals(4L, a.activo());
+    }
+
+    @Test
+    void siFallaLaEscrituraNoQuedaElTemporal() throws IOException {
+        // El destino es un directorio no vacío: el rename falla y el .tmp se borra.
+        Path destino = dir.resolve("d").resolve("x.json");
+        Files.createDirectories(destino);
+        Files.write(destino.resolve("dentro"), new byte[]{1});
+        assertThrows(IOException.class, () -> Almacen.escribirAtomico(destino, "texto"));
+        assertEquals(1, cuantos("d", ""));
     }
 }

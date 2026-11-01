@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment;
 
 import com.running.app.App;
 import com.running.app.R;
+import com.running.app.datos.RegistroIlegibleException;
 import com.running.app.logica.Sesiones;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.PlanArchivo;
@@ -220,7 +221,14 @@ public class InicioFragment extends Fragment {
     /** Tabla Fecha | Distancia | Tiempo | Ritmo | FC con las salidas ya anotadas del plan. */
     private void dibujarTabla(PlanArchivo plan) {
         tabla.removeAllViews();
-        List<SalidaRegistro> salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).salidas());
+        List<SalidaRegistro> salidas;
+        try {
+            salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).salidas());
+        } catch (RegistroIlegibleException e) {
+            tituloTabla.setText("No se pudo leer lo anotado");
+            Dialogos.aviso(requireContext(), "No se pudo leer el registro", e.getMessage());
+            return;
+        }
         salidas.sort(Comparator.comparing(SalidaRegistro::inicio));
         tituloTabla.setText("Sesiones anotadas: " + salidas.size());
         tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC"));
