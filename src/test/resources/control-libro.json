@@ -1,0 +1,1406 @@
+[
+ {
+  "distancia": "K5",
+  "nivel": 1,
+  "cargaSemana1": 130,
+  "cargaPico": 232,
+  "semanaPico": 8,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FUNDACION",
+    "viernes": null,
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 87,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_LARGAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 75,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "K5",
+  "nivel": 2,
+  "cargaSemana1": 270,
+  "cargaPico": 331,
+  "semanaPico": 8,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 86,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 86,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "SERIES_CORTAS",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "SERIES_CORTAS",
+    "viernes": "SERIES_LARGAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 77,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "K5",
+  "nivel": 3,
+  "cargaSemana1": 335,
+  "cargaPico": 496,
+  "semanaPico": 7,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 87,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FARTLEK",
+    "viernes": "CUESTAS",
+    "balance": 86,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "SERIES_CORTAS",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "SERIES_CORTAS",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 77,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "K10",
+  "nivel": 1,
+  "cargaSemana1": 157,
+  "cargaPico": 236,
+  "semanaPico": 10,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Taper",
+    "martes": "FARTLEK",
+    "viernes": "FINAL_RAPIDO",
+    "balance": 85,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "K10",
+  "nivel": 2,
+  "cargaSemana1": 283,
+  "cargaPico": 359,
+  "semanaPico": 10,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Taper",
+    "martes": "FARTLEK",
+    "viernes": "FINAL_RAPIDO",
+    "balance": 81,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "K10",
+  "nivel": 3,
+  "cargaSemana1": 339,
+  "cargaPico": 521,
+  "semanaPico": 10,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "TEMPO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "TEMPO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "TEMPO",
+    "viernes": "CUESTAS",
+    "balance": 87,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "FARTLEK",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "FARTLEK",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Taper",
+    "martes": "SERIES_LARGAS",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Taper",
+    "martes": "FARTLEK",
+    "viernes": "FINAL_RAPIDO",
+    "balance": 81,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MEDIA",
+  "nivel": 1,
+  "cargaSemana1": 189,
+  "cargaPico": 296,
+  "semanaPico": 14,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 86,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 84,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MEDIA",
+  "nivel": 2,
+  "cargaSemana1": 284,
+  "cargaPico": 380,
+  "semanaPico": 13,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Taper",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 83,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MEDIA",
+  "nivel": 3,
+  "cargaSemana1": 352,
+  "cargaPico": 571,
+  "semanaPico": 13,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Taper",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 80,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MARATON",
+  "nivel": 1,
+  "cargaSemana1": 201,
+  "cargaPico": 394,
+  "semanaPico": 16,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 92,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 92,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 84,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": true
+   },
+   {
+    "semana": 16,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 17,
+    "fase": "Taper",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 18,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 84,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MARATON",
+  "nivel": 2,
+  "cargaSemana1": 292,
+  "cargaPico": 416,
+  "semanaPico": 13,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 88,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 84,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 86,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 85,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 79,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 77,
+    "simulador": true
+   },
+   {
+    "semana": 16,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 78,
+    "simulador": false
+   },
+   {
+    "semana": 17,
+    "fase": "Taper",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 18,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 83,
+    "simulador": false
+   }
+  ]
+ },
+ {
+  "distancia": "MARATON",
+  "nivel": 3,
+  "cargaSemana1": 403,
+  "cargaPico": 651,
+  "semanaPico": 16,
+  "semanas": [
+   {
+    "semana": 1,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 92,
+    "simulador": false
+   },
+   {
+    "semana": 2,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 91,
+    "simulador": false
+   },
+   {
+    "semana": 3,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 87,
+    "simulador": false
+   },
+   {
+    "semana": 4,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 94,
+    "simulador": false
+   },
+   {
+    "semana": 5,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 6,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 7,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 89,
+    "simulador": false
+   },
+   {
+    "semana": 8,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 90,
+    "simulador": false
+   },
+   {
+    "semana": 9,
+    "fase": "Base",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "CUESTAS",
+    "balance": 92,
+    "simulador": false
+   },
+   {
+    "semana": 10,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 11,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 83,
+    "simulador": false
+   },
+   {
+    "semana": 12,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_CORTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 13,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 14,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 81,
+    "simulador": false
+   },
+   {
+    "semana": 15,
+    "fase": "Pico",
+    "martes": "TEMPO",
+    "viernes": "SERIES_LARGAS",
+    "balance": 80,
+    "simulador": true
+   },
+   {
+    "semana": 16,
+    "fase": "Pico",
+    "martes": "CRUCERO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 80,
+    "simulador": false
+   },
+   {
+    "semana": 17,
+    "fase": "Taper",
+    "martes": "TEMPO",
+    "viernes": "SERIES_MIXTAS",
+    "balance": 82,
+    "simulador": false
+   },
+   {
+    "semana": 18,
+    "fase": "Taper",
+    "martes": "FINAL_RAPIDO",
+    "viernes": "FARTLEK",
+    "balance": 80,
+    "simulador": false
+   }
+  ]
+ }
+]

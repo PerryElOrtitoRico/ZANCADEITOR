@@ -52,7 +52,7 @@
     {"fase": "BASE", "distancia": "K10", "martes": "FINAL_RAPIDO", "viernes": "FARTLEK"},
     {"fase": "BASE", "distancia": "MEDIA", "martes": "FINAL_RAPIDO", "viernes": "FARTLEK"},
     {"fase": "BASE", "distancia": "MARATON", "martes": "FINAL_RAPIDO", "viernes": "CUESTAS"},
-    {"fase": "PICO", "distancia": "K5", "martes": "SERIES_CORTAS", "viernes": "SERIES_LARGAS"},
+    {"fase": "PICO", "distancia": "K5", "martes": "SERIES_LARGAS", "viernes": "SERIES_LARGAS"},
     {"fase": "PICO", "distancia": "K10", "martes": "SERIES_LARGAS", "viernes": "SERIES_CORTAS"},
     {"fase": "PICO", "distancia": "MEDIA", "martes": "TEMPO", "viernes": "SERIES_LARGAS"},
     {"fase": "PICO", "distancia": "MARATON", "martes": "TEMPO", "viernes": "SERIES_LARGAS"},
