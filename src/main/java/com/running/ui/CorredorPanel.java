@@ -48,6 +48,11 @@ final class CorredorPanel extends JPanel {
     private final JLabel avisoFcu = new JLabel(" ");
     private TablaEditable tablaZonas;
     private TablaEditable tablaMarcas;
+    private final JButton botonAgregar = new JButton("Agregar marca…");
+    private final JButton botonQuitar = new JButton("Quitar marca");
+    /** Verdadero si los datos no se pudieron leer: no se edita nada para no pisar lo guardado. */
+    private boolean bloqueado;
+    private boolean aplicando;
 
     CorredorPanel(CorredorRepo repo, Consumer<String> estado) {
         super(new BorderLayout(0, 12));
@@ -61,7 +66,9 @@ final class CorredorPanel extends JPanel {
             c.marcasManual().forEach((km, r) -> marcas.add(new Marca(km, r)));
             ordenarMarcas();
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            bloqueado = true;
+            JOptionPane.showMessageDialog(this, e.getMessage() + "\n\nLa pestaña queda sin edición para no pisar "
+                    + "los datos guardados.", "Error", JOptionPane.ERROR_MESSAGE);
         }
         add(armarFcu(), BorderLayout.NORTH);
 
@@ -70,6 +77,12 @@ final class CorredorPanel extends JPanel {
         centro.add(armarMarcas());
         add(centro, BorderLayout.CENTER);
         mostrarFcu();
+        if (bloqueado) {
+            campoFcu.setEnabled(false);
+            botonAgregar.setEnabled(false);
+            botonQuitar.setEnabled(false);
+            avisoFcu.setText("No se pudieron leer los datos del corredor: edición deshabilitada.");
+        }
     }
 
     // ---- FCU -----------------------------------------------------------------------------------------------
@@ -96,19 +109,25 @@ final class CorredorPanel extends JPanel {
     }
 
     private void aplicarFcu() {
-        int nueva;
+        if (bloqueado || aplicando) return; // el diálogo mueve el foco y volvería a entrar acá
+        aplicando = true;
         try {
-            nueva = EntradaCorredor.leerFcu(campoFcu.getText());
-        } catch (IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Valor no válido", JOptionPane.WARNING_MESSAGE);
+            int nueva;
+            try {
+                nueva = EntradaCorredor.leerFcu(campoFcu.getText());
+            } catch (IllegalArgumentException e) {
+                mostrarFcu(); // primero el valor válido, así ningún evento siguiente vuelve a fallar
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Valor no válido", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (nueva == fcu) return;
+            fcu = nueva;
             mostrarFcu();
-            return;
+            tablaZonas.refrescar();
+            guardar();
+        } finally {
+            aplicando = false;
         }
-        if (nueva == fcu) return;
-        fcu = nueva;
-        mostrarFcu();
-        tablaZonas.refrescar();
-        guardar();
     }
 
     // ---- zonas ---------------------------------------------------------------------------------------------
@@ -135,7 +154,7 @@ final class CorredorPanel extends JPanel {
 
                     @Override
                     public boolean editable(int f, int c) {
-                        return c == 4;
+                        return c == 4 && !bloqueado;
                     }
 
                     @Override
@@ -176,7 +195,7 @@ final class CorredorPanel extends JPanel {
 
             @Override
             public boolean editable(int f, int c) {
-                return true;
+                return !bloqueado;
             }
 
             @Override
@@ -200,13 +219,11 @@ final class CorredorPanel extends JPanel {
             }
         }, this::guardar);
 
-        JButton agregar = new JButton("Agregar marca…");
-        agregar.addActionListener(e -> agregarMarca());
-        JButton quitar = new JButton("Quitar marca");
-        quitar.addActionListener(e -> quitarMarca());
+        botonAgregar.addActionListener(e -> agregarMarca());
+        botonQuitar.addActionListener(e -> quitarMarca());
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        botones.add(agregar);
-        botones.add(quitar);
+        botones.add(botonAgregar);
+        botones.add(botonQuitar);
 
         JPanel p = seccion("Marcas", tablaMarcas);
         JPanel abajo = new JPanel();
@@ -263,12 +280,13 @@ final class CorredorPanel extends JPanel {
     // ---- guardado y armado ---------------------------------------------------------------------------------
 
     private void guardar() {
+        if (bloqueado) return;
         Map<Double, Integer> manual = new TreeMap<>();
         marcas.forEach(m -> manual.put(m.km, m.ritmo));
         try {
             repo.guardar(new Corredor(fcu, new TreeMap<>(ritmos), manual));
             estado.accept("Corredor guardado.");
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
             JOptionPane.showMessageDialog(this, "No se pudo guardar: " + e.getMessage(), "Error",
                     JOptionPane.ERROR_MESSAGE);
         }

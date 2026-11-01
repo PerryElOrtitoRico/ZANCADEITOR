@@ -1,6 +1,7 @@
 package com.running.service.calculo;
 
 import com.running.model.Bloque;
+import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.TipoSalida;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.Set;
 public final class ValidadorTablas {
 
     private static final double TOLERANCIA_REPARTO = 0.01;
+    private static final int SEMANAS_MAXIMAS = 24;
 
     private ValidadorTablas() {}
 
@@ -21,6 +23,7 @@ public final class ValidadorTablas {
         List<String> errores = new ArrayList<>();
         factores(t, errores);
         reparto(t, errores);
+        planes(t, errores);
         dias(t, errores);
         rangos(t, errores);
         bloques(t, errores);
@@ -59,10 +62,35 @@ public final class ValidadorTablas {
             errores.add("El reparto de la carga tiene que tener los 7 días de la semana.");
             return;
         }
+        for (double v : r) {
+            if (!entreCeroYUno(v)) { // también rechaza NaN
+                errores.add("Cada fracción del reparto de la carga tiene que estar entre 0 y 1.");
+                return;
+            }
+        }
         double suma = 0;
         for (double v : r) suma += v;
         if (Math.abs(suma - 1) > TOLERANCIA_REPARTO) {
             errores.add("El reparto de la carga suma " + Math.round(suma * 1000) / 10.0 + " %: tiene que sumar 100 %.");
+        }
+    }
+
+    private static void planes(Tablas t, List<String> errores) {
+        for (Map.Entry<Distancia, TablaPlan> d : t.planes().entrySet()) {
+            for (Map.Entry<Integer, NivelPlan> e : d.getValue().niveles().entrySet()) {
+                NivelPlan n = e.getValue();
+                String nombre = "el nivel " + e.getKey() + " de " + d.getKey();
+                if (n.base() < 1 || n.pico() < 1 || n.taper() < 1) {
+                    errores.add("Las semanas de base, pico y taper de " + nombre + " tienen que ser mayores que 0.");
+                } else if (n.base() + n.pico() + n.taper() > SEMANAS_MAXIMAS) {
+                    errores.add("Las semanas de " + nombre + " suman " + (n.base() + n.pico() + n.taper())
+                            + ": el máximo es " + SEMANAS_MAXIMAS + ".");
+                }
+                if (n.cargaInicial() <= 0 || n.cargaPico() <= 0 || n.cargaInicial() > n.cargaPico()) {
+                    errores.add("La carga de " + nombre
+                            + " tiene que ser positiva, con la inicial menor o igual que la de pico.");
+                }
+            }
         }
     }
 

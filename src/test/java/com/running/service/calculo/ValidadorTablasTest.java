@@ -125,4 +125,65 @@ class ValidadorTablasTest {
         t.menu().get(TipoSalida.FUNDACION).set(0, new NivelSalida(1, bloques));
         assertUnError(t, "minutos o km");
     }
+
+    private static void ponerNivel(Tablas t, NivelPlan n) {
+        t.planes().get(com.running.model.Distancia.K5).niveles().put(1, n);
+    }
+
+    @Test
+    void repartoConNaN() {
+        Tablas t = copia();
+        t.repartoDias()[2] = Double.NaN;
+        assertUnError(t, "fracción del reparto");
+    }
+
+    @Test
+    void repartoConFraccionFueraDeRango() {
+        Tablas t = copia();
+        t.repartoDias()[0] = 1.13; // la suma se mantiene en 1
+        t.repartoDias()[1] = -0.85;
+        assertUnError(t, "fracción del reparto");
+    }
+
+    @Test
+    void planConSemanasEnCero() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(0, 5, 1, 130, 232));
+        assertUnError(t, "mayores que 0");
+    }
+
+    @Test
+    void planConTaperEnCero() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(3, 5, 0, 130, 232));
+        assertUnError(t, "mayores que 0");
+    }
+
+    @Test
+    void planConMasDe24Semanas() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(12, 10, 3, 130, 232));
+        assertUnError(t, "máximo es 24");
+    }
+
+    @Test
+    void planCon24SemanasEsValido() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(12, 10, 2, 130, 232));
+        assertEquals(List.of(), ValidadorTablas.errores(t));
+    }
+
+    @Test
+    void planConCargaInicialMayorQueDePico() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(3, 5, 1, 300, 232));
+        assertUnError(t, "carga");
+    }
+
+    @Test
+    void planConCargaNoPositiva() {
+        Tablas t = copia();
+        ponerNivel(t, new NivelPlan(3, 5, 1, 0, 232));
+        assertUnError(t, "carga");
+    }
 }

@@ -8,7 +8,9 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
-        Estilo.instalar();
-        SwingUtilities.invokeLater(VentanaPrincipal::iniciar);
+        SwingUtilities.invokeLater(() -> {
+            Estilo.instalar();
+            VentanaPrincipal.iniciar();
+        });
     }
 }
