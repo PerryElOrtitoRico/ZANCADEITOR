@@ -5,7 +5,7 @@ import java.util.List;
 /** Calcula las zonas de frecuencia cardíaca a partir de la FCU. */
 public final class Zonas {
 
-    private static final String[] NOMBRES = {"Recuperación", "Aeróbica", "Tempo", "Umbral", "Máxima"};
+    private static final String[] NOMBRES = {"Aeróbica baja", "Aeróbica moderada", "Umbral", "VO₂máx", "Velocidad"};
     // Porcentajes de la FCU: {mínimo, máximo}; máximo 0 = sin tope.
     private static final int[][] PORCENTAJES = {{75, 80}, {81, 89}, {96, 100}, {102, 105}, {106, 0}};
 
