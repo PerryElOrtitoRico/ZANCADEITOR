@@ -96,10 +96,6 @@ class ControlLibroTest {
                     problemas.add(String.format("%s n%d semana %d: libro %d, generado %.1f (más de 8 puntos)",
                             libro.distancia(), libro.nivel(), sl.semana(), sl.balance(), generado));
                 }
-                if (dif > 5.0) {
-                    System.out.printf("fuera de 5: %s n%d semana %d: libro %d, generado %.1f%n",
-                            libro.distancia(), libro.nivel(), sl.semana(), sl.balance(), generado);
-                }
             }
             if (dentro < UMBRAL_SEMANAS * comparadas) {
                 problemas.add(String.format("%s n%d: solo %d de %d semanas a 5 puntos o menos", libro.distancia(),

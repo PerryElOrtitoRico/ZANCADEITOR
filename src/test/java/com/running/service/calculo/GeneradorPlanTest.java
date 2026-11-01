@@ -40,21 +40,30 @@ class GeneradorPlanTest {
         };
     }
 
+    /** Carrera {@code desplazamiento} días después del lunes de la última semana de un ciclo normal. */
+    private static Parametros paramsCarrera(Distancia d, int nivel, int dias, int semanas, int desplazamiento) {
+        return new Parametros(d, HOY.plusWeeks(semanas - 1L).plusDays(desplazamiento), nivel, dias, 170, HOY);
+    }
+
     @Test
     void matrizCompleta() {
         for (Distancia d : Distancia.values()) {
             for (int nivel = 1; nivel <= 3; nivel++) {
                 for (int dias = 2; dias <= 7; dias++) {
-                    String clave = d + " n" + nivel + " " + dias + "d";
-                    PlanGenerado plan = GeneradorPlan.generar(1, params(d, nivel, dias, semanasNormales(t, d, nivel)), t, null);
+                    for (int dow = 0; dow < 7; dow++) {
+                        String clave = d + " n" + nivel + " " + dias + "d carrera+" + dow;
+                        PlanGenerado plan = GeneradorPlan.generar(1,
+                                paramsCarrera(d, nivel, dias, semanasNormales(t, d, nivel), dow), t, null);
 
-                    for (SemanaPlan s : plan.semanas()) {
-                        assertTrue(s.planilla() > 0, clave + " semana " + s.semana().numero());
-                        List<SesionGenerada> ses = s.sesiones();
-                        for (int i = 1; i < ses.size(); i++) {
-                            boolean consecutivos = ses.get(i - 1).dia().fecha().plusDays(1).equals(ses.get(i).dia().fecha());
-                            assertFalse(consecutivos && esDuro(ses.get(i - 1).salida().tipo()) && esDuro(ses.get(i).salida().tipo()),
-                                    clave + " semana " + s.semana().numero() + " duros seguidos");
+                        for (SemanaPlan s : plan.semanas()) {
+                            List<SesionGenerada> ses = s.sesiones();
+                            boolean soloCarrera = ses.stream().allMatch(x -> x.dia().carrera());
+                            if (!soloCarrera) assertTrue(s.planilla() > 0, clave + " semana " + s.semana().numero());
+                            for (int i = 1; i < ses.size(); i++) {
+                                boolean consecutivos = ses.get(i - 1).dia().fecha().plusDays(1).equals(ses.get(i).dia().fecha());
+                                assertFalse(consecutivos && esDuro(ses.get(i - 1).salida().tipo()) && esDuro(ses.get(i).salida().tipo()),
+                                        clave + " semana " + s.semana().numero() + " duros seguidos");
+                            }
                         }
                     }
                 }
@@ -161,18 +170,135 @@ class GeneradorPlanTest {
 
     @Test
     void diaPrevioALaCarrera_nuncaDuro() {
-        // Carrera el miércoles: el martes es el día previo y es nominalmente duro.
-        LocalDate ultimoLunes = HOY.plusWeeks(11);
-        Parametros miercoles = new Parametros(Distancia.K10, ultimoLunes.plusDays(2), 1, 7, 170, HOY);
-        SesionGenerada martes = sesionDelDia(GeneradorPlan.generar(1, miercoles, t, null), ultimoLunes.plusDays(1));
-        assertFalse(esDuro(martes.salida().tipo()), "martes " + martes.salida().tipo());
+        Object[][] casos = {{Distancia.K10, 1, 2}, {Distancia.K10, 1, 5}, {Distancia.K10, 1, 7}, {Distancia.MEDIA, 1, 7}};
+        for (Object[] caso : casos) {
+            Distancia d = (Distancia) caso[0];
+            int nivel = (int) caso[1];
+            int dias = (int) caso[2];
+            for (int dow = 0; dow < 7; dow++) {
+                Parametros p = paramsCarrera(d, nivel, dias, semanasNormales(t, d, nivel), dow);
+                PlanGenerado plan = GeneradorPlan.generar(1, p, t, null);
+                String clave = d + " " + dias + "d carrera+" + dow;
+                plan.semanas().stream().flatMap(x -> x.sesiones().stream())
+                        .filter(x -> x.dia().fecha().plusDays(1).equals(p.carrera()))
+                        .forEach(x -> {
+                            TipoSalida tipo = x.salida().tipo();
+                            assertTrue(tipo == TipoSalida.FUNDACION || tipo == TipoSalida.RECUPERACION,
+                                    clave + ": el día previo es " + tipo);
+                        });
+            }
+        }
+    }
 
-        // Carrera el sábado: el viernes es el día previo.
-        Parametros sabado = new Parametros(Distancia.K10, ultimoLunes.plusDays(5), 1, 7, 170, HOY);
-        PlanGenerado plan = GeneradorPlan.generar(1, sabado, t, null);
-        SesionGenerada viernes = sesionDelDia(plan, ultimoLunes.plusDays(4));
-        assertFalse(esDuro(viernes.salida().tipo()), "viernes " + viernes.salida().tipo());
-        assertEquals(TipoSalida.FARTLEK, sesionDelDia(plan, ultimoLunes.plusDays(1)).salida().tipo());
+    @Test
+    void martesConservaCalidad_conPocosDias() {
+        // K5 n1 con 2 días: la semana de la carrera tiene FARTLEK.
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K5, 1, 2, 9), t, null);
+        SemanaPlan ultima = plan.semanas().get(8);
+        assertTrue(ultima.sesiones().stream().anyMatch(x -> x.salida().tipo() == TipoSalida.FARTLEK));
+
+        // Con 2 y 3 días toda semana con martes activo conserva calidad, salvo que sea el día previo a la carrera.
+        for (Distancia d : Distancia.values()) {
+            for (int nivel = 1; nivel <= 3; nivel++) {
+                for (int dias = 2; dias <= 3; dias++) {
+                    for (int dow = 0; dow < 7; dow++) {
+                        Parametros p = paramsCarrera(d, nivel, dias, semanasNormales(t, d, nivel), dow);
+                        for (SemanaPlan s : GeneradorPlan.generar(1, p, t, null).semanas()) {
+                            for (SesionGenerada x : s.sesiones()) {
+                                boolean martes = x.dia().fecha().getDayOfWeek() == DayOfWeek.TUESDAY;
+                                boolean previo = x.dia().fecha().plusDays(1).equals(p.carrera());
+                                if (martes && !x.dia().carrera() && !previo) {
+                                    assertTrue(esDuro(x.salida().tipo()),
+                                            d + " n" + nivel + " " + dias + "d carrera+" + dow + " semana "
+                                                    + s.semana().numero() + ": martes " + x.salida().tipo());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void omitirDia_generaAviso() {
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K5, 1, 7, 9), t, null);
+        SemanaPlan s1 = plan.semanas().get(0);
+
+        assertTrue(s1.sesiones().size() < 7, "sesiones " + s1.sesiones().size());
+        String esperado = "Semana 1: " + s1.sesiones().size() + " sesiones en vez de 7";
+        assertTrue(plan.avisos().stream().anyMatch(a -> a.startsWith(esperado)), plan.avisos().toString());
+    }
+
+    @Test
+    void excedenteVaAlDomingo() {
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.MARATON, 3, 7, 18), t, null);
+        // Sem 16 (pico): la calidad no alcanza su parte y el domingo recibe el excedente.
+        SesionGenerada domingo = plan.semanas().get(15).sesiones().stream()
+                .filter(x -> x.dia().largo()).findFirst().orElseThrow();
+        assertTrue(domingo.salida().minutos() > domingo.dia().minutos() * 1.1,
+                domingo.salida().minutos() + " vs " + domingo.dia().minutos());
+    }
+
+    @Test
+    void largaEnDiaNoDuro() {
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.MARATON, 3, 7, 18), t, null);
+        boolean hay = plan.semanas().stream().flatMap(x -> x.sesiones().stream())
+                .anyMatch(x -> !x.dia().largo() && !x.dia().duro() && x.salida().tipo() == TipoSalida.LARGA);
+        assertTrue(hay);
+    }
+
+    @Test
+    void domingoSinLarga_siElDiaEsCorto() {
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K5, 1, 7, 9), t, null);
+        SesionGenerada domingo = plan.semanas().get(0).sesiones().stream()
+                .filter(x -> x.dia().largo()).findFirst().orElseThrow();
+
+        assertEquals(TipoSalida.FUNDACION, domingo.salida().tipo());
+    }
+
+    @Test
+    void martesASuave_conMuchosDias() {
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K5, 1, 7, 9), t, null);
+        SesionGenerada martes = plan.semanas().get(0).sesiones().stream()
+                .filter(x -> x.dia().fecha().getDayOfWeek() == DayOfWeek.TUESDAY).findFirst().orElseThrow();
+
+        assertFalse(esDuro(martes.salida().tipo()), "martes " + martes.salida().tipo());
+    }
+
+    @Test
+    void ajuste_primeroViernesYDespuesMartes() {
+        boolean soloViernes = false;
+        for (Distancia d : Distancia.values()) {
+            for (int nivel = 1; nivel <= 3; nivel++) {
+                for (int dias : new int[] {5, 7}) {
+                    PlanGenerado plan = GeneradorPlan.generar(1, params(d, nivel, dias, semanasNormales(t, d, nivel)), t, null);
+                    for (SemanaPlan s : plan.semanas()) {
+                        if (s.sesiones().stream().anyMatch(x -> x.dia().carrera())) continue;
+                        SesionGenerada martes = delDia(s, DayOfWeek.TUESDAY);
+                        SesionGenerada viernes = delDia(s, DayOfWeek.FRIDAY);
+                        if (martes == null || viernes == null || !esDuro(martes.salida().tipo())
+                                || !esDuro(viernes.salida().tipo())) continue;
+                        boolean martesMovido = martes.salida().nivel() != MenuSalidas.nivelMasCercano(
+                                martes.salida().tipo(), martes.dia().minutos(), t, null);
+                        boolean viernesMovido = viernes.salida().nivel() != MenuSalidas.nivelMasCercano(
+                                viernes.salida().tipo(), viernes.dia().minutos(), t, null);
+                        int niveles = t.menu().get(viernes.salida().tipo()).size();
+                        boolean viernesAgotado = viernes.salida().nivel() == 1 || viernes.salida().nivel() == niveles;
+                        if (martesMovido) {
+                            assertTrue(viernesAgotado, d + " n" + nivel + " " + dias + "d semana " + s.semana().numero()
+                                    + ": el martes cambió de nivel sin agotar el viernes");
+                        }
+                        if (viernesMovido && !martesMovido) soloViernes = true;
+                    }
+                }
+            }
+        }
+        assertTrue(soloViernes, "ninguna semana ajustó solo el viernes");
+    }
+
+    private static SesionGenerada delDia(SemanaPlan s, DayOfWeek dow) {
+        return s.sesiones().stream().filter(x -> x.dia().fecha().getDayOfWeek() == dow).findFirst().orElse(null);
     }
 
     private static SesionGenerada sesionDelDia(PlanGenerado plan, LocalDate fecha) {

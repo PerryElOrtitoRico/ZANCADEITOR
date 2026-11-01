@@ -22,9 +22,12 @@ public final class GeneradorPlan {
         TipoSalida tipo;
         int nivel;
         final boolean ajustable;
+        /** Es la larga del domingo (no lo es el domingo previo a una carrera). */
+        final boolean largo;
 
-        Casillero(DiaPlan dia, TipoSalida tipo, int nivel, boolean ajustable) {
+        Casillero(DiaPlan dia, TipoSalida tipo, int nivel, boolean ajustable, boolean largo) {
             this.dia = dia;
+            this.largo = largo;
             this.tipo = tipo;
             this.nivel = nivel;
             this.ajustable = ajustable;
@@ -66,7 +69,15 @@ public final class GeneradorPlan {
                 if (c != null) casilleros.add(c);
             }
             absorberExcedente(casilleros, t, ritmoZ2SegKm);
-            ajustarBalance(casilleros, t.balance().get(s.fase()), t, ritmoZ2SegKm);
+            // Con pocos días (o en la semana de la carrera) el martes conserva siempre su calidad.
+            boolean martesPuedeSerSuave = p.dias() >= 4 && !semanaCarrera;
+            ajustarBalance(casilleros, t.balance().get(s.fase()), martesPuedeSerSuave, t, ritmoZ2SegKm);
+
+            int previstas = (int) dias.stream().filter(d -> !d.carrera()).count();
+            if (casilleros.size() < previstas) {
+                avisos.add("Semana " + s.numero() + ": " + casilleros.size() + " sesiones en vez de " + previstas
+                        + " (hay días con tan poca carga que no alcanzan para una salida).");
+            }
 
             List<SesionGenerada> sesiones = new ArrayList<>();
             double planilla = 0;
@@ -108,14 +119,18 @@ public final class GeneradorPlan {
         DayOfWeek dow = d.fecha().getDayOfWeek();
         boolean previoCarrera = d.fecha().plusDays(1).equals(p.carrera());
         boolean calidad = d.duro() && !previoCarrera && (!semanaCarrera || dow == DayOfWeek.TUESDAY);
+        boolean largo = d.largo() && !previoCarrera;
         TipoSalida tipo;
         if (calidad) {
             tipo = semanaCarrera ? TipoSalida.FARTLEK : tipoCalidad(s.fase(), p.distancia(), dow, t);
+        } else if (previoCarrera) {
+            // El día previo a la carrera es siempre una salida suave corta, aunque caiga en la semana anterior.
+            tipo = fundacionORecuperacion(d.minutos());
         } else {
-            tipo = suave(d.minutos(), d.largo(), s, indicePico, p.distancia(), t, ritmo);
+            tipo = suave(d.minutos(), largo, s, indicePico, p.distancia(), t, ritmo);
             if (tipo == null) return null;
         }
-        return new Casillero(d, tipo, MenuSalidas.nivelMasCercano(tipo, d.minutos(), t, ritmo), calidad);
+        return new Casillero(d, tipo, MenuSalidas.nivelMasCercano(tipo, d.minutos(), t, ritmo), calidad, largo);
     }
 
     /**
@@ -168,10 +183,10 @@ public final class GeneradorPlan {
     /**
      * Si el balance queda fuera del rango, sube o baja de a un nivel la calidad del viernes y luego la del martes
      * hasta entrar en rango o agotar niveles; si no entra, se queda con la combinación más cercana al rango.
-     * Si con todos los niveles al mínimo todavía falta baja intensidad, el martes pasa a ser una salida suave
+     * Si con todos los niveles al mínimo todavía falta baja intensidad, el martes pasa a ser una salida suave (si se permite)
      * (una semana de pocos minutos no admite dos sesiones de calidad).
      */
-    private static void ajustarBalance(List<Casillero> casilleros, Rango rango, Tablas t, Integer ritmo) {
+    private static void ajustarBalance(List<Casillero> casilleros, Rango rango, boolean martesPuedeSerSuave, Tablas t, Integer ritmo) {
         List<Casillero> ajustables = new ArrayList<>();
         for (int i = casilleros.size() - 1; i >= 0; i--) {   // viernes antes que martes
             if (casilleros.get(i).ajustable) ajustables.add(casilleros.get(i));
@@ -198,7 +213,7 @@ public final class GeneradorPlan {
         }
         for (int i = 0; i < ajustables.size(); i++) ajustables.get(i).nivel = mejor[i];
 
-        if (paso < 0 && balance(casilleros, t, ritmo) < rango.min()) {
+        if (martesPuedeSerSuave && paso < 0 && balance(casilleros, t, ritmo) < rango.min()) {
             Casillero martes = ajustables.get(ajustables.size() - 1);
             TipoSalida tipoPrevio = martes.tipo;
             int nivelPrevio = martes.nivel;
@@ -220,7 +235,7 @@ public final class GeneradorPlan {
         Casillero domingo = null;
         double excedente = 0;
         for (Casillero c : casilleros) {
-            if (c.dia.largo()) domingo = c;
+            if (c.largo) domingo = c;
             double maximo = minutosDelNivel(c.tipo, true, t, ritmo);
             excedente += Math.max(0, c.dia.minutos() - maximo);
         }
