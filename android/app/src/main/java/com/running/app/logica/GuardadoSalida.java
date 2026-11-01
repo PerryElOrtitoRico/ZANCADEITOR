@@ -17,6 +17,17 @@ public final class GuardadoSalida {
      * @throws IllegalArgumentException con un mensaje en español si la salida no es válida
      */
     public static RegistroArchivo guardar(RegistroArchivo registro, SalidaRegistro salida) {
+        validar(salida);
+        return RegistroMutable.guardar(registro, salida);
+    }
+
+    /** Como {@link #guardar}, pero una salida sin {@code idPlan} queda como extra aunque ya estuviera vinculada. */
+    public static RegistroArchivo guardarDesvinculando(RegistroArchivo registro, SalidaRegistro salida) {
+        validar(salida);
+        return RegistroMutable.guardarDesvinculando(registro, salida);
+    }
+
+    private static void validar(SalidaRegistro salida) {
         if (salida.id() == null || salida.id().isBlank()) throw new IllegalArgumentException("Falta el identificador de la salida.");
         if (salida.inicio() == null || salida.inicio().length() < 10) throw new IllegalArgumentException("Falta la fecha de la salida.");
         if (salida.segundos() <= 0) throw new IllegalArgumentException("El tiempo debe ser mayor que cero.");
@@ -24,6 +35,5 @@ public final class GuardadoSalida {
         if (salida.comoTermine() != null && (salida.comoTermine() < 1 || salida.comoTermine() > 5)) {
             throw new IllegalArgumentException("«Cómo terminé» debe estar entre 1 y 5.");
         }
-        return RegistroMutable.guardar(registro, salida);
     }
 }

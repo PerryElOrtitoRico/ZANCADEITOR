@@ -203,7 +203,10 @@ public class CargarSalidaActivity extends AppCompatActivity {
             } else {
                 salida = RegistroMutable.desdeTcx(actividad, idPlan, como, notaFinal);
             }
-            App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.guardar(registro, salida));
+            // «Salida extra» desvincula la salida de la sesión a la que estuviera atada; una sesión elegida la vincula
+            RegistroArchivo nuevo = idPlan == null ? GuardadoSalida.guardarDesvinculando(registro, salida)
+                    : GuardadoSalida.guardar(registro, salida);
+            App.almacen().guardarRegistro(plan.cicloId(), nuevo);
             Toast.makeText(this, "Salida guardada", Toast.LENGTH_SHORT).show();
             finish();
         } catch (IllegalArgumentException e) {

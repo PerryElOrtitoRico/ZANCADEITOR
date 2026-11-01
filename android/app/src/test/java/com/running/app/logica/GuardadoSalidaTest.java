@@ -58,6 +58,25 @@ class GuardadoSalidaTest {
     }
 
     @Test
+    void guardarDesvinculando_dejaLaSalidaComoExtra() {
+        SalidaRegistro vinculada = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 4, "Bien");
+        RegistroArchivo r = GuardadoSalida.guardar(vacio(), vinculada);
+        SalidaRegistro extra = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), null, null, null);
+
+        // guardar a secas conserva el vínculo; guardarDesvinculando lo quita
+        assertEquals("c1-s1", GuardadoSalida.guardar(r, extra).salidas().get(0).idPlan());
+        RegistroArchivo desvinculado = GuardadoSalida.guardarDesvinculando(r, extra);
+        assertEquals(1, desvinculado.salidas().size());
+        assertNull(desvinculado.salidas().get(0).idPlan());
+    }
+
+    @Test
+    void guardarDesvinculando_tambienValida() {
+        SalidaRegistro sinTiempo = new SalidaRegistro("x", null, "2026-11-01T00:00:00", 0, 4000, null, null, null, null, null, "manual", null);
+        assertThrows(IllegalArgumentException.class, () -> GuardadoSalida.guardarDesvinculando(vacio(), sinTiempo));
+    }
+
+    @Test
     void rechazaLoInvalido() {
         SalidaRegistro sinTiempo = new SalidaRegistro("x", null, "2026-11-01T00:00:00", 0, 4000, null, null, null, null, null, "manual", null);
         SalidaRegistro sinDistancia = new SalidaRegistro("x", null, "2026-11-01T00:00:00", 60, 0, null, null, null, null, null, "manual", null);

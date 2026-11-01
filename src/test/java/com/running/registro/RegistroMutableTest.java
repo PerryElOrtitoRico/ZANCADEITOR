@@ -43,6 +43,35 @@ class RegistroMutableTest {
     }
 
     @Test
+    void guardarDesvinculando_dejaIdPlanNulo() {
+        RegistroArchivo r = RegistroMutable.guardar(VACIO, RegistroMutable.desdeTcx(ACTIVIDAD, "c1-s1-2026-10-30", 4, "bien"));
+
+        SalidaRegistro s = RegistroMutable.guardarDesvinculando(r,
+                RegistroMutable.desdeTcx(ACTIVIDAD, null, null, null)).salidas().get(0);
+
+        assertNull(s.idPlan());
+        assertEquals(4, s.comoTermine());
+        assertEquals("bien", s.nota());
+    }
+
+    @Test
+    void guardar_conIdPlanNulo_conservaElVinculo() {
+        RegistroArchivo r = RegistroMutable.guardar(VACIO, RegistroMutable.desdeTcx(ACTIVIDAD, "c1-s1-2026-10-30", 4, "bien"));
+
+        SalidaRegistro s = RegistroMutable.guardar(r, RegistroMutable.desdeTcx(ACTIVIDAD, null, null, null))
+                .salidas().get(0);
+
+        assertEquals("c1-s1-2026-10-30", s.idPlan());
+    }
+
+    @Test
+    void guardarDesvinculando_deUnaSalidaNuevaLaAgrega() {
+        RegistroArchivo r = RegistroMutable.guardarDesvinculando(VACIO, RegistroMutable.desdeTcx(ACTIVIDAD, null, null, null));
+        assertEquals(1, r.salidas().size());
+        assertNull(r.salidas().get(0).idPlan());
+    }
+
+    @Test
     void conValoresNuevos_pisaLosViejos() {
         RegistroArchivo r = RegistroMutable.guardar(VACIO, RegistroMutable.desdeTcx(ACTIVIDAD, "a", 4, "bien"));
 

@@ -18,12 +18,24 @@ public final class RegistroMutable {
      * {@code comoTermine} y {@code nota} que vengan nulos se conservan de la salida anterior.
      */
     public static RegistroArchivo guardar(RegistroArchivo registro, SalidaRegistro salida) {
+        return guardar(registro, salida, false);
+    }
+
+    /**
+     * Como {@link #guardar}, pero el {@code idPlan} nulo de la salida se respeta: la deja como extra aunque estuviera
+     * vinculada a una sesión. Es lo que corresponde cuando se elige «Salida extra».
+     */
+    public static RegistroArchivo guardarDesvinculando(RegistroArchivo registro, SalidaRegistro salida) {
+        return guardar(registro, salida, true);
+    }
+
+    private static RegistroArchivo guardar(RegistroArchivo registro, SalidaRegistro salida, boolean desvincular) {
         List<SalidaRegistro> salidas = new ArrayList<>(registro.salidas());
         for (int i = 0; i < salidas.size(); i++) {
             SalidaRegistro vieja = salidas.get(i);
             if (vieja.id().equals(salida.id())) {
                 salidas.set(i, new SalidaRegistro(salida.id(),
-                        salida.idPlan() != null ? salida.idPlan() : vieja.idPlan(),
+                        desvincular || salida.idPlan() != null ? salida.idPlan() : vieja.idPlan(),
                         salida.inicio(), salida.segundos(), salida.metros(), salida.fcMedia(), salida.calorias(),
                         salida.pasos(),
                         salida.comoTermine() != null ? salida.comoTermine() : vieja.comoTermine(),
