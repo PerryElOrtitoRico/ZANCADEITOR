@@ -67,6 +67,10 @@ class IntercambioArchivosTest {
                 new IntercambioArchivos.Importacion(5, 2).mensaje());
         assertEquals("Se omitió 1 salida por ser de otro ciclo.", new IntercambioArchivos.Importacion(1, 1).mensaje());
         assertEquals("El archivo no tiene salidas.", new IntercambioArchivos.Importacion(0, 0).mensaje());
+        assertEquals("Se aplicó el borrado de 1 salida.",
+                new IntercambioArchivos.Importacion(1, 0, 1, null).mensaje());
+        assertEquals("Se importaron 2 salidas. Se aplicó el borrado de 3 salidas. Se omitió 1 salida por ser de otro ciclo.",
+                new IntercambioArchivos.Importacion(6, 1, 3, null).mensaje());
     }
 
     @Test

@@ -66,7 +66,7 @@ public class ExportarFragment extends Fragment {
             return;
         }
         try {
-            info.setText("Plan: " + plan.titulo() + "\nSalidas cargadas: " + App.almacen().registro(plan.cicloId()).salidas().size()
+            info.setText("Plan: " + plan.titulo() + "\nSalidas cargadas: " + App.almacen().registro(plan.cicloId()).vigentes().size()
                     + "\nArchivo: " + nombre());
         } catch (RegistroIlegibleException e) {
             info.setText("No se pudo leer el registro: " + e.getMessage());

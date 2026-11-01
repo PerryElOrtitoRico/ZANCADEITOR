@@ -214,4 +214,21 @@ class ProgresoCicloTest {
     private static SalidaRegistro sinFc(String id, LocalDate dia) {
         return new SalidaRegistro(id, null, dia + "T08:00:00", 1200, 3000, null, null, null, null, null, "manual", null);
     }
+
+    @Test
+    void lasBorradasNoCuentanEnNada() {
+        SesionGenerada s = sesion(0, TipoSalida.FUNDACION);
+        SalidaRegistro viva = salida("a", s.id(), s.dia().fecha() + "T08:00:00", 1800, 5000, 4);
+        LocalDate dia = plan.semanas().get(2).semana().lunes().plusDays(1);
+        SalidaRegistro borrada = new SalidaRegistro("b", null, dia + "T08:00:00", 1500, 5000, 150, null, null, 3, null,
+                "manual", null, true);
+
+        ProgresoCiclo.Datos d = ProgresoCiclo.calcular(1, plan, List.of(viva, borrada), ZONAS);
+
+        assertEquals(1, d.totales().salidas());
+        assertEquals(30, d.totales().minutosHechos(), 1e-9);
+        assertEquals(0, d.semanas().get(2).hecho(), 1e-9);
+        assertEquals(1, d.hechoPorDia().size());
+        assertTrue(d.evolucionMarcas().isEmpty());
+    }
 }

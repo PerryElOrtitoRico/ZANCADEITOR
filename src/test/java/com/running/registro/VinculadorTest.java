@@ -54,4 +54,18 @@ class VinculadorTest {
     void carrera_sePropone() {
         assertEquals(CARRERA, Vinculador.proponer(ACTIVIDAD, plan(CARRERA), registro()).orElseThrow());
     }
+
+    @Test
+    void unaSalidaBorrada_noOcupaLaSesion() {
+        PlanArchivo plan = new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, 1, "10K", List.of(),
+                List.of(new SesionPlan("s1", "2026-10-30", "FUNDACION", 1, "BASE", 30, List.of())));
+        ActividadTcx a = new ActividadTcx("2026-10-30T08:10:16.000Z", "2026-10-30T08:10:16.000Z", 1807, 3934, 139, 339,
+                4346);
+        SalidaRegistro borrada = new SalidaRegistro("otra", "s1", "2026-10-30T07:00:00", 600, 1000, null, null, null,
+                null, null, "manual", null, true);
+        RegistroArchivo registro = new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION,
+                List.of(borrada));
+
+        assertEquals("s1", Vinculador.proponer(a, plan, registro).orElseThrow().id());
+    }
 }

@@ -86,4 +86,33 @@ class GuardadoSalidaTest {
             assertThrows(IllegalArgumentException.class, () -> GuardadoSalida.guardar(vacio(), s));
         }
     }
+
+    @Test
+    void borrar_dejaLaSalidaMarcadaYFueraDeLasVigentes() {
+        SalidaRegistro s = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 4, "Bien");
+        RegistroArchivo r = GuardadoSalida.guardar(vacio(), s);
+
+        RegistroArchivo borrado = GuardadoSalida.borrar(r, s.id());
+
+        assertEquals(1, borrado.salidas().size());
+        assertTrue(borrado.salidas().get(0).estaBorrada());
+        assertTrue(borrado.vigentes().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> GuardadoSalida.borrar(r, "otra"));
+    }
+
+    @Test
+    void corregir_mantieneLaMismaIdYNoCreaOtra() {
+        SalidaRegistro s = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 4, "Bien");
+        RegistroArchivo r = GuardadoSalida.guardar(vacio(), s);
+        SalidaRegistro c = RegistroMutable.corregida(s, "2026-10-30", 1900, 4100, null, 3, null);
+
+        RegistroArchivo nuevo = GuardadoSalida.corregir(r, c);
+
+        assertEquals(1, nuevo.salidas().size());
+        assertEquals(s.id(), nuevo.salidas().get(0).id());
+        assertEquals(1900, nuevo.salidas().get(0).segundos());
+        assertNull(nuevo.salidas().get(0).idPlan());
+        assertNull(nuevo.salidas().get(0).nota());
+        assertEquals(1807, r.salidas().get(0).segundos(), "el registro original no se modifica");
+    }
 }

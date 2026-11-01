@@ -60,7 +60,7 @@ public class SesionActivity extends AppCompatActivity {
         SalidaRegistro salida = null;
         boolean ilegible = false;
         try {
-            for (SalidaRegistro s : App.almacen().registro(plan.cicloId()).salidas()) {
+            for (SalidaRegistro s : App.almacen().registro(plan.cicloId()).vigentes()) {
                 if (sesion.id().equals(s.idPlan())) salida = s;
             }
         } catch (RegistroIlegibleException e) {

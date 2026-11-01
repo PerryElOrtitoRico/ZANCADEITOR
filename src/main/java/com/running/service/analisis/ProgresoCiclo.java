@@ -42,10 +42,12 @@ public final class ProgresoCiclo {
     private ProgresoCiclo() {}
 
     /**
-     * @param hechas las salidas del ciclo
+     * @param todas las salidas del ciclo (las marcadas como borradas se ignoran)
      * @throws IllegalStateException si alguna salida tiene una fecha de inicio inválida
      */
-    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> hechas, List<Zona> zonas) {
+    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, List<Zona> zonas) {
+        // Las borradas en el celular no cuentan para nada
+        List<SalidaRegistro> hechas = todas.stream().filter(s -> !s.estaBorrada()).toList();
         Map<String, SesionGenerada> sesiones = new HashMap<>();
         plan.semanas().forEach(s -> s.sesiones().forEach(x -> sesiones.put(x.id(), x)));
         // Antes de analizar: una fecha rota no tiene que tirar el análisis entero con un error críptico

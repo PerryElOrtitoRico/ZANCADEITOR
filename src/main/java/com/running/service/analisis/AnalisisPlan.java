@@ -64,7 +64,7 @@ public final class AnalisisPlan {
         double minutosFuera = 0;
         double metrosFuera = 0;
 
-        for (SalidaRegistro sal : registro.salidas()) {
+        for (SalidaRegistro sal : registro.vigentes()) {
             SesionPlan vinculada = sal.idPlan() == null ? null : sesiones.get(sal.idPlan());
             Integer semana = vinculada != null
                     ? Integer.valueOf(vinculada.semana())

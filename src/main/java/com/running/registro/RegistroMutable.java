@@ -48,6 +48,66 @@ public final class RegistroMutable {
         return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
     }
 
+    /**
+     * Marca la salida como borrada. Sigue en el registro (con {@code borrada=true}) para que, al importarlo, la PC
+     * también la elimine.
+     *
+     * @throws IllegalArgumentException si no hay una salida con ese id
+     */
+    public static RegistroArchivo borrar(RegistroArchivo registro, String id) {
+        List<SalidaRegistro> salidas = new ArrayList<>(registro.salidas());
+        for (int i = 0; i < salidas.size(); i++) {
+            SalidaRegistro s = salidas.get(i);
+            if (s.id().equals(id)) {
+                salidas.set(i, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(),
+                        s.fcMedia(), s.calorias(), s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(),
+                        true));
+                return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+            }
+        }
+        throw new IllegalArgumentException("No se encontró la salida a borrar.");
+    }
+
+    /**
+     * Reemplaza tal cual la salida que tiene el mismo id (sin conservar nada de la anterior, a diferencia de
+     * {@link #guardar}): así una corrección puede dejar vacía la nota o desvincular la sesión.
+     *
+     * @throws IllegalArgumentException si no hay una salida con ese id
+     */
+    public static RegistroArchivo reemplazar(RegistroArchivo registro, SalidaRegistro salida) {
+        List<SalidaRegistro> salidas = new ArrayList<>(registro.salidas());
+        for (int i = 0; i < salidas.size(); i++) {
+            if (salidas.get(i).id().equals(salida.id())) {
+                salidas.set(i, salida);
+                return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+            }
+        }
+        throw new IllegalArgumentException("No se encontró la salida a corregir.");
+    }
+
+    /**
+     * La salida corregida a mano: mismo id, origen, FC, calorías, pasos e id de actividad que la original; cambian la
+     * fecha, el tiempo, la distancia, la sesión, «cómo terminé» y la nota. Si la fecha no cambia se conserva la hora.
+     *
+     * @param fecha AAAA-MM-DD
+     */
+    public static SalidaRegistro corregida(SalidaRegistro original, String fecha, int segundos, int metros,
+                                           String idPlan, Integer comoTermine, String nota) {
+        if (fecha == null || fecha.length() != 10) {
+            throw new IllegalArgumentException("Falta la fecha de la salida.");
+        }
+        if (segundos <= 0) {
+            throw new IllegalArgumentException("El tiempo debe ser mayor que cero.");
+        }
+        if (metros <= 0) {
+            throw new IllegalArgumentException("La distancia debe ser mayor que cero.");
+        }
+        validarComoTermine(comoTermine);
+        String inicio = original.inicio().startsWith(fecha) ? original.inicio() : fecha + "T00:00:00";
+        return new SalidaRegistro(original.id(), idPlan, inicio, segundos, metros, original.fcMedia(),
+                original.calorias(), original.pasos(), comoTermine, nota, original.origen(), original.idActividad());
+    }
+
     public static SalidaRegistro desdeTcx(ActividadTcx a, String idPlan, Integer comoTermine, String nota) {
         validarComoTermine(comoTermine);
         return new SalidaRegistro(idDeActividad(a), idPlan, a.inicio(), a.segundos(), a.metros(), a.fcMedia(),

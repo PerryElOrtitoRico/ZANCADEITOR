@@ -80,4 +80,24 @@ class JsonRunningTest {
         assertEquals(List.of(), p.sesiones());
         assertEquals(List.of(), p.zonas());
     }
+
+    @Test
+    void registro_borradaIdaYVueltaYAusenteSiEsNula() {
+        SalidaRegistro borrada = new SalidaRegistro("u-2", null, "2026-11-02T09:00:00", 1800, 4000, null, null, null,
+                null, null, "manual", null, true);
+        SalidaRegistro normal = new SalidaRegistro("u-1", null, "2026-11-01T09:00:00", 1800, 4000, null, null, null,
+                null, null, "manual", null);
+        RegistroArchivo registro = new RegistroArchivo("running-registro", 1, List.of(normal, borrada));
+
+        String json = JsonRunning.aJson(registro);
+        RegistroArchivo vuelta = JsonRunning.registroDeJson(json);
+
+        assertEquals(registro, vuelta);
+        assertTrue(vuelta.salidas().get(1).estaBorrada());
+        assertTrue(!vuelta.salidas().get(0).estaBorrada());
+        // sin la marca, el archivo es igual al de antes (mismo formato, misma versión)
+        assertEquals(1, json.split("\"borrada\"", -1).length - 1);
+        assertEquals(1, vuelta.version());
+        assertEquals(List.of(normal), vuelta.vigentes());
+    }
 }

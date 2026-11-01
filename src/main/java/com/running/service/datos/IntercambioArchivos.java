@@ -23,20 +23,24 @@ import java.time.format.DateTimeParseException;
 public final class IntercambioArchivos {
 
     /**
-     * Resultado de importar: las salidas que traía el archivo y cuántas se omitieron por ser de otro ciclo.
-     * {@code registro} es el archivo leído (null si no se lo guardó).
+     * Resultado de importar: las salidas que traía el archivo, cuántas se omitieron por ser de otro ciclo y cuántas
+     * venían borradas. {@code registro} es el archivo leído (null si no se lo guardó).
      */
-    public record Importacion(int total, int omitidas, RegistroArchivo registro) {
+    public record Importacion(int total, int omitidas, int borradas, RegistroArchivo registro) {
         public Importacion(int total, int omitidas) {
-            this(total, omitidas, null);
+            this(total, omitidas, 0, null);
         }
 
         public String mensaje() {
             if (total == 0) return "El archivo no tiene salidas.";
-            int nuevas = total - omitidas;
+            int nuevas = total - omitidas - borradas;
             java.util.List<String> frases = new java.util.ArrayList<>();
             if (nuevas > 0) {
                 frases.add(nuevas == 1 ? "Se importó 1 salida." : "Se importaron " + nuevas + " salidas.");
+            }
+            if (borradas > 0) {
+                frases.add(borradas == 1 ? "Se aplicó el borrado de 1 salida."
+                        : "Se aplicó el borrado de " + borradas + " salidas.");
             }
             if (omitidas > 0) {
                 frases.add((omitidas == 1 ? "Se omitió 1 salida" : "Se omitieron " + omitidas)
@@ -64,8 +68,8 @@ public final class IntercambioArchivos {
         }
         RegistroArchivo registro = JsonRunning.registroDeJson(texto);
         for (SalidaRegistro s : registro.salidas()) validar(s);
-        int omitidas = repo.importar(registro);
-        return new Importacion(registro.salidas().size(), omitidas, registro);
+        RegistroRepo.Resultado r = repo.importar(registro);
+        return new Importacion(registro.salidas().size(), r.omitidas(), r.borradas(), registro);
     }
 
     /** Escribe a un temporal y lo reemplaza, así un corte no deja el archivo a medias. */

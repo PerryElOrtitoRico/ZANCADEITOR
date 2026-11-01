@@ -181,4 +181,25 @@ class EnvioRegistroTest {
                         + " tiempo o fecha válidos. 2 no se pudieron encolar." + cola,
                 EnvioRegistro.mensaje(new EnvioRegistro.Resumen(true, 2, 1, 1, 2)));
     }
+
+    @Test
+    void salidaBorrada_mandaElBorrado_yNoCuentaParaLasMarcas() {
+        List<Registro> publicadas = new ArrayList<>();
+        SalidaRegistro borrada = new SalidaRegistro("a1", null, "2026-11-03T08:00:00", 1200, 5000, null, null, null, 3,
+                null, "manual", null, true);
+        var r = EnvioRegistro.enviar(publicadas::add, "pc", reg(borrada, salida("a2", null, "04", 1800, 5000)), null,
+                AHORA);
+
+        assertEquals(1, r.enviadas());
+        assertEquals(1, r.borradas());
+        Registro delBorrado = publicadas.stream().filter(p -> p.idEnFuente().equals("run:a1")).findFirst().orElseThrow();
+        assertTrue(delBorrado.borrado());
+        assertEquals(List.of(), delBorrado.errores());
+        // la salida borrada (4:00/km) no puede ser la mejor marca: solo queda la de a2 (6:00/km)
+        assertEquals(List.of(360.0), publicadas.stream().filter(p -> p.tipo().equals("resultado")).map(Registro::valor)
+                .toList());
+        assertEquals("Se mandó 1 salida al panel y 1 resultado de ritmo. Se mandó el borrado de 1 salida."
+                + " Si el panel no responde, quedan en cola y se mandan cuando vuelva la conexión.",
+                EnvioRegistro.mensaje(r));
+    }
 }

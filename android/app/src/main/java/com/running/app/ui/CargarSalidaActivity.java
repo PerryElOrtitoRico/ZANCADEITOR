@@ -47,6 +47,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
     /** El TCX viene en el {@code data} del intent (con permiso de lectura) o, si no hay uri, en este extra. */
     public static final String EXTRA_TCX = "tcx";
     public static final String EXTRA_MANUAL = "manual";
+    /** Id de una salida ya anotada para reabrirla y corregirla a mano (misma id, no crea otra). */
+    public static final String EXTRA_CORREGIR = "corregir";
 
     private PlanArchivo plan;
     private ActividadTcx actividad;
@@ -58,6 +60,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
     private EditText campoTiempo;
     private EditText campoKm;
     private boolean manual;
+    /** La salida que se está corrigiendo; null si se está cargando una nueva. */
+    private SalidaRegistro aCorregir;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,6 +79,17 @@ public class CargarSalidaActivity extends AppCompatActivity {
         } catch (RegistroIlegibleException e) {
             terminarConAviso("No se pudo leer el registro", e.getMessage());
             return;
+        }
+        String idCorregir = getIntent().getStringExtra(EXTRA_CORREGIR);
+        if (idCorregir != null) {
+            for (SalidaRegistro s : registro.vigentes()) {
+                if (s.id().equals(idCorregir)) aCorregir = s;
+            }
+            if (aCorregir == null) {
+                terminarConAviso("No se encontró la salida", "Ya no está en el registro. No se guardó nada.");
+                return;
+            }
+            manual = true;
         }
         if (!manual) {
             try {
@@ -106,9 +121,13 @@ public class CargarSalidaActivity extends AppCompatActivity {
         TextView resumen = findViewById(R.id.resumen);
         if (manual) {
             findViewById(R.id.manual).setVisibility(android.view.View.VISIBLE);
-            campoFecha.setText(LocalDate.now().toString());
-            resumen.setText("Salida cargada a mano");
-            armarOpciones(registro, LocalDate.now().toString(), sesionDelDia(LocalDate.now().toString()), null);
+            if (aCorregir != null) {
+                prellenar(registro);
+            } else {
+                campoFecha.setText(LocalDate.now().toString());
+                resumen.setText("Salida cargada a mano");
+                armarOpciones(registro, LocalDate.now().toString(), sesionDelDia(LocalDate.now().toString()), null);
+            }
             // Al escribir otra fecha completa se vuelven a ofrecer las sesiones de esa semana.
             campoFecha.addTextChangedListener(new TextWatcher() {
                 @Override
@@ -127,14 +146,14 @@ public class CargarSalidaActivity extends AppCompatActivity {
                     } catch (RuntimeException ex) {
                         return;
                     }
-                    armarOpciones(registroActual(), f, sesionDelDia(f), null);
+                    armarOpciones(registroActual(), f, sesionDelDia(f), aCorregir == null ? null : aCorregir.id());
                 }
             });
         } else {
             SalidaRegistro propia = RegistroMutable.desdeTcx(actividad, null, null, null);
             SesionPlan propuesta = Vinculador.proponer(actividad, plan, registro).orElse(null);
             boolean yaEstaba = false;
-            for (SalidaRegistro s : registro.salidas()) {
+            for (SalidaRegistro s : registro.vigentes()) {
                 if (s.id().equals(propia.id())) yaEstaba = true;
             }
             resumen.setText(TextosSesion.diaYFecha(actividad.fecha()) + "\n"
@@ -145,6 +164,23 @@ public class CargarSalidaActivity extends AppCompatActivity {
                     + (yaEstaba ? "\n\nEste archivo ya estaba cargado: si guardás, se actualiza (no se duplica)." : ""));
             armarOpciones(registro, actividad.fecha(), propuesta, propia.id());
         }
+    }
+
+    /** Al corregir: los campos arrancan con lo que ya estaba anotado, y la sesión elegida es la que tenía. */
+    private void prellenar(RegistroArchivo registro) {
+        SalidaRegistro s = aCorregir;
+        ((TextView) findViewById(R.id.resumen)).setText("Corrigiendo la salida del " + TextosSesion.fechaCorta(s.inicio())
+                + ". Si cambiás algo, se actualiza esta misma salida (no se crea otra).");
+        campoFecha.setText(s.inicio().substring(0, 10));
+        campoTiempo.setText(TextosSesion.tiempo(s.segundos()));
+        campoKm.setText(String.format(java.util.Locale.ROOT, "%.3f", s.metros() / 1000.0).replace('.', ','));
+        comoTermine.setSelection(s.comoTermine() == null ? 0 : s.comoTermine());
+        nota.setText(s.nota() == null ? "" : s.nota());
+        SesionPlan vinculada = null;
+        for (SesionPlan x : plan.sesiones()) {
+            if (x.id().equals(s.idPlan())) vinculada = x;
+        }
+        armarOpciones(registro, s.inicio().substring(0, 10), vinculada, s.id());
     }
 
     private void armarOpciones(RegistroArchivo registro, String fecha, SesionPlan propuesta, String idPropio) {
@@ -196,6 +232,15 @@ public class CargarSalidaActivity extends AppCompatActivity {
             String texto = nota.getText().toString().strip();
             String notaFinal = texto.isEmpty() ? null : texto;
             SalidaRegistro salida;
+            if (aCorregir != null) {
+                String fecha = EntradaManual.inicio(campoFecha.getText().toString()).substring(0, 10);
+                salida = RegistroMutable.corregida(aCorregir, fecha, EntradaManual.segundos(campoTiempo.getText().toString()),
+                        EntradaManual.metros(campoKm.getText().toString()), idPlan, como, notaFinal);
+                App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.corregir(registro, salida));
+                Toast.makeText(this, "Salida corregida", Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
             if (manual) {
                 salida = RegistroMutable.manual(UUID.randomUUID().toString(), EntradaManual.inicio(campoFecha.getText().toString()),
                         EntradaManual.segundos(campoTiempo.getText().toString()), EntradaManual.metros(campoKm.getText().toString()),

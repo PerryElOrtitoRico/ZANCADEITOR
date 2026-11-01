@@ -27,6 +27,21 @@ public final class GuardadoSalida {
         return RegistroMutable.guardarDesvinculando(registro, salida);
     }
 
+    /** Marca la salida como borrada: sigue en el registro para que la PC también la elimine al importarlo. */
+    public static RegistroArchivo borrar(RegistroArchivo registro, String id) {
+        return RegistroMutable.borrar(registro, id);
+    }
+
+    /**
+     * Reemplaza la salida de ese id por la corregida (no crea otra). La corrección se valida como cualquier salida.
+     *
+     * @throws IllegalArgumentException con un mensaje en español si no es válida o si la salida ya no está
+     */
+    public static RegistroArchivo corregir(RegistroArchivo registro, SalidaRegistro corregida) {
+        validar(corregida);
+        return RegistroMutable.reemplazar(registro, corregida);
+    }
+
     private static void validar(SalidaRegistro salida) {
         if (salida.id() == null || salida.id().isBlank()) throw new IllegalArgumentException("Falta el identificador de la salida.");
         if (salida.inicio() == null || salida.inicio().length() < 10) throw new IllegalArgumentException("Falta la fecha de la salida.");

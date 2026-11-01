@@ -50,4 +50,12 @@ class OpcionesSalidaTest {
         assertEquals(true, o.get(1).ocupada());
         assertEquals(true, o.get(1).texto().contains("ya tiene una salida"));
     }
+
+    @Test
+    void unaSalidaBorrada_noOcupaLaSesion() {
+        SalidaRegistro borrada = new SalidaRegistro("m1", "id-2026-11-02", "2026-11-02T08:00:00", 60, 100, null, null,
+                null, null, null, "manual", null, true);
+        List<OpcionesSalida.Opcion> o = OpcionesSalida.armar(PLAN, registro(borrada), "2026-11-04", s("2026-11-04", 2));
+        assertEquals(false, o.get(1).ocupada());
+    }
 }

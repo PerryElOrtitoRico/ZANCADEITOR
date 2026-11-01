@@ -130,4 +130,25 @@ class AnalisisPlanTest {
         assertEquals(4, r.kmHechos(), 1e-9);
         assertEquals(1.0, r.balanceEstimado(), 1e-9); // extra con FC en Z2
     }
+
+    @Test
+    void lasBorradasNoCuentan() {
+        SalidaRegistro borrada = new SalidaRegistro("b", TEMPO.id(), "2026-11-03T08:00:00", 1800, 5000, 150, null, null,
+                null, null, "manual", null, true);
+        ResumenSemana r = unica(plan(TEMPO), registro(borrada));
+        assertEquals(0, r.hecho(), 1e-9);
+        assertEquals(0, r.kmHechos(), 1e-9);
+        assertEquals(0, AnalisisPlan.analizar(plan(TEMPO), registro(borrada), ZONAS).fueraDelPlan().salidas());
+    }
+
+    @Test
+    void salidaFueraDeLasSemanasDelPlan_vaAFueraDelPlan() {
+        AnalisisPlan.Analisis a = AnalisisPlan.analizar(plan(TEMPO), registro(
+                salida("a", TEMPO.id(), "2026-11-03", 1800, 5000, 150),
+                salida("f", null, "2026-12-15", 1200, 3000, 150)), ZONAS);
+        assertEquals(30, a.semanas().get(0).hecho(), 1e-9);
+        assertEquals(1, a.fueraDelPlan().salidas());
+        assertEquals(20, a.fueraDelPlan().minutos(), 1e-9);
+        assertEquals(3, a.fueraDelPlan().km(), 1e-9);
+    }
 }

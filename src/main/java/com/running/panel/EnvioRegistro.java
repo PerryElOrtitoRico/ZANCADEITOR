@@ -25,19 +25,25 @@ public final class EnvioRegistro {
     /**
      * @param omitidas salidas que no se mandaron por no poder convertirse (sin tiempo, fecha rota)
      * @param resultados resultados de ritmo (mejores marcas) mandados
+     * @param borradas salidas borradas en el celular cuyo borrado se mandó (no están en {@code enviadas})
      */
-    public record Resumen(boolean panelActivo, int enviadas, int omitidas, int resultados, int noEncoladas) {}
+    public record Resumen(boolean panelActivo, int enviadas, int omitidas, int resultados, int noEncoladas,
+                          int borradas) {
+        public Resumen(boolean panelActivo, int enviadas, int omitidas, int resultados, int noEncoladas) {
+            this(panelActivo, enviadas, omitidas, resultados, noEncoladas, 0);
+        }
+    }
 
     /** Panel nulo o inactivo: no manda nada. {@code plan} puede ser null (todas cuentan como extras). */
     public static Resumen enviar(ConexionPanel panel, RegistroArchivo registro, PlanArchivo plan, long ahoraMs) {
-        if (panel == null || !panel.activo()) return new Resumen(false, 0, 0, 0, 0);
+        if (panel == null || !panel.activo()) return new Resumen(false, 0, 0, 0, 0, 0);
         return enviar(panel::publicar, panel.dispositivo(), registro, plan, ahoraMs);
     }
 
     /** Parte común de {@code enviar}: separada para poder probar el caso en que {@code publicar} falla. */
     static Resumen enviar(Consumer<Registro> publicador, String dispositivo, RegistroArchivo registro,
                           PlanArchivo plan, long ahoraMs) {
-        int enviadas = 0, omitidas = 0, resultados = 0, noEncoladas = 0;
+        int enviadas = 0, omitidas = 0, resultados = 0, noEncoladas = 0, borradas = 0;
         List<SalidaRegistro> salidas = registro == null || registro.salidas() == null ? List.of()
                 : registro.salidas();
         Map<String, SesionPlan> sesiones = new HashMap<>();
@@ -53,7 +59,8 @@ public final class EnvioRegistro {
                 }
                 try {
                     publicador.accept(res.registro());
-                    enviadas++;
+                    if (res.registro().borrado()) borradas++;
+                    else enviadas++;
                 } catch (RuntimeException e) {
                     noEncoladas++;
                 }
@@ -73,7 +80,7 @@ public final class EnvioRegistro {
         } catch (RuntimeException e) {
             // los resultados son un extra: un dato raro no frena lo ya enviado
         }
-        return new Resumen(true, enviadas, omitidas, resultados, noEncoladas);
+        return new Resumen(true, enviadas, omitidas, resultados, noEncoladas, borradas);
     }
 
     /**
@@ -83,7 +90,7 @@ public final class EnvioRegistro {
     private static List<Marca> mejoresMarcas(List<SalidaRegistro> salidas, Map<String, SesionPlan> sesiones) {
         List<SalidaRegistro> candidatas = new ArrayList<>();
         for (SalidaRegistro s : salidas) {
-            if (s == null || s.segundos() <= 0 || s.id() == null || s.inicio() == null) continue;
+            if (s == null || s.estaBorrada() || s.segundos() <= 0 || s.id() == null || s.inicio() == null) continue;
             if (s.idPlan() == null) {
                 candidatas.add(s);
                 continue;
@@ -120,6 +127,10 @@ public final class EnvioRegistro {
                     .append(" de ritmo");
         }
         sb.append('.');
+        if (r.borradas() > 0) {
+            sb.append(r.borradas() == 1 ? " Se mandó el borrado de 1 salida."
+                    : " Se mandaron los borrados de " + r.borradas() + " salidas.");
+        }
         if (r.omitidas() > 0) {
             sb.append(' ').append(r.omitidas()).append(r.omitidas() == 1 ? " quedó" : " quedaron")
                     .append(" sin mandar por no tener tiempo o fecha válidos.");

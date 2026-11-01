@@ -85,10 +85,10 @@ class RegistroRepoTest {
             new CicloRepo(db).guardar(otro);
             RegistroRepo repo = new RegistroRepo(db);
             assertEquals(0, repo.importar(DatosPrueba.registro(
-                    DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800))));
+                    DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800))).omitidas());
             assertEquals(1, repo.importar(DatosPrueba.registro(
                     DatosPrueba.salida("a", idPrimeraSesion(otro), fecha, 999),
-                    DatosPrueba.salida("b", idPrimeraSesion(otro), fecha, 999))));
+                    DatosPrueba.salida("b", idPrimeraSesion(otro), fecha, 999))).omitidas());
         }
     }
 
@@ -108,6 +108,35 @@ class RegistroRepoTest {
 
             ciclos.guardar(DatosPrueba.plan(7, 2));
             assertEquals(antes, registro.listar(7));
+        }
+    }
+
+    @Test
+    void importar_unaBorradaEliminaLaSalidaYSeCuenta(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(DatosPrueba.registro(DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800),
+                    DatosPrueba.salida("b", null, fecha, 1200)));
+            assertEquals(2, repo.listar(7).size());
+
+            SalidaRegistro a = DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800);
+            SalidaRegistro aBorrada = new SalidaRegistro(a.id(), a.idPlan(), a.inicio(), a.segundos(), a.metros(),
+                    a.fcMedia(), null, null, null, null, a.origen(), null, true);
+            RegistroRepo.Resultado r = repo.importar(DatosPrueba.registro(aBorrada,
+                    new SalidaRegistro("nunca-estuvo", null, a.inicio(), 600, 1000, null, null, null, null, null,
+                            "manual", null, true)));
+
+            assertEquals(2, r.borradas());
+            assertEquals(0, r.omitidas());
+            assertEquals(List.of("b"), repo.listar(7).stream().map(SalidaRegistro::id).toList());
+            try (var st = db.conexion().createStatement();
+                 var rs = st.executeQuery("SELECT COUNT(*) FROM salida_hecha WHERE id IN ('a', 'nunca-estuvo')")) {
+                rs.next();
+                assertEquals(0, rs.getInt(1));
+            }
         }
     }
 }

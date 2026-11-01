@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment;
 import com.running.app.App;
 import com.running.app.R;
 import com.running.app.datos.RegistroIlegibleException;
+import com.running.app.logica.GuardadoSalida;
 import com.running.app.logica.Sesiones;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.PlanArchivo;
@@ -240,20 +241,49 @@ public class InicioFragment extends Fragment {
         tabla.removeAllViews();
         List<SalidaRegistro> salidas;
         try {
-            salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).salidas());
+            salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).vigentes());
         } catch (RegistroIlegibleException e) {
             tituloTabla.setText("No se pudo leer lo anotado");
             Dialogos.aviso(requireContext(), "No se pudo leer el registro", e.getMessage());
             return;
         }
         salidas.sort(Comparator.comparing(SalidaRegistro::inicio));
-        tituloTabla.setText("Sesiones anotadas: " + salidas.size());
+        tituloTabla.setText("Sesiones anotadas: " + salidas.size()
+                + (salidas.isEmpty() ? "" : " (tocá una para corregirla o borrarla)"));
         tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC"));
         for (SalidaRegistro s : salidas) {
-            tabla.addView(fila(false, TextosSesion.fechaCorta(s.inicio()), TextosSesion.km(s.metros()),
+            TableRow f = fila(false, TextosSesion.fechaCorta(s.inicio()), TextosSesion.km(s.metros()),
                     TextosSesion.tiempo(s.segundos()), TextosSesion.ritmo(s.segundos(), s.metros()),
-                    s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia())));
+                    s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia()));
+            f.setOnClickListener(x -> elegirAccion(plan, s));
+            tabla.addView(f);
         }
+    }
+
+    /** Tocar una salida anotada: reabrirla para corregirla o borrarla (con confirmación). */
+    private void elegirAccion(PlanArchivo plan, SalidaRegistro salida) {
+        String titulo = TextosSesion.fechaCorta(salida.inicio()) + " · " + TextosSesion.km(salida.metros());
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(titulo)
+                .setItems(new String[]{"Corregir", "Borrar"}, (d, cual) -> {
+                    if (cual == 0) {
+                        startActivity(new Intent(requireContext(), CargarSalidaActivity.class)
+                                .putExtra(CargarSalidaActivity.EXTRA_CORREGIR, salida.id()));
+                    } else {
+                        Dialogos.confirmar(requireContext(), "¿Borrar esta salida? Deja de verse en la app y, al importar el "
+                                + "registro en la PC, también se borra allá.", "Borrar", () -> borrar(plan, salida));
+                    }
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void borrar(PlanArchivo plan, SalidaRegistro salida) {
+        try {
+            // Se relee el registro: es lo que hay en disco, no lo que había al dibujar la tabla
+            App.almacen().guardarRegistro(plan.cicloId(),
+                    GuardadoSalida.borrar(App.almacen().registro(plan.cicloId()), salida.id()));
+        } catch (IllegalArgumentException | IOException | RegistroIlegibleException e) {
+            Dialogos.aviso(requireContext(), "No se pudo borrar", String.valueOf(e.getMessage()));
+        }
+        dibujarTabla(plan);
     }
 
     private TableRow fila(boolean encabezado, String... textos) {

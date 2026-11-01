@@ -123,4 +123,16 @@ class SalidaAPanelTest {
         assertEquals("ritmo:5", SalidaAPanel.resultadoRitmo(new Marca(5.0, 300, "2026-11-03", "a1"), "pc", AHORA)
                 .metrica());
     }
+
+    @Test
+    void salidaBorrada_seConvierteEnRegistroBorrado() {
+        var borrada = new SalidaRegistro("a1", "s1", "2026-11-03T08:15:00", 1804, 3930, 150, 300, 5000, 4, null, "tcx",
+                "act-1", true);
+
+        Registro r = SalidaAPanel.convertir(borrada, sesion("TEMPO"), "pc", AHORA).registro();
+
+        assertTrue(r.borrado());
+        assertEquals("run:a1", r.idEnFuente());
+        assertEquals(List.of(), r.errores());
+    }
 }

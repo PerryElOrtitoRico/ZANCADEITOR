@@ -37,7 +37,7 @@ public final class OpcionesSalida {
         for (SesionPlan s : orden) {
             boolean ocupada = false;
             for (SalidaRegistro x : registro.salidas()) {
-                if (s.id().equals(x.idPlan()) && !x.id().equals(idPropio)) ocupada = true;
+                if (!x.estaBorrada() && s.id().equals(x.idPlan()) && !x.id().equals(idPropio)) ocupada = true;
             }
             String texto = TextosSesion.lineaDia(s) + (propuesta != null && s.id().equals(propuesta.id()) ? " (propuesta)" : "")
                     + (ocupada ? " (ya tiene una salida)" : "");

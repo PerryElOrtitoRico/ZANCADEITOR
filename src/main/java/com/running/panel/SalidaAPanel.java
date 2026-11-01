@@ -21,6 +21,8 @@ public final class SalidaAPanel {
     public record Resultado(Registro registro, String omitida) {}
 
     /**
+     * Una salida borrada en el celular se convierte en el mismo registro con {@code borrado=true}: el panel la quita.
+     *
      * @param sesion la sesión del plan a la que está vinculada la salida; null si es extra
      */
     public static Resultado convertir(SalidaRegistro salida, SesionPlan sesion, String dispositivo, long ahoraMs) {
@@ -40,7 +42,7 @@ public final class SalidaAPanel {
         Integer esfuerzo = s.comoTermine() != null && s.comoTermine() >= 1 && s.comoTermine() <= 5
                 ? s.comoTermine() : null;
         Registro registro = new Registro("esfuerzo", "running", "run:" + s.id(), "running", fecha, minutos,
-                resumen(s, sesion), DETALLE, esfuerzo, null, null, dispositivo, ahoraMs, false);
+                resumen(s, sesion), DETALLE, esfuerzo, null, null, dispositivo, ahoraMs, s.estaBorrada());
         var errores = registro.errores();
         if (!errores.isEmpty()) return omitida(String.join("; ", errores));
         return new Resultado(registro, null);

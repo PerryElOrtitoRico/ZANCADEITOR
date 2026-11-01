@@ -22,13 +22,25 @@ public final class RegistroRepo {
     }
 
     /**
-     * Agrega las salidas del archivo; una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza.
-     * Devuelve cuántas omitió por ser de otro ciclo.
+     * Lo que pasó al importar: {@code omitidas} son las de otro ciclo que no se tocaron y {@code borradas} las que
+     * llegaron marcadas como borradas en el celular (se eliminaron de la base si estaban).
      */
-    public int importar(RegistroArchivo registro) throws SQLException {
+    public record Resultado(int omitidas, int borradas) {}
+
+    /**
+     * Agrega las salidas del archivo; una con el mismo id que otra del mismo ciclo (o sin ciclo) la reemplaza. Una
+     * marcada como borrada se elimina de la base.
+     */
+    public Resultado importar(RegistroArchivo registro) throws SQLException {
         return db.transaccion(c -> {
             int omitidas = 0;
+            int borradas = 0;
             for (SalidaRegistro s : registro.salidas()) {
+                if (s.estaBorrada()) {
+                    borrar(c, s.id());
+                    borradas++;
+                    continue;
+                }
                 Long ciclo = cicloDe(c, s);
                 Long actual = cicloGuardado(c, s.id());
                 if (actual != null && ciclo != null && !actual.equals(ciclo)) {
@@ -38,8 +50,15 @@ public final class RegistroRepo {
                 if (ciclo == null) ciclo = actual;
                 guardar(c, s, ciclo);
             }
-            return omitidas;
+            return new Resultado(omitidas, borradas);
         });
+    }
+
+    private static void borrar(Connection c, String id) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM salida_hecha WHERE id = ?")) {
+            ps.setString(1, id);
+            ps.executeUpdate();
+        }
     }
 
     /** Las salidas del ciclo, por fecha: las vinculadas a su plan, y las sin ciclo cuya fecha cae en él. */

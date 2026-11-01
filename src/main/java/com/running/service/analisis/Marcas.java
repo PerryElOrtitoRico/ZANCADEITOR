@@ -17,7 +17,7 @@ public final class Marcas {
 
     /**
      * Para cada distancia, la salida de menor ritmo cuya distancia real está dentro de ±10 %. Una distancia sin
-     * ninguna salida no aparece. Quien llama pasa solo carreras, tempos y salidas extra.
+     * ninguna salida no aparece. Las borradas no cuentan. Quien llama pasa solo carreras, tempos y salidas extra.
      */
     public static List<Marca> mejores(List<SalidaRegistro> salidas, List<Double> distancias) {
         List<Marca> marcas = new ArrayList<>();
@@ -26,7 +26,7 @@ public final class Marcas {
             double maximo = km * 1000 * (1 + TOLERANCIA) + EPSILON;
             Marca mejor = null;
             for (SalidaRegistro s : salidas) {
-                if (s.metros() <= 0 || s.metros() < minimo || s.metros() > maximo) continue;
+                if (s.estaBorrada() || s.metros() <= 0 || s.metros() < minimo || s.metros() > maximo) continue;
                 int ritmo = (int) Math.round(s.segundos() * 1000.0 / s.metros());
                 if (mejor == null || ritmo < mejor.ritmoSegKm()) {
                     mejor = new Marca(km, ritmo, AnalisisPlan.fechaDe(s), s.id());

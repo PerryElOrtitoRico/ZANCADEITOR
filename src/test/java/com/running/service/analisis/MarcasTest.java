@@ -44,4 +44,11 @@ class MarcasTest {
         assertEquals(1, m.size());
         assertEquals(10.0, m.get(0).km());
     }
+
+    @Test
+    void lasBorradasNoCuentan() {
+        SalidaRegistro borrada = new SalidaRegistro("b", null, "2026-11-01T08:00:00", 1200, 5000, null, null, null, null,
+                null, "manual", null, true);
+        assertTrue(Marcas.mejores(List.of(borrada), DISTANCIAS).isEmpty());
+    }
 }

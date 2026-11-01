@@ -62,4 +62,16 @@ class ExportacionTest {
         assertEquals(almacen.registro(plan.cicloId()), leido);
         assertTrue(exportado.endsWith("\n"));
     }
+
+    @Test
+    void unaSalidaBorradaSeExportaConLaMarca() {
+        SalidaRegistro s = RegistroMutable.manual("u-1", "2026-11-01T09:00:00", 1800, 4000, null, null, null);
+        RegistroArchivo r = GuardadoSalida.borrar(GuardadoSalida.guardar(
+                new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, java.util.List.of()), s), "u-1");
+
+        RegistroArchivo leido = JsonRunning.registroDeJson(Exportacion.contenido(r));
+
+        assertEquals(1, leido.salidas().size());
+        assertTrue(leido.salidas().get(0).estaBorrada());
+    }
 }
