@@ -84,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
                 f = new PlanesFragment();
                 break;
             case 2:
-                f = TextoFragment.con("Exportar: todavía no está");
+                f = new ExportarFragment();
                 break;
             default:
                 f = new InicioFragment();
