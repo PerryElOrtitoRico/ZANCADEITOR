@@ -187,6 +187,9 @@ final class ProgresoPanel extends JPanel implements Recargable {
         tarjetas.add(tarjeta("Distancia hecha", String.format(Locale.ROOT, "%.1f km", t.km()).replace('.', ',')));
         tarjetas.add(tarjeta("Baja intensidad (estimado)", t.balanceEstimado() == null ? "—"
                 : Textos.porcentaje(t.balanceEstimado())));
+        if (t.fueraDelPlan().salidas() > 0) {
+            tarjetas.add(tarjeta("Fuera del plan", TextosProgreso.fueraDelPlan(t.fueraDelPlan())));
+        }
     }
 
     private static JPanel tarjeta(String titulo, String valor) {

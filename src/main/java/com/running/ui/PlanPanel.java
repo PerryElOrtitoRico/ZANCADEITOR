@@ -375,10 +375,12 @@ final class PlanPanel extends JPanel implements Recargable {
             Corredor corredor = corredorRepo.cargar();
             Tablas tablas = tablasRepo.cargar();
             LocalDate carrera = EntradaPlan.leerFecha(campoFecha.getText());
-            Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(), carrera,
-                    (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), corredor,
-                    LocalDate.now());
             Long existente = opcionElegida().id();
+            // Regenerar un ciclo existente conserva su «hoy»: así las semanas y lo hecho no se corren
+            LocalDate hoy = EntradaPlan.hoyDelCiclo(existente == null ? Optional.empty() : ciclos.cargar(existente),
+                    LocalDate.now());
+            Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(), carrera,
+                    (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), corredor, hoy);
             long id = existente != null ? existente : ciclos.siguienteId();
             PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, EntradaPlan.ritmoZ2(corredor));
 

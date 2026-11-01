@@ -33,11 +33,23 @@ public final class AnalisisPlan {
         double evaluable;
     }
 
+    /** Lo hecho en fechas que no son de ninguna semana del plan: cuántas salidas, minutos y kilómetros. */
+    public record FueraDelPlan(int salidas, double minutos, double km) {}
+
+    /** El análisis completo: un resumen por semana y lo hecho fuera del plan. */
+    public record Analisis(List<ResumenSemana> semanas, FueraDelPlan fueraDelPlan) {}
+
     /**
      * Un resumen por cada semana del plan, en orden. Una salida vinculada cuenta en la semana de su sesión; una
-     * extra (o con {@code idPlan} que el plan ya no tiene) en la semana de su fecha; si cae fuera del plan, se ignora.
+     * extra (o con {@code idPlan} que el plan ya no tiene) en la semana de su fecha; si cae fuera del plan no está
+     * acá (ver {@link #analizar}).
      */
     public static List<ResumenSemana> resumir(PlanArchivo plan, RegistroArchivo registro, List<Zona> zonas) {
+        return analizar(plan, registro, zonas).semanas();
+    }
+
+    /** Como {@link #resumir}, pero con lo hecho fuera del plan aparte, para no perderlo de vista. */
+    public static Analisis analizar(PlanArchivo plan, RegistroArchivo registro, List<Zona> zonas) {
         Map<String, SesionPlan> sesiones = new HashMap<>();
         Map<Integer, Acumulado> semanas = new TreeMap<>();
         Map<LocalDate, Integer> semanaDelLunes = new HashMap<>();
@@ -48,13 +60,21 @@ public final class AnalisisPlan {
             semanaDelLunes.putIfAbsent(lunesDe(LocalDate.parse(s.fecha())), s.semana());
         }
         double ritmoZ2 = ritmoZ2(zonas);
+        int salidasFuera = 0;
+        double minutosFuera = 0;
+        double metrosFuera = 0;
 
         for (SalidaRegistro sal : registro.salidas()) {
             SesionPlan vinculada = sal.idPlan() == null ? null : sesiones.get(sal.idPlan());
             Integer semana = vinculada != null
                     ? Integer.valueOf(vinculada.semana())
                     : semanaDelLunes.get(lunesDe(LocalDate.parse(fechaDe(sal))));
-            if (semana == null) continue;
+            if (semana == null) {
+                salidasFuera++;
+                minutosFuera += sal.segundos() / 60.0;
+                metrosFuera += sal.metros();
+                continue;
+            }
             Acumulado a = semanas.get(semana);
             a.metros += sal.metros();
             if (vinculada != null && CARRERA.equals(vinculada.tipo())) continue;
@@ -76,7 +96,7 @@ public final class AnalisisPlan {
         List<ResumenSemana> resumen = new ArrayList<>();
         semanas.forEach((n, a) -> resumen.add(new ResumenSemana(n, a.planilla, a.hecho, a.metros / 1000.0,
                 a.planilla > 0 ? a.hecho / a.planilla : 0, a.evaluable > 0 ? a.baja / a.evaluable : 0)));
-        return List.copyOf(resumen);
+        return new Analisis(List.copyOf(resumen), new FueraDelPlan(salidasFuera, minutosFuera, metrosFuera / 1000.0));
     }
 
     /** Fecha (AAAA-MM-DD) del inicio de la salida. */

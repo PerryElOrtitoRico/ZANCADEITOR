@@ -28,10 +28,11 @@ public final class ProgresoCiclo {
 
     /**
      * Totales del ciclo. {@code cumplimiento} es hecho / planilla (0 sin planilla); {@code balanceEstimado} es la
-     * fracción estimada del tiempo hecho en baja intensidad, o null si todavía no hay nada hecho.
+     * fracción estimada del tiempo hecho en baja intensidad, o null si todavía no hay nada hecho. Los minutos y km
+     * son los de las semanas del plan; lo hecho en otras fechas está en {@code fueraDelPlan}.
      */
     public record Totales(int salidas, double minutosPlanilla, double minutosHechos, double km, double cumplimiento,
-                          Double balanceEstimado) {}
+                          Double balanceEstimado, AnalisisPlan.FueraDelPlan fueraDelPlan) {}
 
     /** {@code evolucionMarcas}: por distancia (km), cada vez que mejoró la marca, en orden de fecha. */
     public record Datos(List<ResumenSemana> semanas, Totales totales, Map<LocalDate, Hecho> hechoPorDia,
@@ -50,15 +51,16 @@ public final class ProgresoCiclo {
         Map<String, LocalDate> fechas = new HashMap<>();
         for (SalidaRegistro s : hechas) fechas.put(s.id(), fechaDe(s));
 
-        List<ResumenSemana> semanas;
+        AnalisisPlan.Analisis analisis;
         try {
-            semanas = AnalisisPlan.resumir(ArmadorPlan.armar(cicloId, plan, zonas),
+            analisis = AnalisisPlan.analizar(ArmadorPlan.armar(cicloId, plan, zonas),
                     new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
                             com.running.registro.RegistroArchivo.VERSION, hechas), zonas);
         } catch (RuntimeException e) {
             throw new IllegalStateException("No se pudo analizar lo hecho: " + e.getMessage(), e);
         }
-        return new Datos(semanas, totales(semanas, hechas.size()), hechoPorDia(hechas, sesiones, fechas),
+        List<ResumenSemana> semanas = analisis.semanas();
+        return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan()), hechoPorDia(hechas, sesiones, fechas),
                 evolucion(hechas, sesiones));
     }
 
@@ -71,7 +73,7 @@ public final class ProgresoCiclo {
         }
     }
 
-    private static Totales totales(List<ResumenSemana> semanas, int salidas) {
+    private static Totales totales(List<ResumenSemana> semanas, int salidas, AnalisisPlan.FueraDelPlan fuera) {
         double planilla = 0;
         double hecho = 0;
         double km = 0;
@@ -83,7 +85,7 @@ public final class ProgresoCiclo {
             bajaPonderada += r.balanceEstimado() * r.hecho();
         }
         Double balance = hecho > 0 ? bajaPonderada / hecho : null;
-        return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance);
+        return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance, fuera);
     }
 
     /** Una salida vinculada cuenta en el día de su sesión; una extra, en el suyo. */

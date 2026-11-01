@@ -65,6 +65,9 @@ final class ContadoresPanel extends JPanel {
             agregar(i++, "Salidas hechas", String.valueOf(t.salidas()));
             agregar(i++, "Tiempo hecho", Textos.duracion(t.minutosHechos()));
             agregar(i++, "Cumplimiento", Textos.porcentaje(t.cumplimiento()));
+            if (t.fueraDelPlan().salidas() > 0) {
+                agregar(i++, "Fuera del plan", TextosProgreso.fueraDelPlan(t.fueraDelPlan()));
+            }
             agregar(i, "Baja intensidad (estimado)", t.balanceEstimado() == null ? "—" : Textos.porcentaje(t.balanceEstimado()));
         }
         filas.revalidate();

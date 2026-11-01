@@ -3,9 +3,11 @@ package com.running.service.calculo;
 import com.running.model.Corredor;
 import com.running.model.Distancia;
 import com.running.model.Parametros;
+import com.running.model.PlanGenerado;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Optional;
 
 /**
  * Lectura y armado de lo que el usuario elige en la pestaña Plan. Lanza {@link IllegalArgumentException} con un
@@ -38,6 +40,14 @@ public final class EntradaPlan {
             throw new IllegalArgumentException("Para generar el plan primero cargá tu FCU en la pestaña Corredor.");
         }
         return new Parametros(distancia, carrera, nivel, dias, corredor.fcu(), hoy);
+    }
+
+    /**
+     * El «hoy» con que se arma el plan. Al regenerar un ciclo que ya existe vale el que se guardó con él, así las
+     * semanas (y con ellas lo hecho) no se corren; un ciclo nuevo usa la fecha de {@code ahora}.
+     */
+    public static LocalDate hoyDelCiclo(Optional<PlanGenerado> existente, LocalDate ahora) {
+        return existente.map(p -> p.parametros().hoy()).orElse(ahora);
     }
 
     /** El ritmo de Z2 (s/km) si el corredor lo cargó; null si no. */

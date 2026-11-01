@@ -13,10 +13,12 @@ import com.running.model.TipoSalida;
 import com.running.model.Zona;
 import com.running.model.Zonas;
 import com.running.registro.SalidaRegistro;
+import com.running.service.calculo.EntradaPlan;
 import com.running.service.calculo.GeneradorPlan;
 import com.running.service.calculo.Tablas;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ProgresoCicloTest {
@@ -130,5 +132,56 @@ class ProgresoCicloTest {
         assertEquals(24, d.semanas().get(1).hecho(), 1e-9);
         assertEquals(24, d.hechoPorDia().get(dia).minutos(), 1e-9);
         assertTrue(d.evolucionMarcas().isEmpty()); // no se sabe su tipo
+    }
+
+    @Test
+    void salidaFueraDeLasSemanasDelPlan_seCuentaEnFueraDelPlan() {
+        ProgresoCiclo.Datos d = ProgresoCiclo.calcular(1, plan, List.of(
+                salida("antes", null, HOY.minusWeeks(3) + "T08:00:00", 1800, 5000, null),
+                salida("despues", null, HOY.plusWeeks(20) + "T08:00:00", 600, 2000, null)), ZONAS);
+
+        assertEquals(2, d.totales().salidas());
+        assertEquals(0, d.totales().minutosHechos(), 1e-9);
+        assertEquals(2, d.totales().fueraDelPlan().salidas());
+        assertEquals(40, d.totales().fueraDelPlan().minutos(), 1e-9);
+        assertEquals(7, d.totales().fueraDelPlan().km(), 1e-9);
+    }
+
+    @Test
+    void regenerarAMitadDeCiclo_conservaLasSemanasYLoHecho() {
+        // 10K de 12 semanas, 5 días por semana; se hicieron 25 salidas hasta la semana 6
+        Parametros original = new Parametros(Distancia.K10, HOY.plusWeeks(11).plusDays(6), 2, 5, 170, HOY);
+        PlanGenerado viejo = GeneradorPlan.generar(1, original, Tablas.originales(), null);
+        assertEquals(12, viejo.semanas().size());
+        List<SalidaRegistro> hechas = new java.util.ArrayList<>();
+        for (int sem = 0; sem < 6 && hechas.size() < 25; sem++) {
+            for (SesionGenerada s : viejo.semanas().get(sem).sesiones()) {
+                if (hechas.size() < 25 && s.salida().tipo() != TipoSalida.CARRERA) {
+                    hechas.add(salida("s" + hechas.size(), s.id(), s.dia().fecha() + "T08:00:00", 1800, 5000, null));
+                }
+            }
+        }
+        assertEquals(25, hechas.size());
+        ProgresoCiclo.Datos antes = ProgresoCiclo.calcular(1, viejo, hechas, ZONAS);
+
+        // Estamos en la semana 6: regenerar con 4 días usa el «hoy» guardado, no el de ahora
+        LocalDate ahora = HOY.plusWeeks(5).plusDays(2);
+        Parametros nuevos = new Parametros(Distancia.K10, original.carrera(), 2, 4, 170,
+                EntradaPlan.hoyDelCiclo(Optional.of(viejo), ahora));
+        PlanGenerado regenerado = GeneradorPlan.generar(1, nuevos, Tablas.originales(), null);
+        ProgresoCiclo.Datos despues = ProgresoCiclo.calcular(1, regenerado, hechas, ZONAS);
+
+        assertEquals(viejo.semanas().stream().map(x -> x.semana().lunes()).toList(),
+                regenerado.semanas().stream().map(x -> x.semana().lunes()).toList());
+        assertEquals(antes.totales().minutosHechos(), despues.totales().minutosHechos(), 1e-9);
+        assertEquals(0, despues.totales().fueraDelPlan().salidas());
+        for (int i = 0; i < 12; i++) {
+            assertEquals(antes.semanas().get(i).hecho(), despues.semanas().get(i).hecho(), 1e-9);
+        }
+    }
+
+    @Test
+    void hoyDelCiclo_sinCicloPrevioEsAhora() {
+        assertEquals(HOY, EntradaPlan.hoyDelCiclo(Optional.empty(), HOY));
     }
 }
