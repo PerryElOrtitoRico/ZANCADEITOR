@@ -128,4 +128,23 @@ class LectorTcxTest {
         String xml = "<?xml version='1.0'?><!DOCTYPE x [<!ENTITY e 'a'>]><TrainingCenterDatabase xmlns=\"" + NS + "\"/>";
         rechaza(xml.getBytes(StandardCharsets.UTF_8), "DOCTYPE");
     }
+
+    @Test
+    void conDoctypeUtf16() {
+        String xml = "<?xml version='1.0' encoding='UTF-16'?><!DOCTYPE x [<!ENTITY e 'a'>]><TrainingCenterDatabase xmlns=\"" + NS + "\"><Activities><Activity>"
+                + ID + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")
+                + "</Activity></Activities></TrainingCenterDatabase>";
+        byte[] conBom = xml.getBytes(StandardCharsets.UTF_16);
+        byte[] sinBom = xml.getBytes(StandardCharsets.UTF_16LE);
+
+        assertThrows(TcxInvalidoException.class, () -> LectorTcx.leer(conBom));
+        assertThrows(TcxInvalidoException.class, () -> LectorTcx.leer(sinBom));
+    }
+
+    @Test
+    void tiempoNaN() {
+        rechaza(tcx(ID + lap("<TotalTimeSeconds>NaN</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "tiempo");
+        rechaza(tcx(ID + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>Infinity</DistanceMeters>")), "distancia");
+        rechaza(tcx(ID + lap("<TotalTimeSeconds>0.4</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "tiempo");
+    }
 }

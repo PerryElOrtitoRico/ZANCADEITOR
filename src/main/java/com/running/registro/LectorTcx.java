@@ -22,6 +22,9 @@ public final class LectorTcx {
         if (contenido == null || contenido.length == 0) {
             throw new TcxInvalidoException("El archivo está vacío.");
         }
+        if (noEsUtf8(contenido)) {
+            throw new TcxInvalidoException("El archivo no está codificado en UTF-8 (¿UTF-16?) y no se lee.");
+        }
         // Se rechaza antes de parsear: Android no admite las mismas opciones de seguridad que la PC.
         if (new String(contenido, StandardCharsets.UTF_8).toUpperCase(Locale.ROOT).contains("<!DOCTYPE")) {
             throw new TcxInvalidoException("El archivo trae una declaración DOCTYPE y no se lee por seguridad.");
@@ -30,6 +33,11 @@ public final class LectorTcx {
         try {
             DocumentBuilderFactory fabrica = DocumentBuilderFactory.newInstance();
             fabrica.setNamespaceAware(true);
+            // Cada opción en su propio intento: Android no admite todas y lo no soportado se ignora.
+            try { fabrica.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); } catch (Exception | Error ignorada) { }
+            try { fabrica.setFeature("http://xml.org/sax/features/external-general-entities", false); } catch (Exception | Error ignorada) { }
+            try { fabrica.setFeature("http://xml.org/sax/features/external-parameter-entities", false); } catch (Exception | Error ignorada) { }
+            try { fabrica.setExpandEntityReferences(false); } catch (Exception | Error ignorada) { }
             DocumentBuilder constructor = fabrica.newDocumentBuilder();
             constructor.setErrorHandler(new ErrorHandler() {
                 public void warning(SAXParseException e) {}
@@ -79,10 +87,12 @@ public final class LectorTcx {
                 hayPasos = true;
             }
         }
-        if (segundos <= 0) {
+        long segundosRedondeados = Math.round(segundos);
+        long metrosRedondeados = Math.round(metros);
+        if (segundosRedondeados <= 0 || segundosRedondeados > Integer.MAX_VALUE) {
             throw new TcxInvalidoException("El TCX no trae el tiempo de la actividad.");
         }
-        if (metros <= 0) {
+        if (metrosRedondeados <= 0 || metrosRedondeados > Integer.MAX_VALUE) {
             throw new TcxInvalidoException("El TCX no trae la distancia de la actividad.");
         }
         Element idEl = hijo(actividad, "Id");
@@ -95,8 +105,19 @@ public final class LectorTcx {
                 : hayCalVueltas ? (Integer) (int) Math.round(calVueltas) : null;
         Integer fcMedia = segundosConFc > 0 ? (Integer) (int) Math.round(fcPorTiempo / segundosConFc) : null;
         Integer cantidadPasos = hayPasos ? (Integer) (int) Math.round(pasos) : null;
-        return new ActividadTcx(id, id, (int) Math.round(segundos), (int) Math.round(metros), fcMedia, calorias,
+        return new ActividadTcx(id, id, (int) segundosRedondeados, (int) metrosRedondeados, fcMedia, calorias,
                 cantidadPasos);
+    }
+
+    /** UTF-16 (con BOM o con bytes nulos al principio) esquivaría el chequeo de DOCTYPE. */
+    private static boolean noEsUtf8(byte[] c) {
+        if (c.length >= 2 && ((c[0] == (byte) 0xFE && c[1] == (byte) 0xFF) || (c[0] == (byte) 0xFF && c[1] == (byte) 0xFE))) {
+            return true;
+        }
+        for (int i = 0; i < Math.min(200, c.length); i++) {
+            if (c[i] == 0) return true;
+        }
+        return false;
     }
 
     /** FC de una vuelta: el AverageHeartRateBpm estándar (con Value) o el HeartRateBpm directo de Mi Fitness. */
@@ -119,7 +140,8 @@ public final class LectorTcx {
     private static Double numero(Element e) {
         if (e == null) return null;
         try {
-            return Double.parseDouble(e.getTextContent().trim());
+            double v = Double.parseDouble(e.getTextContent().trim());
+            return Double.isFinite(v) ? v : null;
         } catch (NumberFormatException ex) {
             return null;
         }

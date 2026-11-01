@@ -52,4 +52,32 @@ class JsonRunningTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(json));
         assertTrue(e.getMessage().contains("versión más nueva"), e.getMessage());
     }
+
+    @Test
+    void tipoEquivocado_lanzaIllegalArgument() {
+        String json = "{\"formato\":\"running-registro\",\"version\":1,\"salidas\":{\"a\":1}}";
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.registroDeJson(json));
+        assertTrue(e.getMessage().contains("dañado"), e.getMessage());
+
+        String plan = "{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":\"x\"}";
+        e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(plan));
+        assertTrue(e.getMessage().contains("dañado"), e.getMessage());
+
+        String version = "{\"formato\":\"running-plan\",\"version\":0}";
+        e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(version));
+        assertTrue(e.getMessage().contains("dañado"), e.getMessage());
+    }
+
+    @Test
+    void sinSalidas_listaVacia() {
+        RegistroArchivo r = JsonRunning.registroDeJson("{\"formato\":\"running-registro\",\"version\":1}");
+        assertEquals(List.of(), r.salidas());
+    }
+
+    @Test
+    void sinSesiones_listaVacia() {
+        PlanArchivo p = JsonRunning.planDeJson("{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":1}");
+        assertEquals(List.of(), p.sesiones());
+        assertEquals(List.of(), p.zonas());
+    }
 }
