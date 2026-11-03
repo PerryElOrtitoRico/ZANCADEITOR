@@ -8,8 +8,11 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JTable;
@@ -99,8 +102,21 @@ final class Estilo {
         };
     }
 
-    /** El ícono de la ventana: los cuatro discos en cuadrícula de 2 × 2, dibujados (sin archivos). */
+    /** El ícono de la ventana: los corredores de {@code /icono/}; si faltan, los cuatro discos dibujados. */
     static List<Image> iconos() {
+        List<Image> res = new ArrayList<>();
+        for (int s : new int[]{16, 32, 48, 64, 128}) {
+            try (InputStream in = Estilo.class.getResourceAsStream("/icono/running-" + s + ".png")) {
+                if (in != null) res.add(ImageIO.read(in));
+            } catch (IOException e) {
+                // sin ese tamaño: queda el resto o los discos
+            }
+        }
+        return res.isEmpty() ? iconosDibujados() : res;
+    }
+
+    /** Los cuatro discos en cuadrícula de 2 × 2, dibujados (sin archivos). */
+    private static List<Image> iconosDibujados() {
         List<Image> res = new ArrayList<>();
         for (int s : new int[]{16, 32, 48, 64, 128}) {
             BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
