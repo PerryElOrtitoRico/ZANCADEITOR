@@ -5,7 +5,7 @@
         android:name=".App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="RUNNING"
+        android:label="CORREITOR"
         android:theme="@style/Theme.Running">
         <activity
             android:name=".ui.MainActivity"

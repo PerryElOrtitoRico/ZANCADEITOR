@@ -40,7 +40,7 @@ class JsonRunningTest {
         String registro = JsonRunning.aJson(new RegistroArchivo("running-registro", 1, List.of()));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(registro));
-        assertTrue(e.getMessage().contains("no es un plan de RUNNING"), e.getMessage());
+        assertTrue(e.getMessage().contains("no es un plan de CORREITOR"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson("esto no es json {"));
         assertThrows(IllegalArgumentException.class, () -> JsonRunning.registroDeJson("[1,2]"));
     }

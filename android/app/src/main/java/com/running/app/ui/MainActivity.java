@@ -21,7 +21,7 @@ import com.running.registro.PlanArchivo;
 import java.io.IOException;
 
 /**
- * Inicio de RUNNING: pestañas Sesión · Planes · Exportar y el interruptor de modo oscuro en el menú. También recibe el
+ * Inicio de CORREITOR: pestañas Sesión · Planes · Exportar y el interruptor de modo oscuro en el menú. También recibe el
  * plan que llega por el menú Compartir o "Abrir con" de Android, sin mirar el nombre ni el tipo del archivo (decide el
  * campo "formato").
  */
@@ -147,7 +147,7 @@ public class MainActivity extends AppCompatActivity {
                 break;
             default:
                 Dialogos.aviso(this, "No se reconoce el archivo",
-                        "No es un TCX ni un plan de RUNNING. No se cambió nada.");
+                        "No es un TCX ni un plan de CORREITOR. No se cambió nada.");
         }
     }
 

@@ -139,7 +139,7 @@ public class Almacen {
             return JsonRunning.registroDeJson(texto);
         } catch (IllegalArgumentException e) {
             if (esVersionNueva(texto, RegistroArchivo.VERSION)) {
-                throw new RegistroIlegibleException("El registro guardado es de una versión más nueva de RUNNING que esta app. "
+                throw new RegistroIlegibleException("El registro guardado es de una versión más nueva de CORREITOR que esta app. "
                         + "No se tocó nada: actualizá la app.", e);
             }
             apartarRoto(archivo);
