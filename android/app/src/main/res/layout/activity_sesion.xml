@@ -46,6 +46,44 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
+
+            <TextView
+                style="@style/Running.Etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cómo empecé" />
+
+            <Spinner
+                android:id="@+id/como_empece"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                style="@style/Running.Etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cómo terminé" />
+
+            <Spinner
+                android:id="@+id/como_termine_sesion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                style="@style/Running.Etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Notas" />
+
+            <EditText
+                android:id="@+id/notas_sesion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLength="500"
+                android:minLines="3" />
+
             <TextView
                 android:id="@+id/hecha"
                 android:layout_width="match_parent"
@@ -53,6 +91,13 @@
                 android:layout_marginTop="16dp"
                 android:textColor="@color/texto"
                 android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/cargar_mi_fitness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Cargar salida de Mi Fitness" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -17,11 +17,14 @@ import androidx.appcompat.widget.Toolbar;
 import com.running.app.App;
 import com.running.app.R;
 import com.running.app.datos.RegistroIlegibleException;
+import com.running.app.logica.AnotacionesSesion;
 import com.running.app.logica.EntradaManual;
+import com.running.app.logica.EscalasSesion;
 import com.running.app.logica.GuardadoSalida;
 import com.running.app.logica.OpcionesSalida;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.ActividadTcx;
+import com.running.registro.AnotacionSesion;
 import com.running.registro.LectorTcx;
 import com.running.registro.PlanArchivo;
 import com.running.registro.RegistroArchivo;
@@ -49,6 +52,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
     public static final String EXTRA_MANUAL = "manual";
     /** Id de una salida ya anotada para reabrirla y corregirla a mano (misma id, no crea otra). */
     public static final String EXTRA_CORREGIR = "corregir";
+    /** Id de la sesión del plan desde la que se carga el TCX: es la que queda elegida (en vez de la propuesta). */
+    public static final String EXTRA_SESION = "sesion";
 
     private PlanArchivo plan;
     private ActividadTcx actividad;
@@ -114,9 +119,18 @@ public class CargarSalidaActivity extends AppCompatActivity {
         campoKm = findViewById(R.id.campo_km);
         findViewById(R.id.guardar).setOnClickListener(v -> guardar());
         findViewById(R.id.cancelar).setOnClickListener(v -> finish());
+        elegirSesion.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int posicion, long id) {
+                precargarAnotacion(registroActual());
+            }
 
-        List<String> como = new ArrayList<>(List.of("Sin decir", "1", "2", "3", "4", "5"));
-        comoTermine.setAdapter(adaptador(como));
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+
+        comoTermine.setAdapter(adaptador(EscalasSesion.textosFinal("Sin decir")));
 
         TextView resumen = findViewById(R.id.resumen);
         if (manual) {
@@ -151,7 +165,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
             });
         } else {
             SalidaRegistro propia = RegistroMutable.desdeTcx(actividad, null, null, null);
-            SesionPlan propuesta = Vinculador.proponer(actividad, plan, registro).orElse(null);
+            SesionPlan propuesta = sesionPedida();
+            if (propuesta == null) propuesta = Vinculador.proponer(actividad, plan, registro).orElse(null);
             boolean yaEstaba = false;
             for (SalidaRegistro s : registro.vigentes()) {
                 if (s.id().equals(propia.id())) yaEstaba = true;
@@ -174,7 +189,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
         campoFecha.setText(s.inicio().substring(0, 10));
         campoTiempo.setText(TextosSesion.tiempo(s.segundos()));
         campoKm.setText(String.format(java.util.Locale.ROOT, "%.3f", s.metros() / 1000.0).replace('.', ','));
-        comoTermine.setSelection(s.comoTermine() == null ? 0 : s.comoTermine());
+        comoTermine.setSelection(EscalasSesion.posicionFinal(s.comoTermine()));
         nota.setText(s.nota() == null ? "" : s.nota());
         SesionPlan vinculada = null;
         for (SesionPlan x : plan.sesiones()) {
@@ -189,6 +204,28 @@ public class CargarSalidaActivity extends AppCompatActivity {
         for (OpcionesSalida.Opcion o : opciones) textos.add(o.texto());
         elegirSesion.setAdapter(adaptador(textos));
         elegirSesion.setSelection(OpcionesSalida.indiceInicial(opciones, propuesta));
+        precargarAnotacion(registro);
+    }
+
+    /** La sesión del plan con que se abrió la pantalla (desde «Cargar salida» de la sesión); null si no vino ninguna. */
+    private SesionPlan sesionPedida() {
+        String id = getIntent().getStringExtra(EXTRA_SESION);
+        if (id == null) return null;
+        for (SesionPlan s : plan.sesiones()) {
+            if (s.id().equals(id)) return s;
+        }
+        return null;
+    }
+
+    /** Si la sesión elegida tiene anotación y todavía no se escribió nada, la pantalla arranca con su cómo terminé y su nota. */
+    private void precargarAnotacion(RegistroArchivo registro) {
+        if (aCorregir != null) return;
+        int pos = elegirSesion.getSelectedItemPosition();
+        if (pos < 0 || pos >= opciones.size() || opciones.get(pos).sesion() == null) return;
+        AnotacionSesion a = AnotacionesSesion.de(registro, opciones.get(pos).sesion().id());
+        if (a == null) return;
+        if (comoTermine.getSelectedItemPosition() == 0) comoTermine.setSelection(EscalasSesion.posicionFinal(a.comoTermine()));
+        if (nota.getText().toString().isBlank() && a.nota() != null) nota.setText(a.nota());
     }
 
     /** La sesión del plan de ese día, si hay una. */
@@ -227,8 +264,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
             RegistroArchivo registro = App.almacen().registro(plan.cicloId());
             OpcionesSalida.Opcion elegida = opciones.get(elegirSesion.getSelectedItemPosition());
             String idPlan = elegida.sesion() == null ? null : elegida.sesion().id();
-            int p = comoTermine.getSelectedItemPosition();
-            Integer como = p == 0 ? null : p;
+            Integer como = EscalasSesion.valorFinal(comoTermine.getSelectedItemPosition());
             String texto = nota.getText().toString().strip();
             String notaFinal = texto.isEmpty() ? null : texto;
             SalidaRegistro salida;

@@ -95,7 +95,7 @@
                 style="@style/Running.Etiqueta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cómo terminé (1 a 5)" />
+                android:text="Cómo terminé" />
 
             <Spinner
                 android:id="@+id/como_termine"

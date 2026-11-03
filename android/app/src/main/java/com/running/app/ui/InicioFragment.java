@@ -22,10 +22,14 @@ import androidx.fragment.app.Fragment;
 import com.running.app.App;
 import com.running.app.R;
 import com.running.app.datos.RegistroIlegibleException;
+import com.running.app.logica.AnotacionesSesion;
+import com.running.app.logica.EscalasSesion;
 import com.running.app.logica.GuardadoSalida;
 import com.running.app.logica.Sesiones;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.PlanArchivo;
+import com.running.registro.AnotacionSesion;
+import com.running.registro.RegistroArchivo;
 import com.running.registro.SalidaRegistro;
 import com.running.registro.SesionPlan;
 
@@ -236,12 +240,20 @@ public class InicioFragment extends Fragment {
         return a;
     }
 
-    /** Tabla Fecha | Distancia | Tiempo | Ritmo | FC con las salidas ya anotadas del plan. */
+    /** Cómo empecé anotado en la sesión de la salida; null si es extra o no lo anotó. */
+    private static Integer llegada(RegistroArchivo registro, SalidaRegistro s) {
+        AnotacionSesion a = s.idPlan() == null ? null : AnotacionesSesion.de(registro, s.idPlan());
+        return a == null ? null : a.comoLlegue();
+    }
+
+    /** Tabla Fecha | Distancia | Tiempo | Ritmo | FC | Empecé | Terminé con las salidas ya anotadas del plan. */
     private void dibujarTabla(PlanArchivo plan) {
         tabla.removeAllViews();
         List<SalidaRegistro> salidas;
+        RegistroArchivo registro;
         try {
-            salidas = new ArrayList<>(App.almacen().registro(plan.cicloId()).vigentes());
+            registro = App.almacen().registro(plan.cicloId());
+            salidas = new ArrayList<>(registro.vigentes());
         } catch (RegistroIlegibleException e) {
             tituloTabla.setText("No se pudo leer lo anotado");
             Dialogos.aviso(requireContext(), "No se pudo leer el registro", e.getMessage());
@@ -250,11 +262,12 @@ public class InicioFragment extends Fragment {
         salidas.sort(Comparator.comparing(SalidaRegistro::inicio));
         tituloTabla.setText("Sesiones anotadas: " + salidas.size()
                 + (salidas.isEmpty() ? "" : " (tocá una para corregirla o borrarla)"));
-        tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC"));
+        tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC", "Empecé", "Terminé"));
         for (SalidaRegistro s : salidas) {
             TableRow f = fila(false, TextosSesion.fechaCorta(s.inicio()), TextosSesion.km(s.metros()),
                     TextosSesion.tiempo(s.segundos()), TextosSesion.ritmo(s.segundos(), s.metros()),
-                    s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia()));
+                    s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia()), EscalasSesion.corto(llegada(registro, s)),
+                    EscalasSesion.corto(s.comoTermine()));
             f.setOnClickListener(x -> elegirAccion(plan, s));
             tabla.addView(f);
         }

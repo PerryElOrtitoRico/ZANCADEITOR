@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.running.registro.ActividadTcx;
+import com.running.registro.AnotacionSesion;
 import com.running.registro.RegistroArchivo;
 import com.running.registro.RegistroMutable;
 import com.running.registro.SalidaRegistro;
@@ -114,5 +115,56 @@ class GuardadoSalidaTest {
         assertNull(nuevo.salidas().get(0).idPlan());
         assertNull(nuevo.salidas().get(0).nota());
         assertEquals(1807, r.salidas().get(0).segundos(), "el registro original no se modifica");
+    }
+
+    @Test
+    void salidaSinComoTermineNiNota_usaLaAnotacionDeLaSesion() {
+        RegistroArchivo r = RegistroMutable.anotar(vacio(), new AnotacionSesion("c1-s1", 5, 4, "con viento"));
+        SalidaRegistro s = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", null, null);
+
+        SalidaRegistro guardada = GuardadoSalida.guardar(r, s).salidas().get(0);
+
+        assertEquals(4, guardada.comoTermine());
+        assertEquals("con viento", guardada.nota());
+    }
+
+    @Test
+    void lasDeLaSalidaGananALasDeLaAnotacion_yActualizanLaAnotacion() {
+        RegistroArchivo r = RegistroMutable.anotar(vacio(), new AnotacionSesion("c1-s1", 5, 4, "con viento"));
+        SalidaRegistro s = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 2, "dura");
+
+        RegistroArchivo nuevo = GuardadoSalida.guardar(r, s);
+
+        assertEquals(2, nuevo.salidas().get(0).comoTermine());
+        assertEquals("dura", nuevo.salidas().get(0).nota());
+        assertEquals(1, nuevo.anotaciones().size());
+        assertEquals(new AnotacionSesion("c1-s1", 5, 2, "dura"), nuevo.anotaciones().get(0));
+    }
+
+    @Test
+    void salidaCompletaSinAnotacionPrevia_creaLaAnotacion() {
+        RegistroArchivo nuevo = GuardadoSalida.guardar(vacio(),
+                RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 3, null));
+        assertEquals(new AnotacionSesion("c1-s1", null, 3, null), nuevo.anotaciones().get(0));
+    }
+
+    @Test
+    void salidaExtra_noTocaLasAnotaciones() {
+        RegistroArchivo r = RegistroMutable.anotar(vacio(), new AnotacionSesion("c1-s1", 5, 4, "x"));
+        RegistroArchivo nuevo = GuardadoSalida.guardarDesvinculando(r,
+                RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), null, null, null));
+        assertNull(nuevo.salidas().get(0).comoTermine());
+        assertEquals(r.anotaciones(), nuevo.anotaciones());
+    }
+
+    @Test
+    void corregir_actualizaLaAnotacionDeLaSesionVinculada() {
+        SalidaRegistro s = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), "c1-s1", 4, "Bien");
+        RegistroArchivo r = GuardadoSalida.guardar(vacio(), s);
+        SalidaRegistro c = RegistroMutable.corregida(s, "2026-10-30", 1900, 4100, "c1-s1", 2, "cambió");
+
+        RegistroArchivo nuevo = GuardadoSalida.corregir(r, c);
+
+        assertEquals(new AnotacionSesion("c1-s1", null, 2, "cambió"), nuevo.anotaciones().get(0));
     }
 }
