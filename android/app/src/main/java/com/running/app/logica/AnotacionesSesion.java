@@ -3,6 +3,7 @@ package com.running.app.logica;
 import com.running.registro.AnotacionSesion;
 import com.running.registro.RegistroArchivo;
 import com.running.registro.RegistroMutable;
+import com.running.registro.SalidaRegistro;
 
 /** Lo anotado en la pantalla de una sesión: cómo empecé, cómo terminé y una nota. Nada modifica sus argumentos. */
 public final class AnotacionesSesion {
@@ -36,6 +37,20 @@ public final class AnotacionesSesion {
         AnotacionSesion nueva = new AnotacionSesion(idPlan, comoLlegue, comoTermine, limpia);
         AnotacionSesion actual = de(registro, idPlan);
         if (actual == null ? nueva.estaVacia() : actual.equals(nueva)) return registro;
-        return RegistroMutable.anotar(registro, nueva);
+        return conSalidasAlDia(RegistroMutable.anotar(registro, nueva), idPlan, comoTermine, limpia);
+    }
+
+    /** Lo anotado en la sesión manda: las salidas vinculadas a ella toman su «cómo terminé» y su nota. */
+    private static RegistroArchivo conSalidasAlDia(RegistroArchivo registro, String idPlan, Integer comoTermine,
+                                                   String nota) {
+        RegistroArchivo r = registro;
+        for (SalidaRegistro s : registro.salidas()) {
+            if (idPlan.equals(s.idPlan()) && !s.estaBorrada()) {
+                r = RegistroMutable.reemplazar(r, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(),
+                        s.metros(), s.fcMedia(), s.calorias(), s.pasos(), comoTermine, nota, s.origen(),
+                        s.idActividad(), s.borrada()));
+            }
+        }
+        return r;
     }
 }
