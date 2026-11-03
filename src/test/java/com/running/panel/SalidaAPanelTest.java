@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.running.registro.AnotacionSesion;
 import com.running.registro.SalidaRegistro;
 import com.running.registro.SesionPlan;
 import com.running.service.analisis.Marca;
@@ -134,5 +135,21 @@ class SalidaAPanelTest {
         assertTrue(r.borrado());
         assertEquals("run:a1", r.idEnFuente());
         assertEquals(List.of(), r.errores());
+    }
+
+    @Test
+    void anotacion_agregaComoLlegueAlDetalleYElEsfuerzoSigueSiendoComoTermine() {
+        var r = SalidaAPanel.convertir(salida("a1", 4), sesion("TEMPO"), new AnotacionSesion("s1", 5, 2, "x"), "pc",
+                AHORA).registro();
+        assertEquals("{\"intervalos\":[],\"comoLlegue\":5}", r.detalleJson());
+        assertEquals(4, r.esfuerzo());
+        assertEquals(List.of(), r.errores());
+    }
+
+    @Test
+    void anotacionSinComoLlegue_dejaElDetalleIgual() {
+        var r = SalidaAPanel.convertir(salida("a1", 4), sesion("TEMPO"), new AnotacionSesion("s1", null, 2, "x"), "pc",
+                AHORA).registro();
+        assertEquals("{\"intervalos\":[]}", r.detalleJson());
     }
 }

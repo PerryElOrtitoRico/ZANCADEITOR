@@ -3,6 +3,8 @@ package com.running.service.datos;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.running.model.PlanGenerado;
+import com.running.registro.AnotacionSesion;
+import com.running.registro.RegistroArchivo;
 import com.running.registro.SalidaRegistro;
 import java.nio.file.Path;
 import java.util.List;
@@ -177,6 +179,42 @@ class RegistroRepoTest {
             assertEquals(1, r.sinCiclo());
             assertEquals(java.util.Map.of(7L, 2), r.porCiclo());
             assertEquals(0, r.omitidas());
+        }
+    }
+
+    @Test
+    void anotaciones_importarDosVecesNoDuplica(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String idPlan = idPrimeraSesion(plan);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            RegistroArchivo r = new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
+                    List.of(new AnotacionSesion(idPlan, 5, 3, "con viento")));
+            repo.importar(r);
+            repo.importar(r);
+            assertEquals(List.of(new AnotacionSesion(idPlan, 5, 3, "con viento")), repo.listarAnotaciones(7));
+
+            // Una versión corregida reemplaza a la anterior
+            repo.importar(new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
+                    List.of(new AnotacionSesion(idPlan, 6, null, null))));
+            assertEquals(List.of(new AnotacionSesion(idPlan, 6, null, null)), repo.listarAnotaciones(7));
+            assertEquals(0, repo.listarAnotaciones(8).size());
+        }
+    }
+
+    @Test
+    void anotaciones_baseExistenteSinLaTablaSeActualiza(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            db.conexion().createStatement().execute("DROP TABLE anotacion_sesion");
+        }
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
+                    List.of(new AnotacionSesion(idPrimeraSesion(plan), 4, 4, null))));
+            assertEquals(1, repo.listarAnotaciones(7).size());
         }
     }
 }

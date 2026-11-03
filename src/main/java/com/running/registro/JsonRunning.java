@@ -41,7 +41,8 @@ public final class JsonRunning {
         } catch (JsonParseException e) {
             throw new IllegalArgumentException(DANADO, e);
         }
-        return new RegistroArchivo(r.formato(), r.version(), r.salidas() == null ? List.of() : r.salidas());
+        return new RegistroArchivo(r.formato(), r.version(), r.salidas() == null ? List.of() : r.salidas(),
+                r.anotaciones() == null ? List.of() : r.anotaciones());
     }
 
     public static String aJson(RegistroArchivo registro) {

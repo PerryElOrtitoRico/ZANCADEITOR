@@ -189,6 +189,10 @@ public final class CicloRepo {
                 ps.setLong(1, cicloId);
                 ps.executeUpdate();
             }
+            try (PreparedStatement ps = c.prepareStatement("UPDATE anotacion_sesion SET ciclo_id = NULL WHERE ciclo_id = ?")) {
+                ps.setLong(1, cicloId);
+                ps.executeUpdate();
+            }
             return null;
         });
     }

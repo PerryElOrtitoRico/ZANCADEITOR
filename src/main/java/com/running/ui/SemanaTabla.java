@@ -1,6 +1,9 @@
 package com.running.ui;
 
 import com.running.model.SemanaPlan;
+import com.running.registro.AnotacionSesion;
+import com.running.registro.EscalaFinal;
+import com.running.registro.EscalaLlegada;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
 import com.running.service.analisis.ProgresoCiclo;
@@ -31,7 +34,7 @@ final class SemanaTabla extends JPanel {
     private final Consumer<SesionGenerada> alEditar;
 
     /** Un día de la semana: su fecha, la salida (null si descansa) y lo hecho (null si no hay nada). */
-    private record Fila(LocalDate fecha, SesionGenerada sesion, ProgresoCiclo.Hecho hecho) {}
+    private record Fila(LocalDate fecha, SesionGenerada sesion, ProgresoCiclo.Hecho hecho, AnotacionSesion anotacion) {}
 
     private final List<Fila> filas = new ArrayList<>();
 
@@ -39,7 +42,7 @@ final class SemanaTabla extends JPanel {
         super(new BorderLayout(0, 6));
         this.alEditar = alEditar;
         tabla = new TablaEditable(new String[]{"Día", "Salida planificada", "Estructura", "Min", "Hecho (min)",
-                "Cómo terminé (1-5)"}, new TablaEditable.Celdas() {
+                "Cómo empecé", "Cómo terminé"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
                 return filas.size();
@@ -62,10 +65,11 @@ final class SemanaTabla extends JPanel {
         }, () -> { });
         tabla.getColumnModel().getColumn(0).setPreferredWidth(110);
         tabla.getColumnModel().getColumn(1).setPreferredWidth(190);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(380);
+        tabla.getColumnModel().getColumn(2).setPreferredWidth(300);
         tabla.getColumnModel().getColumn(3).setPreferredWidth(50);
         tabla.getColumnModel().getColumn(4).setPreferredWidth(90);
-        tabla.getColumnModel().getColumn(5).setPreferredWidth(130);
+        tabla.getColumnModel().getColumn(5).setPreferredWidth(230);
+        tabla.getColumnModel().getColumn(6).setPreferredWidth(100);
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBoton());
         tabla.addMouseListener(new MouseAdapter() {
             @Override
@@ -103,13 +107,18 @@ final class SemanaTabla extends JPanel {
         actualizarBoton();
     }
 
-    /** {@code hechoPorDia} puede ser null si no se pudo analizar lo hecho. */
-    void mostrar(SemanaPlan semana, Map<LocalDate, ProgresoCiclo.Hecho> hechoPorDia) {
+    /**
+     * {@code hechoPorDia} puede ser null si no se pudo analizar lo hecho; {@code anotaciones} (por id de la sesión)
+     * trae cómo empecé y cómo terminé.
+     */
+    void mostrar(SemanaPlan semana, Map<LocalDate, ProgresoCiclo.Hecho> hechoPorDia,
+                 Map<String, AnotacionSesion> anotaciones) {
         filas.clear();
         for (int i = 0; i < 7; i++) {
             LocalDate fecha = semana.semana().lunes().plusDays(i);
             SesionGenerada s = semana.sesiones().stream().filter(x -> x.dia().fecha().equals(fecha)).findFirst().orElse(null);
-            filas.add(new Fila(fecha, s, hechoPorDia == null ? null : hechoPorDia.get(fecha)));
+            filas.add(new Fila(fecha, s, hechoPorDia == null ? null : hechoPorDia.get(fecha),
+                    s == null || anotaciones == null ? null : anotaciones.get(s.id())));
         }
         titulo.setText("Semana " + semana.semana().numero() + " · " + Textos.nombre(semana.semana().fase())
                 + (semana.semana().recuperacion() ? " (recuperación)" : "") + " · lunes "
@@ -129,8 +138,29 @@ final class SemanaTabla extends JPanel {
             case 2 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Textos.estructura(s.salida().bloques());
             case 3 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Math.round(s.salida().minutos());
             case 4 -> f.hecho() == null ? "" : Math.round(f.hecho().minutos());
-            default -> f.hecho() == null || f.hecho().comoTermine() == null ? "" : f.hecho().comoTermine();
+            case 5 -> f.anotacion() == null || f.anotacion().comoLlegue() == null ? "" : textoLlegada(f.anotacion().comoLlegue());
+            default -> textoFinal(f);
         };
+    }
+
+    /** Cómo terminé: lo anotado en la sesión y, si no hay, lo que dice la salida; con el texto de la escala. */
+    private static String textoFinal(Fila f) {
+        Integer v = f.anotacion() != null && f.anotacion().comoTermine() != null ? f.anotacion().comoTermine()
+                : f.hecho() == null ? null : f.hecho().comoTermine();
+        if (v == null) return "";
+        try {
+            return EscalaFinal.deValor(v).texto();
+        } catch (IllegalArgumentException e) {
+            return String.valueOf(v);
+        }
+    }
+
+    private static String textoLlegada(int v) {
+        try {
+            return EscalaLlegada.deValor(v).texto();
+        } catch (IllegalArgumentException e) {
+            return String.valueOf(v);
+        }
     }
 
     private SesionGenerada elegida() {

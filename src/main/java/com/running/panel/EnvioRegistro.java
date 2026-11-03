@@ -1,6 +1,7 @@
 package com.running.panel;
 
 import com.running.model.TipoSalida;
+import com.running.registro.AnotacionSesion;
 import com.running.registro.PlanArchivo;
 import com.running.registro.RegistroArchivo;
 import com.running.registro.SalidaRegistro;
@@ -46,13 +47,18 @@ public final class EnvioRegistro {
         int enviadas = 0, omitidas = 0, resultados = 0, noEncoladas = 0, borradas = 0;
         List<SalidaRegistro> salidas = registro == null || registro.salidas() == null ? List.of()
                 : registro.salidas();
+        Map<String, AnotacionSesion> anotaciones = new HashMap<>();
+        if (registro != null && registro.anotaciones() != null) {
+            registro.anotaciones().forEach(a -> anotaciones.put(a.idPlan(), a));
+        }
         Map<String, SesionPlan> sesiones = new HashMap<>();
         if (plan != null && plan.sesiones() != null) plan.sesiones().forEach(s -> sesiones.put(s.id(), s));
 
         for (SalidaRegistro salida : salidas) {
             try {
                 SesionPlan sesion = salida == null || salida.idPlan() == null ? null : sesiones.get(salida.idPlan());
-                var res = SalidaAPanel.convertir(salida, sesion, dispositivo, ahoraMs);
+                var res = SalidaAPanel.convertir(salida, sesion,
+                        salida == null ? null : anotaciones.get(salida.idPlan()), dispositivo, ahoraMs);
                 if (res.registro() == null) {
                     omitidas++;
                     continue;

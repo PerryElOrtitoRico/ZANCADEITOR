@@ -8,6 +8,38 @@ public final class RegistroMutable {
 
     private RegistroMutable() {}
 
+    private static RegistroArchivo conSalidas(RegistroArchivo registro, List<SalidaRegistro> salidas) {
+        return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas), registro.anotaciones());
+    }
+
+    /**
+     * Guarda la anotación de una sesión: reemplaza la que tenga el mismo {@code idPlan} (no duplica). Una anotación
+     * vacía (nada elegido y sin nota) quita la que hubiera.
+     *
+     * @throws IllegalArgumentException si falta el {@code idPlan} o un valor está fuera de su escala
+     */
+    public static RegistroArchivo anotar(RegistroArchivo registro, AnotacionSesion anotacion) {
+        if (anotacion.idPlan() == null || anotacion.idPlan().isBlank()) {
+            throw new IllegalArgumentException("Falta la sesión de la anotación.");
+        }
+        if (anotacion.comoLlegue() != null && (anotacion.comoLlegue() < 1 || anotacion.comoLlegue() > 6)) {
+            throw new IllegalArgumentException("«Cómo empecé» debe estar entre 1 y 6.");
+        }
+        validarComoTermine(anotacion.comoTermine());
+        List<AnotacionSesion> lista = new ArrayList<>();
+        boolean puesta = false;
+        for (AnotacionSesion a : registro.anotaciones()) {
+            if (!a.idPlan().equals(anotacion.idPlan())) {
+                lista.add(a);
+            } else if (!puesta && !anotacion.estaVacia()) {
+                lista.add(anotacion);
+                puesta = true;
+            }
+        }
+        if (!puesta && !anotacion.estaVacia()) lista.add(anotacion);
+        return new RegistroArchivo(registro.formato(), registro.version(), registro.salidas(), List.copyOf(lista));
+    }
+
     /** Id de la salida cargada desde un TCX: así recargar el mismo archivo actualiza en vez de duplicar. */
     static String idDeActividad(ActividadTcx a) {
         return "act:" + a.id();
@@ -41,11 +73,11 @@ public final class RegistroMutable {
                         salida.comoTermine() != null ? salida.comoTermine() : vieja.comoTermine(),
                         salida.nota() != null ? salida.nota() : vieja.nota(),
                         salida.origen(), salida.idActividad()));
-                return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+                return conSalidas(registro, salidas);
             }
         }
         salidas.add(salida);
-        return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+        return conSalidas(registro, salidas);
     }
 
     /**
@@ -62,7 +94,7 @@ public final class RegistroMutable {
                 salidas.set(i, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(),
                         s.fcMedia(), s.calorias(), s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(),
                         true));
-                return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+                return conSalidas(registro, salidas);
             }
         }
         throw new IllegalArgumentException("No se encontró la salida a borrar.");
@@ -79,7 +111,7 @@ public final class RegistroMutable {
         for (int i = 0; i < salidas.size(); i++) {
             if (salidas.get(i).id().equals(salida.id())) {
                 salidas.set(i, salida);
-                return new RegistroArchivo(registro.formato(), registro.version(), List.copyOf(salidas));
+                return conSalidas(registro, salidas);
             }
         }
         throw new IllegalArgumentException("No se encontró la salida a corregir.");

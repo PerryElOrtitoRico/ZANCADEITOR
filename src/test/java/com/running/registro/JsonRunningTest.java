@@ -100,4 +100,19 @@ class JsonRunningTest {
         assertEquals(1, vuelta.version());
         assertEquals(List.of(normal), vuelta.vigentes());
     }
+
+    @Test
+    void sinAnotaciones_listaVacia() {
+        RegistroArchivo r = JsonRunning.registroDeJson("{\"formato\":\"running-registro\",\"version\":1,\"salidas\":[]}");
+        assertEquals(List.of(), r.anotaciones());
+        assertEquals(1, r.version());
+    }
+
+    @Test
+    void anotaciones_idaYVuelta() {
+        RegistroArchivo registro = new RegistroArchivo("running-registro", 1, List.of(),
+                List.of(new AnotacionSesion("c1-s1", 5, null, "con viento")));
+        RegistroArchivo vuelta = JsonRunning.registroDeJson(JsonRunning.aJson(registro));
+        assertEquals(registro, vuelta);
+    }
 }

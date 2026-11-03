@@ -22,7 +22,7 @@ class DatabaseTest {
                 while (rs.next()) tablas.add(rs.getString(1));
             }
             for (String t : new String[]{"perfil", "plantilla", "ciclo", "semana", "salida_plan", "bloque",
-                    "salida_hecha", "marca"}) {
+                    "salida_hecha", "anotacion_sesion", "marca"}) {
                 assertTrue(tablas.contains(t), "falta la tabla " + t);
             }
             assertEquals(1, filas(db, "perfil"));

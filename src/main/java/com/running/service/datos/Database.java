@@ -48,6 +48,10 @@ public final class Database implements AutoCloseable {
                     + " inicio TEXT NOT NULL, segundos INTEGER NOT NULL, metros INTEGER NOT NULL, fc_media INTEGER,"
                     + " calorias INTEGER, pasos INTEGER, como_termine INTEGER, nota TEXT, origen TEXT NOT NULL,"
                     + " id_actividad TEXT)",
+            // Lo anotado por sesión del plan (cómo llegué, cómo terminé, nota); el id_plan es la clave, así reimportar
+            // reemplaza. ciclo_id es el ciclo de la sesión (null si ya no existe)
+            "CREATE TABLE IF NOT EXISTS anotacion_sesion (id_plan TEXT PRIMARY KEY, ciclo_id INTEGER,"
+                    + " como_llegue INTEGER, como_termine INTEGER, nota TEXT)",
             // Marcas cargadas a mano: distancia en km y ritmo en s/km
             "CREATE TABLE IF NOT EXISTS marca (km REAL PRIMARY KEY, ritmo_seg_km INTEGER NOT NULL)",
     };

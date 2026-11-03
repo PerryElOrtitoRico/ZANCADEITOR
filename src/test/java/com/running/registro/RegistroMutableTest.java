@@ -146,4 +146,41 @@ class RegistroMutableTest {
         assertEquals(c, nuevo.salidas().get(0));
         assertThrows(IllegalArgumentException.class, () -> RegistroMutable.reemplazar(VACIO, c));
     }
+
+    @Test
+    void anotar_reemplazaPorIdPlanYNoDuplica() {
+        RegistroArchivo r = RegistroMutable.anotar(VACIO, new AnotacionSesion("c1-s1", 5, 3, "primera"));
+        r = RegistroMutable.anotar(r, new AnotacionSesion("c1-s2", 2, null, null));
+        r = RegistroMutable.anotar(r, new AnotacionSesion("c1-s1", 6, 4, "segunda"));
+
+        assertEquals(2, r.anotaciones().size());
+        AnotacionSesion a = r.anotaciones().stream().filter(x -> x.idPlan().equals("c1-s1")).findFirst().orElseThrow();
+        assertEquals(new AnotacionSesion("c1-s1", 6, 4, "segunda"), a);
+        assertTrue(VACIO.anotaciones().isEmpty(), "el registro original no se modifica");
+    }
+
+    @Test
+    void anotar_vaciaQuitaLaAnotacion() {
+        RegistroArchivo r = RegistroMutable.anotar(VACIO, new AnotacionSesion("c1-s1", 5, 3, "x"));
+        r = RegistroMutable.anotar(r, new AnotacionSesion("c1-s1", null, null, " "));
+        assertTrue(r.anotaciones().isEmpty());
+    }
+
+    @Test
+    void anotar_validaLosRangos() {
+        assertThrows(IllegalArgumentException.class,
+                () -> RegistroMutable.anotar(VACIO, new AnotacionSesion("c1-s1", 7, null, null)));
+        assertThrows(IllegalArgumentException.class,
+                () -> RegistroMutable.anotar(VACIO, new AnotacionSesion("c1-s1", null, 6, null)));
+        assertThrows(IllegalArgumentException.class,
+                () -> RegistroMutable.anotar(VACIO, new AnotacionSesion(null, 3, null, null)));
+    }
+
+    @Test
+    void guardarSalida_conservaLasAnotaciones() {
+        RegistroArchivo r = RegistroMutable.anotar(VACIO, new AnotacionSesion("c1-s1", 5, 3, "x"));
+        r = RegistroMutable.guardar(r, RegistroMutable.desdeTcx(ACTIVIDAD, "c1-s1", null, null));
+        r = RegistroMutable.borrar(r, "act:" + ACTIVIDAD.id());
+        assertEquals(1, r.anotaciones().size());
+    }
 }

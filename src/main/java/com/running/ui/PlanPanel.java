@@ -10,6 +10,7 @@ import com.running.model.SesionGenerada;
 import com.running.model.Zona;
 import com.running.model.Zonas;
 import com.running.panel.EnvioRegistro;
+import com.running.registro.AnotacionSesion;
 import com.running.registro.PlanArchivo;
 import com.running.registro.SalidaRegistro;
 import com.running.service.analisis.ProgresoCiclo;
@@ -87,6 +88,8 @@ final class PlanPanel extends JPanel implements Recargable {
     private PlanGenerado plan;
     /** Lo hecho del ciclo; null si no hay ciclo o no se pudo analizar. */
     private ProgresoCiclo.Datos progreso;
+    /** Lo anotado por sesión (por id de la sesión); vacío si no se pudo leer. */
+    private java.util.Map<String, AnotacionSesion> anotaciones = java.util.Map.of();
     private String errorProgreso;
 
     PlanPanel(CicloRepo ciclos, CorredorRepo corredorRepo, TablasRepo tablasRepo, RegistroRepo registroRepo,
@@ -293,6 +296,7 @@ final class PlanPanel extends JPanel implements Recargable {
     /** Vuelve a calcular lo hecho; si falla, lo deja como error visible en vez de romper la pestaña. */
     private void analizar() {
         progreso = null;
+        anotaciones = java.util.Map.of();
         errorProgreso = null;
         if (plan == null) return;
         try {
@@ -300,6 +304,9 @@ final class PlanPanel extends JPanel implements Recargable {
             List<Zona> zonas = zonasDelPlan(c);
             List<SalidaRegistro> hechas = registroRepo.listar(cicloId);
             progreso = ProgresoCiclo.calcular(cicloId, plan, hechas, zonas);
+            java.util.Map<String, AnotacionSesion> porSesion = new java.util.HashMap<>();
+            for (AnotacionSesion a : registroRepo.listarAnotaciones(cicloId)) porSesion.put(a.idPlan(), a);
+            anotaciones = porSesion;
         } catch (SQLException | RuntimeException e) {
             errorProgreso = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
@@ -348,7 +355,7 @@ final class PlanPanel extends JPanel implements Recargable {
             semanaTabla.vaciar();
             return;
         }
-        semanaTabla.mostrar(plan.semanas().get(fila), progreso == null ? null : progreso.hechoPorDia());
+        semanaTabla.mostrar(plan.semanas().get(fila), progreso == null ? null : progreso.hechoPorDia(), anotaciones);
     }
 
     private Object celdaSemana(int f, int c) {

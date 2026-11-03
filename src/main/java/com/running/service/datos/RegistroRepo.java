@@ -1,5 +1,6 @@
 package com.running.service.datos;
 
+import com.running.registro.AnotacionSesion;
 import com.running.registro.RegistroArchivo;
 import com.running.registro.SalidaRegistro;
 import java.sql.Connection;
@@ -63,8 +64,47 @@ public final class RegistroRepo {
                 if (ciclo == null) sinCiclo++;
                 else porCiclo.merge(ciclo, 1, Integer::sum);
             }
+            for (AnotacionSesion a : registro.anotaciones()) {
+                guardarAnotacion(c, a);
+            }
             return new Resultado(omitidas, borradas, sinCiclo, porCiclo);
         });
+    }
+
+    /** Las anotaciones de las sesiones del ciclo (cómo llegué, cómo terminé, nota). */
+    public List<AnotacionSesion> listarAnotaciones(long cicloId) throws SQLException {
+        List<AnotacionSesion> lista = new ArrayList<>();
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT id_plan, como_llegue, como_termine, nota"
+                + " FROM anotacion_sesion WHERE ciclo_id = ? ORDER BY id_plan")) {
+            ps.setLong(1, cicloId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new AnotacionSesion(rs.getString(1), CicloRepo.enteroONulo(rs, 2),
+                            CicloRepo.enteroONulo(rs, 3), rs.getString(4)));
+                }
+            }
+        }
+        return List.copyOf(lista);
+    }
+
+    /** Guarda (o reemplaza) la anotación; su ciclo es el de la sesión, null si la sesión ya no existe. */
+    private static void guardarAnotacion(Connection c, AnotacionSesion a) throws SQLException {
+        Long ciclo;
+        try (PreparedStatement ps = c.prepareStatement("SELECT ciclo_id FROM salida_plan WHERE id = ?")) {
+            ps.setString(1, a.idPlan());
+            try (ResultSet rs = ps.executeQuery()) {
+                ciclo = rs.next() ? rs.getLong(1) : null;
+            }
+        }
+        try (PreparedStatement ps = c.prepareStatement("INSERT OR REPLACE INTO anotacion_sesion (id_plan, ciclo_id,"
+                + " como_llegue, como_termine, nota) VALUES (?, ?, ?, ?, ?)")) {
+            ps.setString(1, a.idPlan());
+            ps.setObject(2, ciclo);
+            ps.setObject(3, a.comoLlegue());
+            ps.setObject(4, a.comoTermine());
+            ps.setString(5, a.nota());
+            ps.executeUpdate();
+        }
     }
 
     private static void borrar(Connection c, String id) throws SQLException {
