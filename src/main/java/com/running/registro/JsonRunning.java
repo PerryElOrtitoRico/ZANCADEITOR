@@ -50,7 +50,7 @@ public final class JsonRunning {
     }
 
     private static JsonObject validar(String json, String formato, int versionMaxima, String que) {
-        String ajeno = "El archivo no es " + que + " de CORREITOR.";
+        String ajeno = "El archivo no es " + que + " de ZANCADEITOR.";
         JsonElement elemento;
         try {
             elemento = JsonParser.parseString(json == null ? "" : json);
@@ -76,7 +76,7 @@ public final class JsonRunning {
         }
         if (version > versionMaxima) {
             throw new IllegalArgumentException("El archivo es de una versión más nueva (" + version
-                    + ") que la que entiende este programa (" + versionMaxima + "). Actualizá CORREITOR.");
+                    + ") que la que entiende este programa (" + versionMaxima + "). Actualizá ZANCADEITOR.");
         }
         return raiz;
     }

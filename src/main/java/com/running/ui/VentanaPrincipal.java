@@ -28,7 +28,7 @@ public final class VentanaPrincipal extends JFrame {
     private final JLabel barraEstado = new JLabel(" ");
 
     private VentanaPrincipal(Database db, PanelCompartido panel) {
-        super("CORREITOR");
+        super("ZANCADEITOR");
         setIconImages(Estilo.iconos());
 
         JTabbedPane pestanas = new JTabbedPane();
@@ -84,7 +84,7 @@ public final class VentanaPrincipal extends JFrame {
         barra.setBackground(Estilo.CABECERA);
         barra.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Estilo.BORDE));
         barra.add(Estilo.discos());
-        JLabel nombre = new JLabel("CORREITOR");
+        JLabel nombre = new JLabel("ZANCADEITOR");
         nombre.setFont(nombre.getFont().deriveFont(java.awt.Font.BOLD));
         barra.add(nombre);
         return barra;

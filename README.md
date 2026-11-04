@@ -1,4 +1,4 @@
-# CORREITOR
+# ZANCADEITOR
 
 Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón**. A partir de tu nivel, tus zonas de frecuencia cardíaca, los días por semana (de 2 a 7) y la duración del ciclo (hasta 24 semanas), arma semana por semana las salidas con sus bloques y el balance de intensidad. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
 
