@@ -101,7 +101,7 @@ public class ExportarFragment extends Fragment {
             Dialogos.aviso(requireContext(), "Exportar", "Todavía no cargaste ninguna salida");
             return null;
         }
-        return r;
+        return Exportacion.sellar(r, plan.cicloId(), java.time.LocalDateTime.now());
     }
 
     private void compartir() {

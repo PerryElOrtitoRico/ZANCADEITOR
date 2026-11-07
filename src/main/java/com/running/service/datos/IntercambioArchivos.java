@@ -90,6 +90,11 @@ public final class IntercambioArchivos {
 
     /** Lee un {@code running-registro} y lo agrega a la base; no importa nada si el archivo no sirve. */
     public static Importacion importarRegistro(Path origen, RegistroRepo repo) throws SQLException {
+        return importarRegistro(leerRegistro(origen), repo);
+    }
+
+    /** Lee y valida un {@code running-registro} sin tocar la base. */
+    public static RegistroArchivo leerRegistro(Path origen) {
         String texto;
         try {
             texto = Files.readString(origen, StandardCharsets.UTF_8);
@@ -98,6 +103,11 @@ public final class IntercambioArchivos {
         }
         RegistroArchivo registro = JsonRunning.registroDeJson(texto);
         for (SalidaRegistro s : registro.salidas()) validar(s);
+        return registro;
+    }
+
+    /** Agrega a la base un registro ya leído con {@link #leerRegistro}. */
+    public static Importacion importarRegistro(RegistroArchivo registro, RegistroRepo repo) throws SQLException {
         RegistroRepo.Resultado r = repo.importar(registro);
         return new Importacion(registro.salidas().size(), r.omitidas(), r.borradas(), r.sinCiclo(), r.porCiclo(),
                 registro);

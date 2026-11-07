@@ -54,6 +54,8 @@ public final class Database implements AutoCloseable {
                     + " como_llegue INTEGER, como_termine INTEGER, nota TEXT)",
             // Marcas cargadas a mano: distancia en km y ritmo en s/km
             "CREATE TABLE IF NOT EXISTS marca (km REAL PRIMARY KEY, ritmo_seg_km INTEGER NOT NULL)",
+            // Fecha y hora de exportación del registro más nuevo importado de cada ciclo del celular
+            "CREATE TABLE IF NOT EXISTS registro_importado (ciclo_id INTEGER PRIMARY KEY, exportado TEXT NOT NULL)",
     };
 
     private final Connection conexion;

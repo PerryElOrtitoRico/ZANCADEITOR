@@ -1,6 +1,8 @@
 package com.running.service.datos;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.running.model.PlanGenerado;
 import com.running.registro.AnotacionSesion;
@@ -215,6 +217,30 @@ class RegistroRepoTest {
             repo.importar(new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
                     List.of(new AnotacionSesion(idPrimeraSesion(plan), 4, 4, null))));
             assertEquals(1, repo.listarAnotaciones(7).size());
+        }
+    }
+
+    @Test
+    void notaUnRegistroMasViejoQueElImportado(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            RegistroRepo repo = new RegistroRepo(db);
+            var salida = DatosPrueba.salida("a", null, "2026-11-02", 1800);
+            var b = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO, 1,
+                    java.util.List.of(salida), java.util.List.of(), 5L, "2026-11-05T10:00:00");
+            var a = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO, 1,
+                    java.util.List.of(salida), java.util.List.of(), 5L, "2026-11-03T10:00:00");
+            var otroCiclo = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO, 1,
+                    java.util.List.of(salida), java.util.List.of(), 6L, "2026-11-01T10:00:00");
+
+            assertFalse(repo.esMasViejoQueElImportado(a)); // nada importado todavía
+            repo.importar(b);
+            assertTrue(repo.esMasViejoQueElImportado(a));
+            assertFalse(repo.esMasViejoQueElImportado(b));
+            assertFalse(repo.esMasViejoQueElImportado(otroCiclo));
+            assertFalse(repo.esMasViejoQueElImportado(DatosPrueba.registro(salida))); // archivo viejo, sin fecha
+
+            repo.importar(a); // importado igual: no baja la marca
+            assertTrue(repo.esMasViejoQueElImportado(a));
         }
     }
 }

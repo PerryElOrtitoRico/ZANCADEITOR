@@ -36,6 +36,13 @@ class JsonRunningTest {
     }
 
     @Test
+    void registro_conCicloYFechaDeExportacion() {
+        RegistroArchivo registro = new RegistroArchivo("running-registro", 1, List.of(), List.of(), 7L,
+                "2026-11-06T21:15:00");
+        assertEquals(registro, JsonRunning.registroDeJson(JsonRunning.aJson(registro)));
+    }
+
+    @Test
     void formatoAjeno_lanza() {
         String registro = JsonRunning.aJson(new RegistroArchivo("running-registro", 1, List.of()));
 

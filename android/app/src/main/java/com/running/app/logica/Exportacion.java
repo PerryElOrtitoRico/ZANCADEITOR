@@ -16,6 +16,12 @@ public final class Exportacion {
         return "running-registro-" + hoy + ".json";
     }
 
+    /** El registro con el ciclo y la fecha y hora de exportación, para que la PC note si después le llega uno más viejo. */
+    public static RegistroArchivo sellar(RegistroArchivo r, long cicloId, java.time.LocalDateTime ahora) {
+        return new RegistroArchivo(r.formato(), r.version(), r.salidas(), r.anotaciones(), cicloId,
+                ahora.truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString());
+    }
+
     /** El texto del archivo: el mismo JSON que lee {@link JsonRunning#registroDeJson}. */
     public static String contenido(RegistroArchivo registro) {
         return JsonRunning.aJson(registro) + "\n";

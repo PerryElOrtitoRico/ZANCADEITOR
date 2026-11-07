@@ -67,8 +67,31 @@ public final class RegistroRepo {
             for (AnotacionSesion a : registro.anotaciones()) {
                 guardarAnotacion(c, a);
             }
+            if (registro.cicloId() != null && registro.exportado() != null) {
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO registro_importado (ciclo_id, exportado)"
+                        + " VALUES (?, ?) ON CONFLICT (ciclo_id) DO UPDATE SET exportado = max(exportado, excluded.exportado)")) {
+                    ps.setLong(1, registro.cicloId());
+                    ps.setString(2, registro.exportado());
+                    ps.executeUpdate();
+                }
+            }
             return new Resultado(omitidas, borradas, sinCiclo, porCiclo);
         });
+    }
+
+    /**
+     * true si el registro trae fecha de exportación y es anterior a la del más nuevo ya importado de su ciclo:
+     * importarlo volvería atrás correcciones y reviviría salidas borradas después.
+     */
+    public boolean esMasViejoQueElImportado(RegistroArchivo registro) throws SQLException {
+        if (registro.cicloId() == null || registro.exportado() == null) return false;
+        try (PreparedStatement ps = db.conexion().prepareStatement(
+                "SELECT exportado FROM registro_importado WHERE ciclo_id = ?")) {
+            ps.setLong(1, registro.cicloId());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && registro.exportado().compareTo(rs.getString(1)) < 0;
+            }
+        }
     }
 
     /** Las anotaciones de las sesiones del ciclo (cómo llegué, cómo terminé, nota). */

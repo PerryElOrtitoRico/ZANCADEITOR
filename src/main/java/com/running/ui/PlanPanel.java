@@ -480,8 +480,13 @@ final class PlanPanel extends JPanel implements Recargable {
         fc.setFileFilter(new FileNameExtensionFilter("Registro (*.json)", "json"));
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         try {
-            IntercambioArchivos.Importacion r = IntercambioArchivos.importarRegistro(fc.getSelectedFile().toPath(),
-                    registroRepo);
+            var registro = IntercambioArchivos.leerRegistro(fc.getSelectedFile().toPath());
+            if (registroRepo.esMasViejoQueElImportado(registro) && JOptionPane.showConfirmDialog(this,
+                    "Este registro se exportó el " + registro.exportado().replace('T', ' ') + ", antes que el último que"
+                            + " importaste de este ciclo.\nSi lo importás, vuelven atrás las correcciones y reaparecen las"
+                            + " salidas que borraste después.\n¿Importar igual?", "Registro más viejo",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+            IntercambioArchivos.Importacion r = IntercambioArchivos.importarRegistro(registro, registroRepo);
             // Ya está guardado: el panel es aparte y un error suyo no deshace la importación
             String aviso = r.mensaje() + enviarAlPanel(r);
             estado.accept(aviso);

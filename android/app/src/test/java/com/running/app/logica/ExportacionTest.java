@@ -74,4 +74,16 @@ class ExportacionTest {
         assertEquals(1, leido.salidas().size());
         assertTrue(leido.salidas().get(0).estaBorrada());
     }
+
+    @Test
+    void sellaCicloYFechaDeExportacion() {
+        com.running.registro.RegistroArchivo r = new com.running.registro.RegistroArchivo(
+                com.running.registro.RegistroArchivo.FORMATO, 1, java.util.List.of());
+        com.running.registro.RegistroArchivo sellado =
+                Exportacion.sellar(r, 7, java.time.LocalDateTime.of(2026, 11, 6, 21, 15, 30, 123_000_000));
+        org.junit.jupiter.api.Assertions.assertEquals(7L, sellado.cicloId());
+        org.junit.jupiter.api.Assertions.assertEquals("2026-11-06T21:15:30", sellado.exportado());
+        org.junit.jupiter.api.Assertions.assertEquals(sellado,
+                com.running.registro.JsonRunning.registroDeJson(Exportacion.contenido(sellado)));
+    }
 }

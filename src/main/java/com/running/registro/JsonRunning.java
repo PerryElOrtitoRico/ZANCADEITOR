@@ -42,7 +42,7 @@ public final class JsonRunning {
             throw new IllegalArgumentException(DANADO, e);
         }
         return new RegistroArchivo(r.formato(), r.version(), r.salidas() == null ? List.of() : r.salidas(),
-                r.anotaciones() == null ? List.of() : r.anotaciones());
+                r.anotaciones() == null ? List.of() : r.anotaciones(), r.cicloId(), r.exportado());
     }
 
     public static String aJson(RegistroArchivo registro) {
