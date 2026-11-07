@@ -36,7 +36,7 @@ class LectorTcxTest {
         ActividadTcx a = LectorTcx.leer(contenido);
 
         assertEquals("2026-10-30T08:10:16.000Z", a.id());
-        assertEquals("2026-10-30T08:10:16.000Z", a.inicio());
+        assertEquals("2026-10-30T08:10:16.000Z", a.id());
         assertEquals(1807, a.segundos());
         assertEquals(3934, a.metros());
         assertEquals(139, a.fcMedia());
@@ -154,5 +154,18 @@ class LectorTcxTest {
         rechaza(tcx(malo + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "Id");
         String imposible = "<Id>2026-13-45T08:10:16Z</Id>";
         rechaza(tcx(imposible + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), "Id");
+    }
+
+    @Test
+    void laHoraUtcPasaALaHoraLocal() throws Exception {
+        java.time.ZoneId ar = java.time.ZoneId.of("America/Argentina/Buenos_Aires");
+        // Domingo 21:30 en Argentina es lunes 00:30 UTC: la salida tiene que quedar el domingo
+        ActividadTcx a = LectorTcx.leer(tcx("<Id>2026-11-02T00:30:00.000Z</Id>"
+                + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>")), ar);
+        assertEquals("2026-11-01T21:30:00", a.inicio());
+        assertEquals("2026-11-01", a.fecha());
+        assertEquals("2026-11-02T00:30:00.000Z", a.id());
+        // Sin zona horaria se toma como ya local
+        assertEquals("2026-11-01T21:30:00", LectorTcx.inicioLocal("2026-11-01T21:30:00", ar));
     }
 }

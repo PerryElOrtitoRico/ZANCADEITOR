@@ -1,5 +1,10 @@
 package com.running.registro;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -19,6 +24,11 @@ public final class LectorTcx {
     private LectorTcx() {}
 
     public static ActividadTcx leer(byte[] contenido) throws TcxInvalidoException {
+        return leer(contenido, ZoneId.systemDefault());
+    }
+
+    /** Como {@link #leer(byte[])}; {@code zona} es la de la hora local de {@code inicio} (los tests la fijan). */
+    static ActividadTcx leer(byte[] contenido, ZoneId zona) throws TcxInvalidoException {
         if (contenido == null || contenido.length == 0) {
             throw new TcxInvalidoException("El archivo está vacío.");
         }
@@ -100,8 +110,9 @@ public final class LectorTcx {
         if (id.length() < 10) {
             throw new TcxInvalidoException("El TCX no trae el Id (fecha y hora de inicio) de la actividad.");
         }
+        String inicio = inicioLocal(id, zona);
         try {
-            java.time.LocalDate.parse(id.substring(0, 10));
+            java.time.LocalDate.parse(inicio.substring(0, 10));
         } catch (java.time.format.DateTimeParseException e) {
             throw new TcxInvalidoException("El Id del TCX (" + id + ") no empieza con una fecha válida AAAA-MM-DD.");
         }
@@ -110,8 +121,21 @@ public final class LectorTcx {
                 : hayCalVueltas ? (Integer) (int) Math.round(calVueltas) : null;
         Integer fcMedia = segundosConFc > 0 ? (Integer) (int) Math.round(fcPorTiempo / segundosConFc) : null;
         Integer cantidadPasos = hayPasos ? (Integer) (int) Math.round(pasos) : null;
-        return new ActividadTcx(id, id, (int) segundosRedondeados, (int) metrosRedondeados, fcMedia, calorias,
+        return new ActividadTcx(id, inicio, (int) segundosRedondeados, (int) metrosRedondeados, fcMedia, calorias,
                 cantidadPasos);
+    }
+
+    /**
+     * El Id del TCX trae la hora en UTC ("…Z"): se pasa a la hora local, si no una salida a las 21:30 quedaría con la
+     * fecha del día siguiente. Un Id sin zona horaria se toma como ya local y queda igual.
+     */
+    static String inicioLocal(String id, ZoneId zona) {
+        try {
+            return OffsetDateTime.parse(id).atZoneSameInstant(zona).toLocalDateTime().truncatedTo(ChronoUnit.SECONDS)
+                    .format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        } catch (DateTimeParseException e) {
+            return id;
+        }
     }
 
     /** UTF-16 (con BOM o con bytes nulos al principio) esquivaría el chequeo de DOCTYPE. */
