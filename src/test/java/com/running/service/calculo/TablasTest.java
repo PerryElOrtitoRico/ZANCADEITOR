@@ -36,9 +36,9 @@ class TablasTest {
     void originales_planesYCalidad() {
         Tablas t = Tablas.originales();
 
-        assertEquals(new NivelPlan(6, 8, 1, 189, 296), t.planes().get(Distancia.MEDIA).niveles().get(1));
-        assertEquals(new NivelPlan(6, 7, 2, 284, 380), t.planes().get(Distancia.MEDIA).niveles().get(2));
-        assertEquals(new NivelPlan(9, 7, 2, 403, 651), t.planes().get(Distancia.MARATON).niveles().get(3));
+        assertEquals(new NivelPlan(6, 8, 1, 189, 296, 1, 7), t.planes().get(Distancia.MEDIA).niveles().get(1));
+        assertEquals(new NivelPlan(6, 7, 2, 284, 380, 2, 8), t.planes().get(Distancia.MEDIA).niveles().get(2));
+        assertEquals(new NivelPlan(9, 7, 2, 403, 651, 5, 15), t.planes().get(Distancia.MARATON).niveles().get(3));
         assertEquals(new Rango(0.86, 0.92), t.balance().get(Fase.BASE));
         // una regla de calidad por fase y distancia
         assertEquals(Fase.values().length * Distancia.values().length, t.calidad().size());

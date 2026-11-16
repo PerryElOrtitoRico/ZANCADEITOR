@@ -6,6 +6,8 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
 
 - **Corredor:** tus zonas de frecuencia cardíaca y tus marcas.
 - **Plantillas:** las tablas del método (planes, factor de días, descansos, reparto, balance, recuperación y taper, calidad y menú de salidas). Son editables y tienen el botón **Restaurar valores originales**.
+  - En **planes**, las columnas **Larga inicial** y **Larga máxima** son el nivel de la salida LARGA del domingo al empezar y en su máximo: la larga sube pareja entre los dos, baja dos niveles en las semanas de recuperación y los demás días se reparten el resto de la carga, también con pocos días por semana. Con los dos en 0 (5K y 10K nivel 1, como en el libro) el domingo recibe su parte de la carga.
+  - La calidad del martes y del viernes sube de a un nivel por semana dentro de cada fase (el nivel que corresponde a los minutos del día es el tope) y baja uno en recuperación; el ajuste de balance la mueve como mucho dos niveles.
 - **Macrociclo:** el calendario de ciclos.
 - **Plan:** genera el ciclo, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
 - **Progreso:** cumplimiento, carga, balance (estimado) y evolución de marcas.

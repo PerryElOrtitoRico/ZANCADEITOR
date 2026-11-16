@@ -90,6 +90,15 @@ public final class ValidadorTablas {
                     errores.add("La carga de " + nombre
                             + " tiene que ser positiva, con la inicial menor o igual que la de pico.");
                 }
+                List<NivelSalida> largas = t.menu().get(TipoSalida.LARGA);
+                int nivelesLarga = largas == null ? 0 : largas.size();
+                boolean sinLarga = n.largaInicial() == 0 && n.largaMaxima() == 0;
+                boolean conLarga = n.largaInicial() >= 1 && n.largaInicial() <= n.largaMaxima()
+                        && n.largaMaxima() <= nivelesLarga;
+                if (!sinLarga && !conLarga) {
+                    errores.add("La larga de " + nombre + " tiene que ir de un nivel inicial a uno máximo entre 1 y "
+                            + nivelesLarga + " (o los dos en 0 para no usar larga propia).");
+                }
             }
         }
     }

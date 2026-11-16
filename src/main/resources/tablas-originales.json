@@ -2,30 +2,30 @@
   "planes": {
     "K5": {
       "niveles": {
-        "1": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 130, "cargaPico": 232},
-        "2": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 270, "cargaPico": 331},
-        "3": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 335, "cargaPico": 496}
+        "1": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 130, "cargaPico": 232, "largaInicial": 0, "largaMaxima": 0},
+        "2": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 270, "cargaPico": 331, "largaInicial": 0, "largaMaxima": 0},
+        "3": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 335, "cargaPico": 496, "largaInicial": 0, "largaMaxima": 0}
       }
     },
     "K10": {
       "niveles": {
-        "1": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 157, "cargaPico": 236},
-        "2": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 283, "cargaPico": 359},
-        "3": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 339, "cargaPico": 521}
+        "1": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 157, "cargaPico": 236, "largaInicial": 0, "largaMaxima": 0},
+        "2": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 283, "cargaPico": 359, "largaInicial": 1, "largaMaxima": 5},
+        "3": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 339, "cargaPico": 521, "largaInicial": 2, "largaMaxima": 7}
       }
     },
     "MEDIA": {
       "niveles": {
-        "1": {"base": 6, "pico": 8, "taper": 1, "cargaInicial": 189, "cargaPico": 296},
-        "2": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 284, "cargaPico": 380},
-        "3": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 352, "cargaPico": 571}
+        "1": {"base": 6, "pico": 8, "taper": 1, "cargaInicial": 189, "cargaPico": 296, "largaInicial": 1, "largaMaxima": 7},
+        "2": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 284, "cargaPico": 380, "largaInicial": 2, "largaMaxima": 8},
+        "3": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 352, "cargaPico": 571, "largaInicial": 3, "largaMaxima": 9}
       }
     },
     "MARATON": {
       "niveles": {
-        "1": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 201, "cargaPico": 394},
-        "2": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 292, "cargaPico": 416},
-        "3": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 403, "cargaPico": 651}
+        "1": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 201, "cargaPico": 394, "largaInicial": 1, "largaMaxima": 12},
+        "2": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 292, "cargaPico": 416, "largaInicial": 3, "largaMaxima": 15},
+        "3": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 403, "cargaPico": 651, "largaInicial": 5, "largaMaxima": 15}
       }
     }
   },

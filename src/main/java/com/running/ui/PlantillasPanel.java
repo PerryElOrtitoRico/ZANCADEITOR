@@ -189,7 +189,7 @@ final class PlantillasPanel extends JPanel {
             for (int n : new java.util.TreeSet<>(t.planes().get(d).niveles().keySet())) filas.add(new Object[]{d, n});
         }
         return new TablaEditable(new String[]{"Distancia", "Nivel", "Semanas base", "Semanas pico", "Semanas taper",
-                "Carga inicial (min)", "Carga pico (min)"}, new TablaEditable.Celdas() {
+                "Carga inicial (min)", "Carga pico (min)", "Larga inicial (nivel)", "Larga máxima (nivel)"}, new TablaEditable.Celdas() {
             private NivelPlan nivel(int f) {
                 return t.planes().get((Distancia) filas.get(f)[0]).niveles().get((Integer) filas.get(f)[1]);
             }
@@ -209,7 +209,9 @@ final class PlantillasPanel extends JPanel {
                     case 3 -> n.pico();
                     case 4 -> n.taper();
                     case 5 -> n.cargaInicial();
-                    default -> n.cargaPico();
+                    case 6 -> n.cargaPico();
+                    case 7 -> n.largaInicial();
+                    default -> n.largaMaxima();
                 };
             }
 
@@ -228,13 +230,10 @@ final class PlantillasPanel extends JPanel {
                 }
                 if (v < 0) return "No puede ser negativo.";
                 NivelPlan n = nivel(f);
-                NivelPlan nuevo = switch (c) {
-                    case 2 -> new NivelPlan(v, n.pico(), n.taper(), n.cargaInicial(), n.cargaPico());
-                    case 3 -> new NivelPlan(n.base(), v, n.taper(), n.cargaInicial(), n.cargaPico());
-                    case 4 -> new NivelPlan(n.base(), n.pico(), v, n.cargaInicial(), n.cargaPico());
-                    case 5 -> new NivelPlan(n.base(), n.pico(), n.taper(), v, n.cargaPico());
-                    default -> new NivelPlan(n.base(), n.pico(), n.taper(), n.cargaInicial(), v);
-                };
+                int[] x = {n.base(), n.pico(), n.taper(), n.cargaInicial(), n.cargaPico(), n.largaInicial(),
+                        n.largaMaxima()};
+                x[c - 2] = v;
+                NivelPlan nuevo = new NivelPlan(x[0], x[1], x[2], x[3], x[4], x[5], x[6]);
                 t.planes().get((Distancia) filas.get(f)[0]).niveles().put((Integer) filas.get(f)[1], nuevo);
                 return null;
             }

@@ -124,6 +124,9 @@ class GeneradorPlanTest {
                     // Si el domingo no alcanza para la larga con velocidad o final rápido, queda LARGA simple.
                     assertTrue(tipo == TipoSalida.LARGA || tipo == TipoSalida.LARGA_VELOCIDAD
                             || tipo == TipoSalida.LARGA_FINAL_RAPIDO, "pico " + tipo);
+                } else if (s.semana().fase() == Fase.TAPER) {
+                    // Con larga propia, la del taper lleva juego de velocidad.
+                    assertEquals(TipoSalida.LARGA_VELOCIDAD, tipo);
                 } else {
                     assertEquals(TipoSalida.LARGA, tipo);
                 }
@@ -231,13 +234,31 @@ class GeneradorPlanTest {
     }
 
     @Test
-    void excedenteVaAlDomingo() {
-        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.MARATON, 3, 7, 18), t, null);
-        // Sem 16 (pico): la calidad no alcanza su parte y el domingo recibe el excedente.
-        SesionGenerada domingo = plan.semanas().get(15).sesiones().stream()
-                .filter(x -> x.dia().largo()).findFirst().orElseThrow();
-        assertTrue(domingo.salida().minutos() > domingo.dia().minutos() * 1.1,
-                domingo.salida().minutos() + " vs " + domingo.dia().minutos());
+    void largaPropia_sigueLaTablaDelPlan() {
+        // Media nivel 1: la tabla va de LARGA 1 a LARGA 6, también con pocos días por semana.
+        for (int dias : new int[] {3, 4, 7}) {
+            PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.MEDIA, 1, dias, 15), t, null);
+            SesionGenerada primera = delDia(plan.semanas().get(0), DayOfWeek.SUNDAY);
+            assertEquals(TipoSalida.LARGA, primera.salida().tipo(), dias + " días");
+            assertEquals(1, primera.salida().nivel(), dias + " días");
+
+            double larga6 = MenuSalidas.armar(TipoSalida.LARGA, 6, t, null).minutos();
+            double maxima = plan.semanas().stream().map(x -> delDia(x, DayOfWeek.SUNDAY))
+                    .filter(x -> x != null && !x.dia().carrera()).mapToDouble(x -> x.salida().minutos()).max().orElse(0);
+            assertTrue(maxima >= larga6 * 0.85, dias + " días: larga máxima " + maxima + " vs " + larga6);
+
+            // Semana 6 (recuperación): más corta que la 5.
+            assertTrue(delDia(plan.semanas().get(5), DayOfWeek.SUNDAY).salida().minutos()
+                    < delDia(plan.semanas().get(4), DayOfWeek.SUNDAY).salida().minutos(), dias + " días");
+        }
+    }
+
+    @Test
+    void sinLargaPropia_elDomingoRecibeSuParte() {
+        // 10K nivel 1 no tiene larga propia (como en el libro): el domingo es una salida suave.
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K10, 1, 4, 12), t, null);
+
+        assertEquals(TipoSalida.FUNDACION, delDia(plan.semanas().get(0), DayOfWeek.SUNDAY).salida().tipo());
     }
 
     @Test
@@ -267,34 +288,41 @@ class GeneradorPlanTest {
     }
 
     @Test
-    void ajuste_primeroViernesYDespuesMartes() {
-        boolean soloViernes = false;
+    void calidad_subeDeAPocoDentroDeLaFase() {
         for (Distancia d : Distancia.values()) {
             for (int nivel = 1; nivel <= 3; nivel++) {
-                for (int dias : new int[] {5, 7}) {
+                for (int dias : new int[] {3, 5, 7}) {
                     PlanGenerado plan = GeneradorPlan.generar(1, params(d, nivel, dias, semanasNormales(t, d, nivel)), t, null);
-                    for (SemanaPlan s : plan.semanas()) {
-                        if (s.sesiones().stream().anyMatch(x -> x.dia().carrera())) continue;
-                        SesionGenerada martes = delDia(s, DayOfWeek.TUESDAY);
-                        SesionGenerada viernes = delDia(s, DayOfWeek.FRIDAY);
-                        if (martes == null || viernes == null || !esDuro(martes.salida().tipo())
-                                || !esDuro(viernes.salida().tipo())) continue;
-                        boolean martesMovido = martes.salida().nivel() != MenuSalidas.nivelMasCercano(
-                                martes.salida().tipo(), martes.dia().minutos(), t, null);
-                        boolean viernesMovido = viernes.salida().nivel() != MenuSalidas.nivelMasCercano(
-                                viernes.salida().tipo(), viernes.dia().minutos(), t, null);
-                        int niveles = t.menu().get(viernes.salida().tipo()).size();
-                        boolean viernesAgotado = viernes.salida().nivel() == 1 || viernes.salida().nivel() == niveles;
-                        if (martesMovido) {
-                            assertTrue(viernesAgotado, d + " n" + nivel + " " + dias + "d semana " + s.semana().numero()
-                                    + ": el martes cambió de nivel sin agotar el viernes");
+                    for (DayOfWeek dow : new DayOfWeek[] {DayOfWeek.TUESDAY, DayOfWeek.FRIDAY}) {
+                        SemanaPlan previa = null;
+                        for (SemanaPlan s : plan.semanas()) {
+                            SesionGenerada hoy = delDia(s, dow);
+                            SesionGenerada antes = previa == null ? null : delDia(previa, dow);
+                            boolean conRecuperacion = s.semana().recuperacion()
+                                    || (previa != null && previa.semana().recuperacion());
+                            previa = s;
+                            if (conRecuperacion || hoy == null || antes == null || hoy.salida().tipo() != antes.salida().tipo()
+                                    || !esDuro(hoy.salida().tipo()) || s.semana().fase() != plan.semanas()
+                                            .get(s.semana().numero() - 2).semana().fase()) continue;
+                            // Un nivel por la progresión más lo que mueva el ajuste de balance: nunca un salto grande.
+                            int salto = hoy.salida().nivel() - antes.salida().nivel();
+                            assertTrue(salto <= 3, d + " n" + nivel + " " + dias + "d " + dow + " semana "
+                                    + s.semana().numero() + ": la calidad saltó " + salto + " niveles");
                         }
-                        if (viernesMovido && !martesMovido) soloViernes = true;
                     }
                 }
             }
         }
-        assertTrue(soloViernes, "ninguna semana ajustó solo el viernes");
+    }
+
+    @Test
+    void calidad_arrancaLaFaseAMitadDelTope() {
+        // 10K nivel 2 con 5 días: antes la primera semana del pico caía en series largas nivel 7.
+        PlanGenerado plan = GeneradorPlan.generar(1, params(Distancia.K10, 2, 5, 12), t, null);
+        SesionGenerada martes = delDia(plan.semanas().get(6), DayOfWeek.TUESDAY);
+
+        assertEquals(TipoSalida.SERIES_LARGAS, martes.salida().tipo());
+        assertTrue(martes.salida().nivel() <= 5, "nivel " + martes.salida().nivel());
     }
 
     private static SesionGenerada delDia(SemanaPlan s, DayOfWeek dow) {
