@@ -117,9 +117,10 @@ public final class GeneradorPlan {
         List<Casillero> todos = new ArrayList<>(cal);
         todos.addAll(rod);
         todos.add(larga);
-        ajustarBalance(cal, todos, t.balance().get(s.fase()), porDia);
-        double balance = balance(todos);
         Rango rango = t.balance().get(s.fase());
+        ajustarBalance(cal, todos, rango, porDia);
+        if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, s.fase(), rango, porDia);
+        double balance = balance(todos);
         if (fueraDeRango(balance, rango)) {
             avisos.add(String.format(Locale.ROOT,
                     "Semana %d: el balance estimado (%.0f %% suave) queda fuera del rango de la fase (%.0f-%.0f %%).",
@@ -194,14 +195,51 @@ public final class GeneradorPlan {
      * semana dentro de la misma fase, sin pasarlo. En el taper nunca pasa de la mitad del tope.
      */
     private int nivelCalidad(TipoSalida tipo, Fase fase, double km) {
+        int nivel = nivelCalidadSinGuardar(tipo, fase, km);
+        progresos.put(tipo, new Progreso(fase, nivel));
+        return nivel;
+    }
+
+    /** El nivel que le tocaría a una calidad, sin avanzar su progresión. */
+    private int nivelCalidadSinGuardar(TipoSalida tipo, Fase fase, double km) {
         int tope = MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil);
         if (fase == Fase.TAPER) tope = Math.max(1, tope / 2);
         Progreso pr = progresos.get(tipo);
         boolean sigue = pr != null && pr.fase() == fase;
         int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
-        int nivel = Math.max(1, Math.min(tope, base + 1));
-        progresos.put(tipo, new Progreso(fase, nivel));
-        return nivel;
+        return Math.max(1, Math.min(tope, base + 1));
+    }
+
+    /**
+     * Si con su tipo la semana no entra en el balance de la fase (un Final rápido tiene poco tiempo intenso), prueba las
+     * otras calidades de la fase en ese mismo día y se queda con la que deja el balance más cerca del rango.
+     */
+    private void cambiarTipoDeCalidad(List<Casillero> cal, List<Casillero> todos, List<TipoSalida> tipos, Fase fase,
+                                      Rango rango, double porDia) {
+        for (Casillero c : cal) {
+            if (c.rol != RolDia.CALIDAD || !fueraDeRango(balance(todos), rango)) continue;
+            TipoSalida mejorTipo = c.tipo;
+            int mejorNivel = c.nivel;
+            double mejor = distancia(balance(todos), rango);
+            TipoSalida original = c.tipo;
+            for (TipoSalida otro : tipos) {
+                if (otro == original) continue;
+                c.tipo = otro;
+                c.nivel = nivelCalidadSinGuardar(otro, fase, porDia);
+                c.nivelBase = c.nivel;
+                ajustarBalance(List.of(c), todos, rango, porDia);
+                double d = distancia(balance(todos), rango);
+                if (d < mejor) {
+                    mejor = d;
+                    mejorTipo = c.tipo;
+                    mejorNivel = c.nivel;
+                }
+            }
+            c.tipo = mejorTipo;
+            c.nivel = mejorNivel;
+            c.nivelBase = mejorNivel;
+            if (mejorTipo != original) progresos.put(mejorTipo, new Progreso(fase, mejorNivel));
+        }
     }
 
     private Casillero rodaje(double km) {

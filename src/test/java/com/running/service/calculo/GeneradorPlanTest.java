@@ -202,4 +202,17 @@ class GeneradorPlanTest {
                 new BloquePrograma(PICO, 4), new BloquePrograma(TAPER, 1));
         assertEquals(List.of(RolDia.CARRERA), roles(plan.semanas().get(8)));
     }
+
+    @Test
+    void siUnaCalidadNoLlegaAlBalanceSePasaAOtraDeLaFase() {
+        // 5K, 3 días: un Final rápido tiene como mucho 15' en Z3 y deja la semana en ~93 % suave; se usa Intervalos cortos.
+        PlanGenerado plan = generar(K5, 3, 3, LEJOS, new BloquePrograma(BASE, 4));
+        for (SemanaPlan s : plan.semanas()) {
+            assertEquals(SERIES_CORTAS, s.sesiones().get(0).salida().tipo(), "semana " + s.semana().numero());
+            Rango r = t.balance().get(BASE);
+            assertTrue(s.balanceBaja() >= r.min() - 1e-9 && s.balanceBaja() <= r.max() + 1e-9,
+                    "semana " + s.semana().numero() + " " + s.balanceBaja());
+        }
+        assertTrue(plan.avisos().stream().noneMatch(x -> x.startsWith("Semana")), plan.avisos().toString());
+    }
 }
