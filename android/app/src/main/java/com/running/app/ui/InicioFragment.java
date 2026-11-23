@@ -214,7 +214,7 @@ public class InicioFragment extends Fragment {
         dibujarTabla(plan);
     }
 
-    /** Los días de la semana elegida; elige el de hoy (o el siguiente) la primera vez, y después el que ya estaba. */
+    /** Los días de la semana elegida; elige el primero pendiente la primera vez, y después el que ya estaba. */
     private void armarDias(PlanArchivo plan) {
         dias = Sesiones.deSemana(plan, semanaSel);
         List<String> textos = new ArrayList<>();
@@ -224,7 +224,7 @@ public class InicioFragment extends Fragment {
             if (dias.get(i).id().equals(sesionSel)) indice = i;
         }
         if (indice < 0 && !dias.isEmpty()) {
-            SesionPlan inicial = Sesiones.sesionInicial(dias, LocalDate.now());
+            SesionPlan inicial = Sesiones.sesionInicial(dias, registroDe(plan));
             indice = dias.indexOf(inicial);
         }
         sesionSel = indice < 0 ? null : dias.get(indice).id();
@@ -232,6 +232,15 @@ public class InicioFragment extends Fragment {
         elegirDia.setAdapter(adaptador(textos));
         if (indice >= 0) elegirDia.setSelection(indice);
         cargando = false;
+    }
+
+    /** El registro del plan para saber qué días ya están hechos; vacío si no se puede leer (la tabla avisa del error). */
+    private static RegistroArchivo registroDe(PlanArchivo plan) {
+        try {
+            return App.almacen().registro(plan.cicloId());
+        } catch (Exception e) {
+            return new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, java.util.List.of());
+        }
     }
 
     private ArrayAdapter<String> adaptador(List<String> textos) {

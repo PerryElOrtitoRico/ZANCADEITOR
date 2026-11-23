@@ -1,89 +1,399 @@
 {
   "formato": "running-plan",
-  "version": 1,
+  "version": 2,
   "cicloId": 1,
-  "titulo": "Media maratón 2026",
-  "zonas": [
+  "titulo": "5K · carrera 2026-11-22",
+  "semanas": [
     {
       "numero": 1,
-      "nombre": "Aeróbica baja",
-      "fcMin": 128,
-      "fcMax": 136
+      "lunes": "2026-10-26",
+      "fase": "BASE"
     },
     {
       "numero": 2,
-      "nombre": "Aeróbica moderada",
-      "fcMin": 138,
-      "fcMax": 151
+      "lunes": "2026-11-02",
+      "fase": "BASE"
     },
     {
       "numero": 3,
-      "nombre": "Umbral",
-      "fcMin": 163,
-      "fcMax": 170
+      "lunes": "2026-11-09",
+      "fase": "PICO"
     },
     {
       "numero": 4,
-      "nombre": "VO₂máx",
-      "fcMin": 173,
-      "fcMax": 179
-    },
-    {
-      "numero": 5,
-      "nombre": "Velocidad",
-      "fcMin": 180
+      "lunes": "2026-11-16",
+      "fase": "TAPER"
     }
   ],
+  "zonasFc": [],
   "sesiones": [
     {
-      "id": "c1-s1-2026-10-30",
-      "fecha": "2026-10-30",
-      "tipo": "SERIES_CORTAS",
+      "id": "c1-s1-d1",
       "semana": 1,
-      "fase": "BASE",
-      "minutos": 50.0,
+      "dia": 1,
+      "rol": "CALIDAD",
+      "tipo": "FINAL_RAPIDO",
+      "nivel": 5,
+      "minutos": 42.0,
+      "km": 6.213710047889368,
       "bloques": [
         {
           "zona": 1,
-          "minutos": 15.0,
-          "repeticiones": 1
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 25.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 3,
+          "minutos": 12.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 362,
+          "ritmoMaxSegKm": 374
+        }
+      ]
+    },
+    {
+      "id": "c1-s1-d2",
+      "semana": 1,
+      "dia": 2,
+      "rol": "RODAJE",
+      "tipo": "FUNDACION",
+      "nivel": 9,
+      "minutos": 60.0,
+      "km": 8.514376617517867,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 50.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s1-d3",
+      "semana": 1,
+      "dia": 3,
+      "rol": "LARGA",
+      "tipo": "FUNDACION",
+      "nivel": 9,
+      "minutos": 60.0,
+      "km": 8.514376617517867,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 50.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s2-d1",
+      "semana": 2,
+      "dia": 1,
+      "rol": "CALIDAD",
+      "tipo": "SERIES_CORTAS",
+      "nivel": 3,
+      "minutos": 39.0,
+      "km": 5.753301844959835,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 5,
+          "minutos": 1.5,
+          "repeticiones": 6,
+          "zonaPausa": 1,
+          "minutosPausa": 2.5,
+          "ritmoMinSegKm": 302,
+          "ritmoMaxSegKm": 321,
+          "pausaRitmoMinSegKm": 438,
+          "pausaRitmoMaxSegKm": 471
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s2-d2",
+      "semana": 2,
+      "dia": 2,
+      "rol": "RODAJE",
+      "tipo": "FUNDACION",
+      "nivel": 9,
+      "minutos": 60.0,
+      "km": 8.514376617517867,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 50.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s2-d3",
+      "semana": 2,
+      "dia": 3,
+      "rol": "LARGA",
+      "tipo": "FUNDACION",
+      "nivel": 9,
+      "minutos": 60.0,
+      "km": 8.514376617517867,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 50.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s3-d1",
+      "semana": 3,
+      "dia": 1,
+      "rol": "CALIDAD",
+      "tipo": "SERIES_LARGAS",
+      "nivel": 5,
+      "minutos": 45.0,
+      "km": 6.891490986297554,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
         },
         {
           "zona": 4,
-          "minutos": 1.0,
+          "minutos": 3.0,
           "repeticiones": 6,
           "zonaPausa": 1,
-          "minutosPausa": 1.5
+          "minutosPausa": 2.0,
+          "ritmoMinSegKm": 323,
+          "ritmoMaxSegKm": 338,
+          "pausaRitmoMinSegKm": 438,
+          "pausaRitmoMaxSegKm": 471
         },
         {
           "zona": 1,
-          "minutos": 10.0,
-          "repeticiones": 1
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
         }
       ]
     },
     {
-      "id": "c1-s1-2026-11-08",
-      "fecha": "2026-11-08",
-      "tipo": "LARGA",
-      "semana": 1,
-      "fase": "BASE",
-      "minutos": 75.0,
+      "id": "c1-s3-d2",
+      "semana": 3,
+      "dia": 2,
+      "rol": "RODAJE",
+      "tipo": "FUNDACION",
+      "nivel": 9,
+      "minutos": 60.0,
+      "km": 8.514376617517867,
       "bloques": [
         {
           "zona": 1,
-          "minutos": 75.0,
-          "repeticiones": 1
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 50.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
         }
       ]
     },
     {
-      "id": "c1-s24-2027-04-18",
-      "fecha": "2027-04-18",
+      "id": "c1-s3-d3",
+      "semana": 3,
+      "dia": 3,
+      "rol": "RODAJE",
+      "tipo": "FUNDACION",
+      "nivel": 8,
+      "minutos": 55.0,
+      "km": 7.794952157086212,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        },
+        {
+          "zona": 2,
+          "minutos": 45.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 403,
+          "ritmoMaxSegKm": 431
+        },
+        {
+          "zona": 1,
+          "minutos": 5.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s4-d1",
+      "semana": 4,
+      "dia": 1,
+      "rol": "PREVIA_CARRERA",
+      "tipo": "RECUPERACION",
+      "nivel": 2,
+      "minutos": 25.0,
+      "km": 3.3003300330033003,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 25.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s4-d2",
+      "semana": 4,
+      "dia": 2,
+      "rol": "PREVIA_CARRERA",
+      "tipo": "RECUPERACION",
+      "nivel": 1,
+      "minutos": 20.0,
+      "km": 2.6402640264026402,
+      "bloques": [
+        {
+          "zona": 1,
+          "minutos": 20.0,
+          "repeticiones": 1,
+          "ritmoMinSegKm": 438,
+          "ritmoMaxSegKm": 471
+        }
+      ]
+    },
+    {
+      "id": "c1-s4-carrera",
+      "semana": 4,
+      "dia": 0,
+      "rol": "CARRERA",
+      "fecha": "2026-11-22",
       "tipo": "CARRERA",
-      "semana": 24,
-      "fase": "TAPER",
+      "nivel": 0,
       "minutos": 0.0,
+      "km": 5.0,
       "bloques": []
     }
   ]

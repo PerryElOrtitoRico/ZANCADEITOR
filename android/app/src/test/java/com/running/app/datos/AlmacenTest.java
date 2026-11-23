@@ -33,8 +33,9 @@ class AlmacenTest {
     }
 
     private static PlanArchivo plan(long cicloId, String titulo, String primeraFecha) {
-        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, List.of(),
-                List.of(new SesionPlan("s-" + cicloId, primeraFecha, "LARGA", 1, "BASE", 60, List.of())));
+        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo,
+                List.of(new com.running.registro.SemanaArchivo(1, primeraFecha, "BASE")), List.of(),
+                List.of(new SesionPlan("s-" + cicloId, 1, 1, "LARGA", null, "LARGA", 1, 60, 8.5, List.of())));
     }
 
     private static RegistroArchivo registroConUnaSalida() {

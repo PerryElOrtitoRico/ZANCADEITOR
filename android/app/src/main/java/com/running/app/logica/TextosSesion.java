@@ -4,7 +4,7 @@ import com.running.registro.BloquePlan;
 import com.running.registro.NombresTipo;
 import com.running.registro.PlanArchivo;
 import com.running.registro.SesionPlan;
-import com.running.registro.ZonaPlan;
+import com.running.registro.SemanaArchivo;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,49 +19,46 @@ public final class TextosSesion {
     }
 
     /**
-     * Un bloque en una línea, por ejemplo {@code 6 × 1' Z5 (180+ ppm) / 2' Z1}: repeticiones, duración o distancia, zona
-     * con su frecuencia cardíaca (y su ritmo, si lo tiene) y la pausa entre repeticiones.
+     * Un bloque en una línea, igual que en la PC: {@code 5' a 7:18–7:51}, {@code 1,6 km a 6:44–7:29} o
+     * {@code 6 × (1' a 5:02–5:21 / 2' a 7:18–7:51)}.
      */
-    public static String bloque(BloquePlan b, List<ZonaPlan> zonas) {
-        StringBuilder s = new StringBuilder();
-        if (b.repeticiones() > 1) s.append(b.repeticiones()).append(" × ");
-        s.append(b.minutos() != null ? numero(b.minutos()) + "'" : b.km() != null ? numero(b.km()) + " km" : "?");
-        s.append(" Z").append(b.zona());
-        ZonaPlan z = zona(zonas, b.zona());
-        if (z != null) {
-            String fc = z.fcMax() == null ? z.fcMin() + "+ ppm" : z.fcMin() + "-" + z.fcMax() + " ppm";
-            s.append(" (").append(fc);
-            if (z.ritmoSegKm() != null) s.append(", ").append(minSeg(z.ritmoSegKm())).append(" /km");
-            s.append(")");
+    public static String bloque(BloquePlan b) {
+        String trabajo = (b.minutos() != null ? minutos(b.minutos()) : numero(b.km()) + " km") + " a "
+                + rango(b.ritmoMinSegKm(), b.ritmoMaxSegKm());
+        if (b.minutosPausa() == null || b.minutosPausa() <= 0) {
+            return b.repeticiones() > 1 ? b.repeticiones() + " × " + trabajo : trabajo;
         }
-        if (b.minutosPausa() != null) {
-            s.append(" / ").append(numero(b.minutosPausa())).append("'");
-            if (b.zonaPausa() != null) s.append(" Z").append(b.zonaPausa());
-        }
-        return s.toString();
+        String descanso = minutos(b.minutosPausa()) + (b.pausaRitmoMinSegKm() != null
+                ? " a " + rango(b.pausaRitmoMinSegKm(), b.pausaRitmoMaxSegKm()) : "");
+        return (b.repeticiones() > 1 ? b.repeticiones() + " × " : "") + "(" + trabajo + " / " + descanso + ")";
     }
 
-    /** "Media maratón 2026 · desde 30/10/2026" (sin el "desde" si el plan no tiene sesiones). */
+    /** "5K · desde 30/11/2026" (sin el "desde" si el plan no tiene semanas). */
     public static String nombrePlan(PlanArchivo plan) {
         String primera = Sesiones.primeraFecha(plan);
         if (primera.isEmpty()) return plan.titulo();
         return plan.titulo() + " · desde " + primera.substring(8, 10) + "/" + primera.substring(5, 7) + "/" + primera.substring(0, 4);
     }
 
-    /** "Semana 3 · Series cortas". */
+    /** "Semana 3 · Día 2 · Rodaje base 5 · 40 min"; la carrera, "Carrera · mar 26/01". */
     public static String titulo(SesionPlan s) {
-        return "Semana " + s.semana() + " · " + tipo(s.tipo());
+        if (s.fecha() != null) return "Carrera · " + diaYFecha(s.fecha());
+        return "Semana " + s.semana() + " · " + lineaDia(s) + " · " + Math.round(s.minutos()) + " min";
     }
 
-    /** "vie 30/10 · Series cortas", para elegir el día de la semana. */
+    /** "Día 2 · Rodaje base 5", para elegir el día de la semana; la carrera, "Carrera · mar 26/01". */
     public static String lineaDia(SesionPlan s) {
-        return diaYFecha(s.fecha()) + " · " + tipo(s.tipo());
+        if (s.fecha() != null) return "Carrera · " + diaYFecha(s.fecha());
+        return "Día " + s.dia() + " · " + tipo(s.tipo()) + " " + s.nivel();
     }
 
-    /** "Base · 50 min"; sin la duración si la sesión no tiene (la carrera). */
-    public static String faseYDuracion(SesionPlan s) {
-        String fase = capitalizar(s.fase());
-        return s.minutos() > 0 ? fase + " · " + Math.round(s.minutos()) + " min" : fase;
+    /** "Pico · 5,8 km · 40 min"; solo la fase en la carrera. */
+    public static String faseYDuracion(PlanArchivo plan, SesionPlan s) {
+        String fase = "";
+        for (SemanaArchivo x : plan.semanas()) if (x.numero() == s.semana()) fase = capitalizar(x.fase());
+        if (s.fecha() != null || s.minutos() <= 0) return fase;
+        return fase + " · " + String.format(Locale.ROOT, "%.1f", s.km()).replace('.', ',') + " km · "
+                + Math.round(s.minutos()) + " min";
     }
 
     /** "SERIES_CORTAS" → "Series cortas", "FUNDACION" → "Fundación" (igual que en la PC). */
@@ -100,11 +97,14 @@ public final class TextosSesion {
         return minSeg((int) Math.round(segundos * 1000.0 / metros)) + " /km";
     }
 
-    private static ZonaPlan zona(List<ZonaPlan> zonas, int numero) {
-        for (ZonaPlan z : zonas) {
-            if (z.numero() == numero) return z;
-        }
-        return null;
+    private static String rango(int min, int max) {
+        return min == max ? minSeg(min) : minSeg(min) + "–" + minSeg(max);
+    }
+
+    /** Minutos como {@code 5'} o {@code 1'30"}. */
+    private static String minutos(double m) {
+        long segundos = Math.round(m * 60);
+        return segundos % 60 == 0 ? segundos / 60 + "'" : segundos / 60 + "'" + String.format(Locale.ROOT, "%02d", segundos % 60) + "\"";
     }
 
     private static String minSeg(int segKm) {

@@ -140,7 +140,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
             } else {
                 campoFecha.setText(LocalDate.now().toString());
                 resumen.setText("Salida cargada a mano");
-                armarOpciones(registro, LocalDate.now().toString(), sesionDelDia(LocalDate.now().toString()), null);
+                armarOpciones(registro, LocalDate.now().toString(), sesionDelDia(LocalDate.now().toString(), null), null);
             }
             // Al escribir otra fecha completa se vuelven a ofrecer las sesiones de esa semana.
             campoFecha.addTextChangedListener(new TextWatcher() {
@@ -160,7 +160,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
                     } catch (RuntimeException ex) {
                         return;
                     }
-                    armarOpciones(registroActual(), f, sesionDelDia(f), aCorregir == null ? null : aCorregir.id());
+                    armarOpciones(registroActual(), f, sesionDelDia(f, aCorregir == null ? null : aCorregir.id()),
+                            aCorregir == null ? null : aCorregir.id());
                 }
             });
         } else {
@@ -228,12 +229,9 @@ public class CargarSalidaActivity extends AppCompatActivity {
         if (nota.getText().toString().isBlank() && a.nota() != null) nota.setText(a.nota());
     }
 
-    /** La sesión del plan de ese día, si hay una. */
-    private SesionPlan sesionDelDia(String fecha) {
-        for (SesionPlan s : plan.sesiones()) {
-            if (s.fecha().equals(fecha)) return s;
-        }
-        return null;
+    /** El primer día pendiente de la semana de esa fecha (o la carrera, si es ese día); null si no hay. */
+    private SesionPlan sesionDelDia(String fecha, String idPropio) {
+        return Vinculador.proponer(fecha, idPropio, plan, registroActual()).orElse(null);
     }
 
     private RegistroArchivo registroActual() {

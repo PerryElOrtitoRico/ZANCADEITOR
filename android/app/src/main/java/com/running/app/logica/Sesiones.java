@@ -1,11 +1,14 @@
 package com.running.app.logica;
 
 import com.running.registro.PlanArchivo;
+import com.running.registro.RegistroArchivo;
+import com.running.registro.SalidaRegistro;
+import com.running.registro.SemanaArchivo;
 import com.running.registro.SesionPlan;
+import com.running.registro.Vinculador;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,59 +20,48 @@ public final class Sesiones {
     private Sesiones() {
     }
 
-    /** Las sesiones de esa semana del plan, ordenadas por fecha; vacía si no hay ninguna. */
+    /** Las sesiones de esa semana del plan, por número de día y con la carrera al final; vacía si no hay ninguna. */
     public static List<SesionPlan> deSemana(PlanArchivo plan, int semana) {
         List<SesionPlan> res = new ArrayList<>();
         for (SesionPlan s : plan.sesiones()) {
             if (s.semana() == semana) res.add(s);
         }
-        res.sort(Comparator.comparing(SesionPlan::fecha));
+        res.sort(Comparator.comparing((SesionPlan s) -> s.fecha() != null).thenComparingInt(SesionPlan::dia));
         return res;
     }
 
     /**
-     * La semana del plan que corresponde a esa fecha. Si hay una sesión ese día, vale la semana que ella dice; si no, se
-     * cuenta desde la primera sesión por semanas de lunes a domingo, sin salirse de la primera ni de la última semana del
-     * plan. Un plan sin sesiones devuelve 1.
+     * La semana del plan que corresponde a esa fecha (la de su lunes); fuera del plan, la primera o la última. Un plan
+     * sin semanas devuelve 1.
      */
     public static int semanaDe(PlanArchivo plan, LocalDate fecha) {
-        if (plan.sesiones().isEmpty()) return 1;
-        String iso = fecha.toString();
-        int min = Integer.MAX_VALUE;
-        int max = Integer.MIN_VALUE;
-        SesionPlan primera = plan.sesiones().get(0);
-        for (SesionPlan s : plan.sesiones()) {
-            if (s.fecha().equals(iso)) return s.semana();
-            min = Math.min(min, s.semana());
-            max = Math.max(max, s.semana());
-            if (s.fecha().compareTo(primera.fecha()) < 0) primera = s;
-        }
-        LocalDate lunesBase = lunes(LocalDate.parse(primera.fecha()));
-        long semanas = Math.floorDiv(ChronoUnit.DAYS.between(lunesBase, lunes(fecha)), 7L);
-        long semana = primera.semana() + semanas;
-        return (int) Math.max(min, Math.min(max, semana));
+        if (plan.semanas().isEmpty()) return 1;
+        java.util.OptionalInt semana = Vinculador.semanaDe(plan, fecha);
+        if (semana.isPresent()) return semana.getAsInt();
+        SemanaArchivo primera = plan.semanas().get(0);
+        SemanaArchivo ultima = plan.semanas().get(plan.semanas().size() - 1);
+        return fecha.isBefore(LocalDate.parse(primera.lunes())) ? primera.numero() : ultima.numero();
     }
 
     /**
-     * La sesión con que abre la pantalla: la de {@code hoy} o la primera posterior; si ya pasaron todas, la última.
-     * Null si la lista está vacía. {@code delaSemana} viene ordenada por fecha (ver {@link #deSemana}).
+     * La sesión con que abre la pantalla: el primer día pendiente (sin una salida no borrada); si están todos hechos, el
+     * último. Null si la lista está vacía. {@code delaSemana} viene ordenada (ver {@link #deSemana}).
      */
-    public static SesionPlan sesionInicial(List<SesionPlan> delaSemana, LocalDate hoy) {
+    public static SesionPlan sesionInicial(List<SesionPlan> delaSemana, RegistroArchivo registro) {
         if (delaSemana.isEmpty()) return null;
-        String iso = hoy.toString();
         for (SesionPlan s : delaSemana) {
-            if (s.fecha().compareTo(iso) >= 0) return s;
+            boolean hecha = false;
+            for (SalidaRegistro x : registro.salidas()) {
+                if (!x.estaBorrada() && s.id().equals(x.idPlan())) hecha = true;
+            }
+            if (!hecha) return s;
         }
         return delaSemana.get(delaSemana.size() - 1);
     }
 
-    /** La fecha ISO de la primera sesión del plan; "" si no tiene sesiones. */
+    /** El lunes ISO de la primera semana del plan; "" si no tiene semanas. */
     public static String primeraFecha(PlanArchivo plan) {
-        String primera = "";
-        for (SesionPlan s : plan.sesiones()) {
-            if (primera.isEmpty() || s.fecha().compareTo(primera) < 0) primera = s.fecha();
-        }
-        return primera;
+        return plan.semanas().isEmpty() ? "" : plan.semanas().get(0).lunes();
     }
 
     private static LocalDate lunes(LocalDate f) {

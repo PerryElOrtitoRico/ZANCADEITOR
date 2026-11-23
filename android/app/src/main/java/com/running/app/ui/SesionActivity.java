@@ -81,15 +81,15 @@ public class SesionActivity extends AppCompatActivity {
         Toolbar barra = findViewById(R.id.barra_sesion);
         barra.setNavigationOnClickListener(v -> finish());
         barra.setTitle(TextosSesion.titulo(sesion));
-        barra.setSubtitle(TextosSesion.diaYFecha(sesion.fecha()));
-        ((TextView) findViewById(R.id.fase_duracion)).setText(TextosSesion.faseYDuracion(sesion));
+        barra.setSubtitle(sesion.fecha() != null ? null : "Hacela cuando puedas dentro de la semana");
+        ((TextView) findViewById(R.id.fase_duracion)).setText(TextosSesion.faseYDuracion(plan, sesion));
 
         LinearLayout bloques = findViewById(R.id.bloques);
         if (sesion.bloques().isEmpty()) {
             bloques.addView(texto("Este día no tiene bloques.", false));
         }
         for (BloquePlan b : sesion.bloques()) {
-            bloques.addView(texto(TextosSesion.bloque(b, plan.zonas()), true));
+            bloques.addView(texto(TextosSesion.bloque(b), true));
         }
 
         hecha = findViewById(R.id.hecha);

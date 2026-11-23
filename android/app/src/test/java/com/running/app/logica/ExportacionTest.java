@@ -55,7 +55,7 @@ class ExportacionTest {
         assertEquals(1, leido.salidas().size());
         SalidaRegistro s = leido.salidas().get(0);
         assertEquals("act:2026-10-30T08:10:16.000Z", s.id());
-        assertEquals("c1-s1-2026-10-30", s.idPlan());
+        assertEquals("c1-s1-d1", s.idPlan());
         assertEquals(1807, s.segundos());
         assertEquals(3934, s.metros());
         assertEquals("tcx", s.origen());

@@ -77,4 +77,11 @@ class VinculadorTest {
         assertTrue(Vinculador.proponer(a, PLAN, r).isPresent());
         assertEquals("c1-s1-d1", Vinculador.proponer(a, PLAN, r).get().id());
     }
+
+    @Test
+    void cargaManualProponeElPrimerDiaPendiente() {
+        RegistroArchivo r = registro(hecha("x", "c1-s1-d1", null));
+        assertEquals(Optional.of(dia(1, 2)), Vinculador.proponer("2026-12-01", null, PLAN, r));
+        assertEquals(Optional.of(dia(1, 1)), Vinculador.proponer("2026-12-01", "x", PLAN, r));
+    }
 }

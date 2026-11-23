@@ -14,11 +14,15 @@ import org.junit.jupiter.api.Test;
 
 class OpcionesSalidaTest {
 
+    /** El día {@code dia} de la semana; el id conserva la forma vieja para no reescribir las aserciones. */
     private static SesionPlan s(String fecha, int semana) {
-        return new SesionPlan("id-" + fecha, fecha, "LARGA", semana, "BASE", 60, List.of());
+        int dia = fecha.equals("2026-11-02") ? 1 : fecha.equals("2026-11-04") ? 2 : fecha.equals("2026-11-08") ? 3 : 1;
+        return new SesionPlan("id-" + fecha, semana, dia, "LARGA", null, "LARGA", 1, 60, 8.5, List.of());
     }
 
-    private static final PlanArchivo PLAN = new PlanArchivo("running-plan", 1, 1, "P", List.of(),
+    private static final PlanArchivo PLAN = new PlanArchivo("running-plan", 2, 1, "P",
+            List.of(new com.running.registro.SemanaArchivo(2, "2026-11-02", "BASE"),
+                    new com.running.registro.SemanaArchivo(3, "2026-11-09", "BASE")), List.of(),
             List.of(s("2026-11-02", 2), s("2026-11-04", 2), s("2026-11-08", 2), s("2026-11-11", 3)));
 
     private static RegistroArchivo registro(SalidaRegistro... salidas) {

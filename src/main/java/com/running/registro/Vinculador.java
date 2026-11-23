@@ -15,14 +15,22 @@ public final class Vinculador {
      * borrada) de la semana de la actividad. Fuera del plan o con la semana completa, nada.
      */
     public static Optional<SesionPlan> proponer(ActividadTcx a, PlanArchivo plan, RegistroArchivo registro) {
-        String fecha = a.fecha();
+        return proponer(a.fecha(), RegistroMutable.idDeActividad(a), plan, registro);
+    }
+
+    /**
+     * Como {@link #proponer(ActividadTcx, PlanArchivo, RegistroArchivo)} para una fecha (AAAA-MM-DD, por ejemplo una
+     * salida cargada a mano). {@code idPropio} es el id de la salida que se está cargando (no ocupa su propia sesión);
+     * null si es nueva.
+     */
+    public static Optional<SesionPlan> proponer(String fecha, String idPropio, PlanArchivo plan, RegistroArchivo registro) {
         for (SesionPlan s : plan.sesiones()) {
-            if (fecha.equals(s.fecha()) && !ocupada(s, a, registro)) return Optional.of(s);
+            if (fecha.equals(s.fecha()) && !ocupada(s, idPropio, registro)) return Optional.of(s);
         }
         OptionalInt semana = semanaDe(plan, LocalDate.parse(fecha));
         if (semana.isEmpty()) return Optional.empty();
         return plan.sesiones().stream()
-                .filter(s -> s.semana() == semana.getAsInt() && s.fecha() == null && !ocupada(s, a, registro))
+                .filter(s -> s.semana() == semana.getAsInt() && s.fecha() == null && !ocupada(s, idPropio, registro))
                 .min(Comparator.comparingInt(SesionPlan::dia));
     }
 
@@ -35,9 +43,8 @@ public final class Vinculador {
         return OptionalInt.empty();
     }
 
-    private static boolean ocupada(SesionPlan sesion, ActividadTcx a, RegistroArchivo registro) {
-        String idPropio = RegistroMutable.idDeActividad(a);
+    private static boolean ocupada(SesionPlan sesion, String idPropio, RegistroArchivo registro) {
         return registro.salidas().stream()
-                .anyMatch(s -> !s.estaBorrada() && sesion.id().equals(s.idPlan()) && !idPropio.equals(s.id()));
+                .anyMatch(s -> !s.estaBorrada() && sesion.id().equals(s.idPlan()) && !s.id().equals(idPropio));
     }
 }
