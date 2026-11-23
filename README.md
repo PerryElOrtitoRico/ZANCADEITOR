@@ -1,16 +1,35 @@
 # ZANCADEITOR
 
-Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón**. A partir de tu nivel, tus zonas de frecuencia cardíaca, los días por semana (de 2 a 7) y la duración del ciclo (hasta 24 semanas), arma semana por semana las salidas con sus bloques y el balance de intensidad. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
+Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón** a partir de tus **ritmos de McMillan**. Vos armás la llegada a la carrera con bloques (Base, Pico o Taper, de 1 a 5 semanas cada uno) y el programa arma cada semana como Día 1, Día 2… con la estructura de cada salida y el ritmo de cada bloque. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
 
 ## Qué tiene
 
-- **Corredor:** tus zonas de frecuencia cardíaca y tus marcas.
-- **Plantillas:** las tablas del método (planes, factor de días, descansos, reparto, balance, recuperación y taper, calidad y menú de salidas). Son editables y tienen el botón **Restaurar valores originales**.
-  - En **planes**, las columnas **Larga inicial** y **Larga máxima** son el nivel de la salida LARGA del domingo al empezar y en su máximo: la larga sube pareja entre los dos, baja dos niveles en las semanas de recuperación y los demás días se reparten el resto de la carga, también con pocos días por semana. Con los dos en 0 (5K y 10K nivel 1, como en el libro) el domingo recibe su parte de la carga.
-  - La calidad del martes y del viernes sube de a un nivel por semana dentro de cada fase (el nivel que corresponde a los minutos del día es el tope) y baja uno en recuperación; el ajuste de balance la mueve como mucho dos niveles.
-- **Macrociclo:** el calendario de ciclos.
-- **Plan:** genera el ciclo, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
-- **Progreso:** cumplimiento, carga, balance (estimado) y evolución de marcas.
+- **Corredor:** tus ritmos de McMillan (del PDF o corregidos a mano), el perfil de velocidad (Speedster o Endurance Monster), la FCU como dato opcional y tus marcas.
+- **Plantillas:** las tablas del método, editables y con el botón **Restaurar valores originales**:
+  - **Volumen:** km por semana = multiplicador × km de la carrera, por distancia, nivel y fase.
+  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia y los días mínimos entre la última larga y la carrera.
+  - **Balance:** tiempo suave por fase (Base 83-87 %, Pico 78-82 %, Taper 73-77 %).
+  - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana).
+  - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
+  - **Menú de salidas:** los 9 tipos de la hoja *Tipos* (solo lectura; se generan con `herramientas/tipos_a_json.py`).
+- **Macrociclo:** el calendario de ciclos y el volumen por semana.
+- **Plan:** genera la programación con sus bloques, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
+- **Progreso:** cumplimiento en km, volumen, balance (estimado) y evolución de marcas.
+
+## Ritmos de McMillan
+
+1. En [mcmillanrunning.com](https://www.mcmillanrunning.com) calculá tus ritmos desde una marca reciente y guardalos (dashboard → saved).
+2. Abrí el cálculo guardado y guardalo como PDF desde el navegador (Imprimir → Guardar como PDF).
+3. En **Corredor → Cargar PDF de McMillan…** elegí ese PDF. El programa lee los ritmos, revisa que tengan sentido y los guarda.
+
+Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dato. Después de cada carrera conviene cargar un PDF nuevo: el plan avisa si los ritmos tienen más de 8 semanas.
+
+## Programación por bloques
+
+- En **Plan** elegís distancia, nivel, días por semana, fecha de la carrera, el lunes de inicio y la lista de bloques.
+- Cada semana trae Día 1…N, sin día de la semana fijo: se hacen en orden, cuando puedas. Orden sugerido: calidad, rodaje, calidad (con 4 días o más)…, la larga al final.
+- La semana de la carrera reemplaza a la del bloque: solo días cortos y suaves antes de la carrera. Si la carrera cae a mitad de la programación, las semanas siguientes se cortan.
+- Al cargar una salida en el celular, se asigna sola al primer día pendiente de su semana.
 
 ## Requisitos
 
@@ -34,6 +53,8 @@ mvn test                  # solo los tests
 
 En `$XDG_DATA_HOME/running/` o, si no está definida, en `~/.local/share/running/`. La base es `running.db`.
 
+Al abrir por primera vez una base del motor viejo (zonas de FC y ciclo automático), el programa la copia a `running.db.antes-ritmo` y después borra los ciclos viejos y las plantillas editadas. Las salidas hechas y las marcas se conservan.
+
 ## Circuito con el celular
 
 La app del celular (código en [`android/`](android/)) es una app nativa de Android (`com.running.app`). Se instala desde la PC por cable: no usa Play Store, servicios de Google ni internet.
@@ -51,7 +72,7 @@ flowchart LR
 
 1. En la PC, pestaña **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
 2. En el celular, cargá el plan con **Planes → Cargar plan**, o abrí el archivo desde **Compartir** o **Abrir con**.
-3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone la sesión del plan que corresponde. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
+3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana (o la carrera, si es ese día). También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
    Si una salida quedó mal, tocala en la tabla **Sesiones anotadas**: podés **corregirla** (se actualiza la misma salida, no se crea otra) o **borrarla**. Una salida borrada deja de verse en la app pero viaja en el registro marcada como borrada, y la PC la elimina al importar (y avisa al panel, si está activo).
 4. En la pestaña **Exportar**: **Compartir registro** o **Guardar en Descargas** (`running-registro-AAAA-MM-DD.json`). Pasá ese archivo a la PC.
 5. En la PC, **Plan → Importar registro**, y mirá **Progreso**. Importar el mismo registro dos veces no duplica nada. Si el archivo se exportó antes que el último que importaste de ese ciclo, la PC pregunta antes de importarlo: un registro viejo volvería atrás las correcciones y haría reaparecer las salidas borradas después.
@@ -60,7 +81,7 @@ La fecha de cada salida cargada desde un TCX está en la hora local de la PC o d
 
 ### El balance real es estimado
 
-El TCX que exporta Mi Fitness trae solo el **resumen** de la actividad (una vuelta con tiempo, distancia, frecuencia cardíaca media, calorías y pasos), no el detalle punto a punto. Por eso el reparto real entre baja y alta intensidad no se puede medir: el programa lo **estima**, y en pantalla aparece siempre como «estimado».
+El TCX que exporta Mi Fitness trae solo el **resumen** de la actividad (una vuelta con tiempo, distancia, frecuencia cardíaca media, calorías y pasos), no el detalle punto a punto. Por eso el reparto real entre tiempo suave e intenso no se puede medir: el programa lo **estima** con el balance planificado del día vinculado, y en pantalla aparece siempre como «estimado».
 
 ### Instalar la app
 
