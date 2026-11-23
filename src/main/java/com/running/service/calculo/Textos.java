@@ -1,6 +1,8 @@
 package com.running.service.calculo;
 
 import com.running.model.Bloque;
+import com.running.model.RangoRitmo;
+import com.running.model.Salida;
 import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.TipoSalida;
@@ -53,19 +55,45 @@ public final class Textos {
         return "Ciclo " + id + " · " + nombre(distancia) + " · carrera " + EntradaPlan.formatearFecha(carrera);
     }
 
-    /** Los bloques en una línea, por ejemplo {@code 10 min Z2; 6 × (3 min Z4 + 2 min Z1)}. */
-    public static String estructura(List<Bloque> bloques) {
+    /** Los bloques de una salida en una línea, con su ritmo: {@code 5' a 7:18–7:51 · 6 × (1' a 5:02–5:21 / 2' a 7:18–7:51)}. */
+    public static String estructura(Salida s) {
         List<String> partes = new ArrayList<>();
-        for (Bloque b : bloques) {
-            String trabajo = (b.minutos() != null ? numero(b.minutos()) + " min" : numero(b.km()) + " km")
-                    + " Z" + b.zona();
-            if (b.minutosPausa() != null && b.minutosPausa() > 0) {
-                String pausa = numero(b.minutosPausa()) + " min" + (b.zonaPausa() != null ? " Z" + b.zonaPausa() : "");
-                trabajo = (b.repeticiones() > 1 ? "(" : "") + trabajo + " + " + pausa + (b.repeticiones() > 1 ? ")" : "");
-            }
-            partes.add(b.repeticiones() > 1 ? b.repeticiones() + " × " + trabajo : trabajo);
+        for (int i = 0; i < s.bloques().size(); i++) {
+            partes.add(bloque(s.bloques().get(i), s.ritmos().get(i), s.ritmosPausa().get(i)));
         }
-        return String.join("; ", partes);
+        return String.join(" · ", partes);
+    }
+
+    /** Un bloque con su ritmo y, si tiene pausa, el de la pausa (puede ser null). */
+    public static String bloque(Bloque b, RangoRitmo ritmo, RangoRitmo pausa) {
+        String trabajo = (b.minutos() != null ? minutos(b.minutos()) : numero(b.km()) + " km") + " a "
+                + EntradaCorredor.formatearRango(ritmo);
+        if (b.minutosPausa() == null || b.minutosPausa() <= 0) {
+            return b.repeticiones() > 1 ? b.repeticiones() + " × " + trabajo : trabajo;
+        }
+        String descanso = minutos(b.minutosPausa()) + (pausa != null ? " a " + EntradaCorredor.formatearRango(pausa) : "");
+        return (b.repeticiones() > 1 ? b.repeticiones() + " × " : "") + "(" + trabajo + " / " + descanso + ")";
+    }
+
+    /** {@code Día 2}; la carrera, con su fecha: {@code Carrera · mar 26/01}. */
+    public static String dia(DiaPlan d) {
+        if (d.rol() == RolDia.CARRERA) {
+            String nombre = nombre(d.fecha().getDayOfWeek()).substring(0, 3).toLowerCase(Locale.ROOT);
+            return String.format(Locale.ROOT, "Carrera · %s %02d/%02d", nombre, d.fecha().getDayOfMonth(),
+                    d.fecha().getMonthValue());
+        }
+        return "Día " + d.numero();
+    }
+
+    /** {@code 8,5 km}. */
+    public static String km(double km) {
+        return String.format(Locale.ROOT, "%.1f km", km).replace('.', ',');
+    }
+
+    /** Minutos como {@code 5'} o {@code 1'30"}. */
+    private static String minutos(double m) {
+        long segundos = Math.round(m * 60);
+        return segundos % 60 == 0 ? segundos / 60 + "'" : segundos / 60 + "'" + String.format(Locale.ROOT, "%02d", segundos % 60) + "\"";
     }
 
     /** Minutos como {@code 45 min} o {@code 1 h 05 min}, redondeados al minuto. */

@@ -1,6 +1,10 @@
 package com.running.ui;
 
+import com.running.model.BloquePrograma;
 import com.running.model.Corredor;
+import com.running.model.Fase;
+import com.running.model.RitmosMcMillan;
+import com.running.service.calculo.Programa;
 import com.running.pdf.PlanPdf;
 import com.running.model.Distancia;
 import com.running.model.Parametros;
@@ -59,8 +63,8 @@ import panel.cliente.PanelCompartido;
  */
 final class PlanPanel extends JPanel implements Recargable {
 
-    private static final String[] COLUMNAS = {"Sem", "Lunes", "Fase", "Teoría", "Planilla", "Hecho", "Cumpl.",
-            "Baja % (estimado)", "Baja % hecho (estimado)"};
+    private static final String[] COLUMNAS = {"Sem", "Lunes", "Fase", "Teoría (km)", "Planilla (km)", "Hecho (km)",
+            "Cumpl.", "Suave % (estimado)", "Suave % hecho (estimado)"};
 
     private final CicloRepo ciclos;
     private final CorredorRepo corredorRepo;
@@ -74,6 +78,12 @@ final class PlanPanel extends JPanel implements Recargable {
     private final JComboBox<Integer> comboNivel = new JComboBox<>(new Integer[]{1, 2, 3});
     private final JTextField campoFecha = new JTextField(9);
     private final JComboBox<Integer> comboDias = new JComboBox<>(new Integer[]{2, 3, 4, 5, 6, 7});
+    private final JTextField campoInicio = new JTextField(9);
+    private final javax.swing.DefaultListModel<BloquePrograma> bloques = new javax.swing.DefaultListModel<>();
+    private final javax.swing.JList<BloquePrograma> listaBloques = new javax.swing.JList<>(bloques);
+    private final JComboBox<Fase> comboFase = new JComboBox<>(Fase.values());
+    private final javax.swing.JSpinner spinnerSemanas = new javax.swing.JSpinner(
+            new javax.swing.SpinnerNumberModel(4, 1, Programa.MAX_SEMANAS_BLOQUE, 1));
     private final JButton botonPlanCelular = new JButton("Plan al celular");
     private final JButton botonPdf = new JButton("Plan en PDF");
     private final TablaEditable tablaSemanas;
@@ -108,6 +118,14 @@ final class PlanPanel extends JPanel implements Recargable {
         comboNivel.setSelectedItem(2);
         comboDias.setSelectedItem(5);
         campoFecha.setText(EntradaPlan.formatearFecha(LocalDate.now().plusWeeks(12)));
+        campoInicio.setText(EntradaPlan.formatearFecha(EntradaPlan.proximoLunes(LocalDate.now())));
+        comboFase.setRenderer((l, v, i, sel, foco) -> etiqueta(v == null ? "" : Textos.nombre(v), l, sel));
+        listaBloques.setCellRenderer((l, v, i, sel, foco) -> etiqueta((i + 1) + ". " + Textos.nombre(v.fase()) + " · "
+                + v.semanas() + (v.semanas() == 1 ? " semana" : " semanas"), l, sel));
+        listaBloques.setVisibleRowCount(4);
+        bloques.addElement(new BloquePrograma(Fase.BASE, 4));
+        bloques.addElement(new BloquePrograma(Fase.PICO, 4));
+        bloques.addElement(new BloquePrograma(Fase.TAPER, 1));
         comboCiclo.addActionListener(e -> {
             if (!actualizando) elegirCiclo(-1);
         });
@@ -161,6 +179,34 @@ final class PlanPanel extends JPanel implements Recargable {
         pie.add(generar);
         fila1.add(pie);
 
+        fila1.remove(pie);
+        JPanel filaBloques = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        filaBloques.add(par("Inicio (un lunes)", campoInicio));
+        JScrollPane spBloques = new JScrollPane(listaBloques);
+        spBloques.setPreferredSize(new Dimension(230, 80));
+        filaBloques.add(par("Bloques (en orden)", spBloques));
+        JPanel editorBloques = new JPanel(new java.awt.GridLayout(2, 3, 6, 4));
+        JButton agregar = new JButton("Agregar");
+        JButton quitar = new JButton("Quitar");
+        JButton subir = new JButton("Subir");
+        JButton bajar = new JButton("Bajar");
+        editorBloques.add(comboFase);
+        editorBloques.add(spinnerSemanas);
+        editorBloques.add(agregar);
+        editorBloques.add(quitar);
+        editorBloques.add(subir);
+        editorBloques.add(bajar);
+        filaBloques.add(par("Fase y semanas (1 a 5)", editorBloques));
+        filaBloques.add(pie);
+        agregar.addActionListener(e -> bloques.addElement(new BloquePrograma((Fase) comboFase.getSelectedItem(),
+                (Integer) spinnerSemanas.getValue())));
+        quitar.addActionListener(e -> {
+            int i = listaBloques.getSelectedIndex();
+            if (i >= 0) bloques.remove(i);
+        });
+        subir.addActionListener(e -> moverBloque(-1));
+        bajar.addActionListener(e -> moverBloque(1));
+
         JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         botonPlanCelular.addActionListener(e -> planAlCelular());
         JButton importar = new JButton("Importar registro");
@@ -170,6 +216,7 @@ final class PlanPanel extends JPanel implements Recargable {
         botonPdf.addActionListener(e -> planEnPdf());
         fila2.add(botonPdf);
         p.add(fila1);
+        p.add(filaBloques);
         p.add(fila2);
         return p;
     }
@@ -282,6 +329,9 @@ final class PlanPanel extends JPanel implements Recargable {
                 comboNivel.setSelectedItem(p.nivel());
                 comboDias.setSelectedItem(p.dias());
                 campoFecha.setText(EntradaPlan.formatearFecha(p.carrera()));
+                campoInicio.setText(EntradaPlan.formatearFecha(p.inicio()));
+                bloques.clear();
+                p.bloques().forEach(bloques::addElement);
                 parametrosDelCiclo = id;
             }
             analizar();
@@ -300,10 +350,8 @@ final class PlanPanel extends JPanel implements Recargable {
         errorProgreso = null;
         if (plan == null) return;
         try {
-            Corredor c = corredorRepo.cargar();
-            List<Zona> zonas = zonasDelPlan(c);
             List<SalidaRegistro> hechas = registroRepo.listar(cicloId);
-            progreso = ProgresoCiclo.calcular(cicloId, plan, hechas, zonas);
+            progreso = ProgresoCiclo.calcular(cicloId, plan, hechas);
             java.util.Map<String, AnotacionSesion> porSesion = new java.util.HashMap<>();
             for (AnotacionSesion a : registroRepo.listarAnotaciones(cicloId)) porSesion.put(a.idPlan(), a);
             anotaciones = porSesion;
@@ -313,7 +361,24 @@ final class PlanPanel extends JPanel implements Recargable {
     }
 
     private List<Zona> zonasDelPlan(Corredor c) {
-        return Zonas.desdeCorredor(new Corredor(plan.parametros().fcu(), c.ritmosSegKm(), c.marcasManual()));
+        return Zonas.desdeCorredor(c);
+    }
+
+    private void moverBloque(int paso) {
+        int i = listaBloques.getSelectedIndex();
+        int j = i + paso;
+        if (i < 0 || j < 0 || j >= bloques.size()) return;
+        BloquePrograma b = bloques.remove(i);
+        bloques.add(j, b);
+        listaBloques.setSelectedIndex(j);
+    }
+
+    /** Los ritmos del corredor; si no los cargó, un error con el mensaje para el usuario. */
+    private static RitmosMcMillan ritmos(Corredor c) {
+        if (c.ritmos() == null) {
+            throw new IllegalArgumentException("Cargá el PDF de McMillan o tus ritmos en la pestaña Corredor.");
+        }
+        return c.ritmos();
     }
 
     /** La semana de hoy, o la primera. */
@@ -355,22 +420,22 @@ final class PlanPanel extends JPanel implements Recargable {
             semanaTabla.vaciar();
             return;
         }
-        semanaTabla.mostrar(plan.semanas().get(fila), progreso == null ? null : progreso.hechoPorDia(), anotaciones);
+        semanaTabla.mostrar(plan.semanas().get(fila), progreso == null ? null : progreso.hechoPorSesion(), anotaciones);
     }
 
     private Object celdaSemana(int f, int c) {
         SemanaPlan s = plan.semanas().get(f);
         ResumenSemana r = progreso != null && f < progreso.semanas().size() ? progreso.semanas().get(f) : null;
-        boolean hecho = r != null && r.hecho() > 0;
+        boolean hecho = r != null && r.hechoKm() > 0;
         return switch (c) {
             case 0 -> s.semana().numero();
             case 1 -> EntradaPlan.formatearFecha(s.semana().lunes());
-            case 2 -> Textos.nombre(s.semana().fase()) + (s.semana().recuperacion() ? " · recuperación" : "");
-            case 3 -> Textos.duracion(s.teoria());
-            case 4 -> Textos.duracion(s.planilla());
-            case 5 -> r == null ? "—" : Textos.duracion(r.hecho());
+            case 2 -> Textos.nombre(s.semana().fase()) + (s.semana().semanaCarrera() ? " · carrera" : "");
+            case 3 -> Textos.km(s.teoriaKm());
+            case 4 -> Textos.km(s.planillaKm());
+            case 5 -> r == null ? "—" : Textos.km(r.hechoKm());
             case 6 -> hecho ? Textos.porcentaje(r.cumplimiento()) : "—";
-            case 7 -> s.planilla() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—";
+            case 7 -> s.planillaKm() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—";
             default -> r != null && r.evaluable() > 0 ? Textos.porcentaje(r.balanceEstimado()) : "—";
         };
     }
@@ -382,19 +447,18 @@ final class PlanPanel extends JPanel implements Recargable {
             Corredor corredor = corredorRepo.cargar();
             Tablas tablas = tablasRepo.cargar();
             LocalDate carrera = EntradaPlan.leerFecha(campoFecha.getText());
+            LocalDate inicio = EntradaPlan.leerFecha(campoInicio.getText());
             Long existente = opcionElegida().id();
-            // Regenerar un ciclo existente conserva su «hoy»: así las semanas y lo hecho no se corren
-            LocalDate hoy = EntradaPlan.hoyDelCiclo(existente == null ? Optional.empty() : ciclos.cargar(existente),
-                    LocalDate.now());
             Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(), carrera,
-                    (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), corredor, hoy);
+                    (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), inicio,
+                    java.util.Collections.list(bloques.elements()), corredor);
             long id = existente != null ? existente : ciclos.siguienteId();
-            PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, EntradaPlan.ritmoZ2(corredor));
+            PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, corredor.ritmos(), corredor.perfil());
 
             if (existente != null) {
                 int hechas = registroRepo.listar(existente).size();
                 String conservado = hechas == 0 ? "" : "Las " + hechas + (hechas == 1 ? " salida hecha se conserva" : " salidas hechas se conservan")
-                        + " (aparecen como extra si cambió la fecha de la sesión).\n";
+                        + " (siguen en su mismo día de la semana del plan).\n";
                 if (!Avisos.confirmar(this, "Regenerar el ciclo", "Vas a reemplazar el plan del ciclo " + existente
                         + ".\nSe pierden las ediciones que hiciste en sus salidas.\n" + conservado + "\n¿Regenerar?")) {
                     return;
@@ -432,7 +496,8 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             Corredor corredor = corredorRepo.cargar();
             Tablas tablas = tablasRepo.cargar();
-            Optional<SesionGenerada> nueva = EditorSalidaDialog.pedir(this, sesion, tablas, EntradaPlan.ritmoZ2(corredor));
+            Optional<SesionGenerada> nueva = EditorSalidaDialog.pedir(this, sesion, tablas, ritmos(corredor),
+                    corredor.perfil());
             if (nueva.isEmpty()) return;
             ciclos.guardarEdicion(cicloId, nueva.get());
             int fila = Math.max(0, tablaSemanas.getSelectedRow());
@@ -466,7 +531,8 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             Path destino = elegirArchivoParaGuardar("plan-c" + cicloId + ".pdf", "PDF", "pdf");
             if (destino == null) return;
-            PlanPdf.exportar(plan, zonasDelPlan(corredorRepo.cargar()), destino);
+            Corredor c = corredorRepo.cargar();
+            PlanPdf.exportar(plan, ritmos(c), c.perfil(), zonasDelPlan(c), destino);
             estado.accept("PDF guardado en " + destino);
             Avisos.info(this, "Plan en PDF", "Listo:\n" + destino);
         } catch (SQLException | RuntimeException e) {

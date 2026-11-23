@@ -53,23 +53,23 @@ final class ContadoresPanel extends JPanel {
         agregar(i++, "Faltan", dias > 0 ? dias + (dias == 1 ? " día" : " días") : dias == 0 ? "es hoy" : "ya pasó");
         agregar(i++, "Semanas", String.valueOf(plan.semanas().size()));
         agregar(i++, "Salidas planeadas", String.valueOf(plan.semanas().stream()
-                .mapToLong(s -> s.sesiones().stream().filter(x -> !x.dia().carrera()).count()).sum()));
-        double planilla = plan.semanas().stream().mapToDouble(SemanaPlan::planilla).sum();
-        agregar(i++, "Planilla total", Textos.duracion(planilla));
-        agregar(i++, "Pico semanal", Textos.duracion(plan.semanas().stream().mapToDouble(SemanaPlan::planilla)
+                .mapToLong(s -> s.sesiones().stream().filter(x -> x.dia().rol() != com.running.service.calculo.RolDia.CARRERA).count()).sum()));
+        double planilla = plan.semanas().stream().mapToDouble(SemanaPlan::planillaKm).sum();
+        agregar(i++, "Planilla total", Textos.km(planilla));
+        agregar(i++, "Pico semanal", Textos.km(plan.semanas().stream().mapToDouble(SemanaPlan::planillaKm)
                 .max().orElse(0)));
         if (datos == null) {
             agregar(i, "Hecho", "—");
         } else {
             ProgresoCiclo.Totales t = datos.totales();
             agregar(i++, "Salidas hechas", String.valueOf(t.salidas()));
-            agregar(i++, "Tiempo hecho", Textos.duracion(t.minutosHechos()));
+            agregar(i++, "Km hechos", Textos.km(t.kmHechos()) + " · " + Textos.duracion(t.minutosHechos()));
             agregar(i++, "Cumplimiento (ciclo completo)", Textos.porcentaje(t.cumplimiento()));
             agregar(i++, "Cumplimiento hasta hoy", TextosProgreso.cumplimientoHastaHoy(t));
             if (t.fueraDelPlan().salidas() > 0) {
                 agregar(i++, "Fuera del plan", TextosProgreso.fueraDelPlan(t.fueraDelPlan()));
             }
-            agregar(i, "Baja intensidad (estimado)", t.balanceEstimado() == null ? "—" : Textos.porcentaje(t.balanceEstimado()));
+            agregar(i, "Suave (estimado)", t.balanceEstimado() == null ? "—" : Textos.porcentaje(t.balanceEstimado()));
         }
         filas.revalidate();
         filas.repaint();

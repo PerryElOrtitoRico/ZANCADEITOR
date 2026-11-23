@@ -35,16 +35,10 @@ class TextosTest {
     }
 
     @Test
-    void estructura_bloques() {
-        assertEquals("45 min Z2", Textos.estructura(List.of(new Bloque(2, 45.0, null, 1, null, null))));
-        assertEquals("5 km Z2", Textos.estructura(List.of(new Bloque(2, null, 5.0, 1, null, null))));
-        assertEquals("2,5 km Z2", Textos.estructura(List.of(new Bloque(2, null, 2.5, 1, null, null))));
-        assertEquals("10 min Z2; 6 × (3 min Z4 + 2 min Z1); 10 min Z1", Textos.estructura(List.of(
-                new Bloque(2, 10.0, null, 1, null, null),
-                new Bloque(4, 3.0, null, 6, 1, 2.0),
-                new Bloque(1, 10.0, null, 1, null, null))));
-        assertEquals("4 × 8 min Z3", Textos.estructura(List.of(new Bloque(3, 8.0, null, 4, null, null))));
-        assertEquals("", Textos.estructura(List.of()));
+    void bloqueSinPausaYRepetido() {
+        com.running.model.RangoRitmo tempo = new com.running.model.RangoRitmo(362, 374);
+        assertEquals("4 × 8' a 6:02–6:14", Textos.bloque(new Bloque(3, 8.0, null, 4, null, null), tempo, null));
+        assertEquals("2,5 km a 6:02–6:14", Textos.bloque(new Bloque(3, null, 2.5, 1, null, null), tempo, null));
     }
 
     @Test
@@ -59,5 +53,30 @@ class TextosTest {
     void porcentaje() {
         assertEquals("81 %", Textos.porcentaje(0.806));
         assertEquals("0 %", Textos.porcentaje(0));
+    }
+
+    @Test
+    void bloqueConRitmo() {
+        com.running.model.RangoRitmo z1 = new com.running.model.RangoRitmo(438, 471);
+        assertEquals("5' a 7:18–7:51", Textos.bloque(new com.running.model.Bloque(1, 5.0, null, 1, null, null), z1, null));
+        assertEquals("1,6 km a 6:44–7:29", Textos.bloque(new com.running.model.Bloque(2, null, 1.6, 1, null, null),
+                new com.running.model.RangoRitmo(404, 449), null));
+        assertEquals("6 × (1' a 5:02–5:21 / 2' a 7:18–7:51)", Textos.bloque(new com.running.model.Bloque(5, 1.0, null, 6, 1, 2.0),
+                new com.running.model.RangoRitmo(302, 321), z1));
+        assertEquals("6 × (1'30\" a 5:02–5:21 / 2'30\" a 7:18–7:51)", Textos.bloque(
+                new com.running.model.Bloque(5, 1.5, null, 6, 1, 2.5), new com.running.model.RangoRitmo(302, 321), z1));
+    }
+
+    @Test
+    void estructuraDeUnaSalida() {
+        com.running.model.Salida s = MenuSalidas.armar(TipoSalida.FUNDACION, 1, Tablas.originales(),
+                com.running.service.ritmos.RitmosPrueba.ejemplo(), com.running.model.PerfilVelocidad.SPEEDSTER);
+        assertEquals("5' a 7:18–7:51 · 10' a 6:43–7:11 · 5' a 7:18–7:51", Textos.estructura(s));
+    }
+
+    @Test
+    void dia() {
+        assertEquals("Día 2", Textos.dia(new DiaPlan(2, RolDia.RODAJE, null)));
+        assertEquals("Carrera · mar 26/01", Textos.dia(new DiaPlan(0, RolDia.CARRERA, java.time.LocalDate.of(2027, 1, 26))));
     }
 }

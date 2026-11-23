@@ -12,7 +12,7 @@ final class TextosProgreso {
 
     /** El cumplimiento contra lo planeado hasta hoy; «—» si todavía no había nada planeado. */
     static String cumplimientoHastaHoy(ProgresoCiclo.Totales t) {
-        return t.minutosPlanillaHastaHoy() > 0 ? Textos.porcentaje(t.cumplimientoHastaHoy()) : "—";
+        return t.kmPlanillaHastaHoy() > 0 ? Textos.porcentaje(t.cumplimientoHastaHoy()) : "—";
     }
 
     /** «2 salidas · 40 min · 7,0 km»: lo hecho en fechas que no son de ninguna semana del plan. */

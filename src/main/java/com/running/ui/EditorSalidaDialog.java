@@ -1,5 +1,7 @@
 package com.running.ui;
 
+import com.running.model.PerfilVelocidad;
+import com.running.model.RitmosMcMillan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
 import com.running.service.calculo.EditorPlan;
@@ -27,18 +29,20 @@ final class EditorSalidaDialog extends JDialog {
 
     private final SesionGenerada original;
     private final Tablas tablas;
-    private final Integer ritmoZ2;
+    private final RitmosMcMillan ritmos;
+    private final PerfilVelocidad perfil;
     private final JComboBox<TipoSalida> tipo;
     private final JComboBox<Integer> nivel = new JComboBox<>();
     private final JLabel estructura = new JLabel(" ");
     private final JLabel minutos = new JLabel(" ");
     private SesionGenerada resultado;
 
-    private EditorSalidaDialog(Component padre, SesionGenerada original, Tablas tablas, Integer ritmoZ2) {
+    private EditorSalidaDialog(Component padre, SesionGenerada original, Tablas tablas, RitmosMcMillan ritmos, PerfilVelocidad perfil) {
         super(SwingUtilities.getWindowAncestor(padre), "Editar salida", ModalityType.APPLICATION_MODAL);
         this.original = original;
         this.tablas = tablas;
-        this.ritmoZ2 = ritmoZ2;
+        this.ritmos = ritmos;
+        this.perfil = perfil;
         tipo = new JComboBox<>(EditorPlan.tiposEditables(tablas).toArray(new TipoSalida[0]));
         tipo.setRenderer((lista, valor, i, sel, foco) -> {
             JLabel l = new JLabel(valor == null ? "" : Textos.nombre(valor));
@@ -94,8 +98,8 @@ final class EditorSalidaDialog extends JDialog {
     }
 
     /** Muestra el diálogo; vacío si el usuario cancela. */
-    static Optional<SesionGenerada> pedir(Component padre, SesionGenerada sesion, Tablas tablas, Integer ritmoZ2) {
-        EditorSalidaDialog d = new EditorSalidaDialog(padre, sesion, tablas, ritmoZ2);
+    static Optional<SesionGenerada> pedir(Component padre, SesionGenerada sesion, Tablas tablas, RitmosMcMillan ritmos, PerfilVelocidad perfil) {
+        EditorSalidaDialog d = new EditorSalidaDialog(padre, sesion, tablas, ritmos, perfil);
         d.setVisible(true);
         return Optional.ofNullable(d.resultado);
     }
@@ -109,14 +113,14 @@ final class EditorSalidaDialog extends JDialog {
 
     private SesionGenerada armar() {
         return EditorPlan.editar(original, (TipoSalida) tipo.getSelectedItem(), (Integer) nivel.getSelectedItem(),
-                tablas, ritmoZ2);
+                tablas, ritmos, perfil);
     }
 
     private void mostrar() {
         if (nivel.getSelectedItem() == null) return;
         SesionGenerada s = armar();
-        estructura.setText("<html><div style='width:280px'>" + Textos.estructura(s.salida().bloques()) + "</div></html>");
-        minutos.setText(Textos.duracion(s.salida().minutos()));
+        estructura.setText("<html><div style='width:280px'>" + Textos.estructura(s.salida()) + "</div></html>");
+        minutos.setText(Textos.km(s.salida().km()) + " · " + Textos.duracion(s.salida().minutos()));
         pack();
     }
 

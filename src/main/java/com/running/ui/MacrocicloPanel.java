@@ -147,9 +147,9 @@ final class MacrocicloPanel extends JPanel implements Recargable {
                     java.util.Arrays.fill(v, Double.NaN);
                     return v;
                 });
-                valores[lunes.indexOf(p.lunes())] = Math.round(p.planilla() / 6.0) / 10.0; // horas con un decimal
+                valores[lunes.indexOf(p.lunes())] = Math.round(p.planillaKm() * 10) / 10.0;
             }
-            zonaGrafico.add(Graficos.barras("Carga por semana, según la planilla (lunes de cada semana)", "Horas",
+            zonaGrafico.add(Graficos.barras("Volumen por semana, según la planilla (lunes de cada semana)", "km",
                     categorias, series), BorderLayout.CENTER);
         }
         zonaGrafico.revalidate();

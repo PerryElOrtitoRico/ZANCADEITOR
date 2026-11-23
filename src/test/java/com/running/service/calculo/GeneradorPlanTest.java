@@ -120,14 +120,14 @@ class GeneradorPlanTest {
 
     @Test
     void semanaDeCarrera() {
-        PlanGenerado plan = generar(K5, 3, 3, LocalDate.of(2027, 1, 26), new BloquePrograma(BASE, 4),
+        PlanGenerado plan = generar(K5, 3, 3, LocalDate.of(2027, 1, 31), new BloquePrograma(BASE, 4),
                 new BloquePrograma(PICO, 4), new BloquePrograma(TAPER, 1));
         SemanaPlan s = plan.semanas().get(8);
         assertEquals(List.of(PREVIA_CARRERA, PREVIA_CARRERA, RolDia.CARRERA), roles(s));
         assertEquals(25, s.sesiones().get(0).salida().minutos(), 1e-9);
         assertEquals(20, s.sesiones().get(1).salida().minutos(), 1e-9);
         assertEquals(RECUPERACION, s.sesiones().get(0).salida().tipo());
-        assertEquals(LocalDate.of(2027, 1, 26), s.sesiones().get(2).dia().fecha());
+        assertEquals(LocalDate.of(2027, 1, 31), s.sesiones().get(2).dia().fecha());
         assertEquals(TipoSalida.CARRERA, s.sesiones().get(2).salida().tipo());
     }
 
@@ -185,5 +185,21 @@ class GeneradorPlanTest {
         PlanGenerado plan = GeneradorPlan.generar(7, new Parametros(K5, LEJOS, 3, 3, INICIO,
                 List.of(new BloquePrograma(BASE, 1))), t, viejos, SPEEDSTER);
         assertTrue(plan.avisos().contains("Tus ritmos de McMillan tienen más de 8 semanas: conviene actualizarlos."));
+    }
+
+    @Test
+    void carreraMartesTieneUnaSolaPrevia() {
+        PlanGenerado plan = generar(K5, 3, 3, LocalDate.of(2027, 1, 26), new BloquePrograma(BASE, 4),
+                new BloquePrograma(PICO, 4), new BloquePrograma(TAPER, 1));
+        SemanaPlan s = plan.semanas().get(8);
+        assertEquals(List.of(PREVIA_CARRERA, RolDia.CARRERA), roles(s));
+        assertEquals(20, s.sesiones().get(0).salida().minutos(), 1e-9);
+    }
+
+    @Test
+    void carreraLunesSinPrevias() {
+        PlanGenerado plan = generar(K5, 3, 3, LocalDate.of(2027, 1, 25), new BloquePrograma(BASE, 4),
+                new BloquePrograma(PICO, 4), new BloquePrograma(TAPER, 1));
+        assertEquals(List.of(RolDia.CARRERA), roles(plan.semanas().get(8)));
     }
 }

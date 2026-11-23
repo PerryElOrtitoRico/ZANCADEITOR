@@ -12,6 +12,11 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.running.model.Parametros;
+import com.running.model.PerfilVelocidad;
+import com.running.model.RangoRitmo;
+import com.running.model.RitmosMcMillan;
+import com.running.service.calculo.RolDia;
+import com.running.service.ritmos.LectorMcMillan;
 import com.running.model.PlanGenerado;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
@@ -44,17 +49,25 @@ public final class PlanPdf {
     private PlanPdf() {}
 
     /**
+     * @param zonasFc las zonas de FC del corredor, solo como dato (vacía sin FCU: no se muestran)
      * @throws IllegalArgumentException si no se puede escribir el archivo
      */
-    public static void exportar(PlanGenerado plan, List<Zona> zonas, Path destino) {
+    public static void exportar(PlanGenerado plan, RitmosMcMillan ritmos, PerfilVelocidad perfil, List<Zona> zonasFc,
+                                Path destino) {
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 36, 36, 40, 40);
         try {
             PdfWriter.getInstance(doc, salida);
             doc.open();
-            cabecera(doc, plan);
-            doc.add(new Paragraph("Zonas de frecuencia cardíaca", SECCION));
-            doc.add(tablaZonas(zonas));
+            cabecera(doc, plan, ritmos);
+            doc.add(new Paragraph("Ritmos de entrenamiento (McMillan, " + LectorMcMillan.nombre(perfil) + ")", SECCION));
+            doc.add(tablaRitmos(ritmos, perfil));
+            if (!zonasFc.isEmpty()) {
+                doc.add(new Paragraph("Zonas de frecuencia cardíaca (solo como dato)", SECCION));
+                doc.add(tablaZonas(zonasFc));
+            }
+            doc.add(new Paragraph("Los días se hacen en orden, cuando puedas dentro de la semana. Dejá al menos un día "
+                    + "entre la calidad y la larga.", GRIS));
             for (SemanaPlan semana : plan.semanas()) {
                 doc.add(tablaSemana(semana));
             }
@@ -66,12 +79,15 @@ public final class PlanPdf {
         IntercambioArchivos.guardar(destino, salida.toByteArray());
     }
 
-    private static void cabecera(Document doc, PlanGenerado plan) throws DocumentException {
+    private static void cabecera(Document doc, PlanGenerado plan, RitmosMcMillan ritmos) throws DocumentException {
         Parametros p = plan.parametros();
         doc.add(new Paragraph("Plan de entrenamiento · " + Textos.nombre(p.distancia()), TITULO));
+        String bloques = String.join(" + ", p.bloques().stream()
+                .map(b -> Textos.nombre(b.fase()) + " " + b.semanas()).toList());
         Paragraph datos = new Paragraph("Carrera: " + EntradaPlan.formatearFecha(p.carrera()) + "  ·  Nivel " + p.nivel()
-                + "  ·  " + p.dias() + " días por semana  ·  FCU " + p.fcu() + " lpm  ·  "
-                + plan.semanas().size() + " semanas  ·  generado el " + EntradaPlan.formatearFecha(p.hoy()), SUBTITULO);
+                + "  ·  " + p.dias() + " días por semana  ·  Bloques: " + bloques + "  ·  desde el "
+                + EntradaPlan.formatearFecha(p.inicio())
+                + (ritmos.origen() != null ? "  ·  Marca: " + ritmos.origen() : ""), SUBTITULO);
         datos.setSpacingAfter(8);
         doc.add(datos);
         if (!plan.avisos().isEmpty()) {
@@ -81,18 +97,47 @@ public final class PlanPdf {
         }
     }
 
-    private static PdfPTable tablaZonas(List<Zona> zonas) throws DocumentException {
-        PdfPTable t = new PdfPTable(new float[]{1, 4, 3, 3});
-        t.setWidthPercentage(100);
+    private static PdfPTable tablaRitmos(RitmosMcMillan r, PerfilVelocidad perfil) throws DocumentException {
+        PdfPTable t = new PdfPTable(new float[]{1, 4, 3});
+        t.setWidthPercentage(70);
+        t.setHorizontalAlignment(Element.ALIGN_LEFT);
         t.setSpacingBefore(4);
         t.setSpacingAfter(10);
-        for (String h : new String[]{"Zona", "Nombre", "FC (lpm)", "Ritmo (min/km)"}) t.addCell(cabeceraCelda(h));
+        for (String h : new String[]{"Zona", "Ritmo", "min/km"}) t.addCell(cabeceraCelda(h));
+        Object[][] filas = {
+                {"Z1", "Recovery (recuperación, pausas)", r.entrenamiento().get(RitmosMcMillan.RECOVERY)},
+                {"Z2", "Easy (rodajes)", r.entrenamiento().get(RitmosMcMillan.EASY)},
+                {"Z2", "Long (tirada larga)", r.entrenamiento().get(RitmosMcMillan.LONG)},
+                {"Z3", "Tempo", r.entrenamiento().get(RitmosMcMillan.TEMPO)},
+                {"Z3", "Cruise (intervalos de crucero)", r.entrenamiento().get(RitmosMcMillan.CRUISE)},
+                {"Z4", "Speed 1000-1200 m", union(r, perfil, 1000, 1200)},
+                {"Z5", "Speed 400 m", r.speed().get(perfil).get(400)},
+        };
+        for (Object[] f : filas) {
+            t.addCell(celda((String) f[0], TEXTO, Element.ALIGN_LEFT));
+            t.addCell(celda((String) f[1], TEXTO, Element.ALIGN_LEFT));
+            t.addCell(celda(f[2] == null ? "-" : EntradaCorredor.formatearRango((RangoRitmo) f[2]), TEXTO, Element.ALIGN_LEFT));
+        }
+        return t;
+    }
+
+    private static RangoRitmo union(RitmosMcMillan r, PerfilVelocidad perfil, int a, int b) {
+        RangoRitmo x = r.speed().get(perfil).get(a);
+        RangoRitmo y = r.speed().get(perfil).get(b);
+        return new RangoRitmo(Math.min(x.minSegKm(), y.minSegKm()), Math.max(x.maxSegKm(), y.maxSegKm()));
+    }
+
+    private static PdfPTable tablaZonas(List<Zona> zonas) throws DocumentException {
+        PdfPTable t = new PdfPTable(new float[]{1, 4, 3});
+        t.setWidthPercentage(70);
+        t.setHorizontalAlignment(Element.ALIGN_LEFT);
+        t.setSpacingBefore(4);
+        t.setSpacingAfter(10);
+        for (String h : new String[]{"Zona", "Nombre", "FC (lpm)"}) t.addCell(cabeceraCelda(h));
         for (Zona z : zonas) {
             t.addCell(celda("Z" + z.numero(), TEXTO, Element.ALIGN_LEFT));
             t.addCell(celda(z.nombre(), TEXTO, Element.ALIGN_LEFT));
             t.addCell(celda(z.fcMax() == null ? z.fcMin() + "+" : z.fcMin() + "-" + z.fcMax(), TEXTO, Element.ALIGN_LEFT));
-            t.addCell(celda(z.ritmoSegKm() == null ? "-" : EntradaCorredor.formatearRitmo(z.ritmoSegKm()), TEXTO,
-                    Element.ALIGN_LEFT));
         }
         return t;
     }
@@ -100,15 +145,15 @@ public final class PlanPdf {
     /** El título de la semana va dentro de la tabla, así nunca queda solo al final de una página. */
     private static PdfPCell tituloSemana(SemanaPlan s) {
         String titulo = "Semana " + s.semana().numero() + " · " + Textos.nombre(s.semana().fase())
-                + (s.semana().recuperacion() ? " (recuperación)" : "") + " · lunes "
+                + (s.semana().semanaCarrera() ? " (carrera)" : "") + " · lunes "
                 + EntradaPlan.formatearFecha(s.semana().lunes());
-        String carga = "Teoría " + Textos.duracion(s.teoria()) + "  ·  Planilla " + Textos.duracion(s.planilla())
-                + "  ·  Baja intensidad estimada " + Textos.porcentaje(s.balanceBaja());
+        String carga = "Teoría " + Textos.km(s.teoriaKm()) + "  ·  Planilla " + Textos.km(s.planillaKm())
+                + "  ·  Suave estimado " + Textos.porcentaje(s.balanceBaja());
         Paragraph p = new Paragraph();
         p.add(new Phrase(titulo, SECCION));
         p.add(new Phrase("   " + carga, GRIS));
         PdfPCell c = new PdfPCell(p);
-        c.setColspan(4);
+        c.setColspan(5);
         c.setBorder(com.lowagie.text.Rectangle.NO_BORDER);
         c.setPaddingTop(10);
         c.setPaddingBottom(3);
@@ -117,34 +162,34 @@ public final class PlanPdf {
     }
 
     private static PdfPTable tablaSemana(SemanaPlan s) throws DocumentException {
-        PdfPTable t = new PdfPTable(new float[]{2.2f, 3f, 7f, 1.4f});
+        PdfPTable t = new PdfPTable(new float[]{2.2f, 3.2f, 8f, 1.3f, 1.1f});
         t.setWidthPercentage(100);
         t.setKeepTogether(true);
         t.addCell(tituloSemana(s));
-        for (String h : new String[]{"Día", "Salida", "Estructura", "Min"}) t.addCell(cabeceraCelda(h));
-        Map<LocalDate, SesionGenerada> porDia = new HashMap<>();
-        s.sesiones().forEach(x -> porDia.put(x.dia().fecha(), x));
-        for (int i = 0; i < 7; i++) {
-            LocalDate fecha = s.semana().lunes().plusDays(i);
-            String dia = Textos.nombre(fecha.getDayOfWeek()) + " " + fecha.getDayOfMonth() + "/" + fecha.getMonthValue();
-            SesionGenerada x = porDia.get(fecha);
-            if (x == null) {
-                t.addCell(celda(dia, GRIS, Element.ALIGN_LEFT));
-                t.addCell(celda("Descanso", GRIS, Element.ALIGN_LEFT));
-                t.addCell(celda("", GRIS, Element.ALIGN_LEFT));
-                t.addCell(celda("", GRIS, Element.ALIGN_RIGHT));
-            } else if (x.salida().tipo() == TipoSalida.CARRERA) {
-                t.addCell(celda(dia, NEGRITA, Element.ALIGN_LEFT));
+        for (String h : new String[]{"Día", "Salida", "Estructura", "km", "Min"}) t.addCell(cabeceraCelda(h));
+        for (SesionGenerada x : s.sesiones()) {
+            if (x.salida().tipo() == TipoSalida.CARRERA) {
+                t.addCell(celda(Textos.dia(x.dia()), NEGRITA, Element.ALIGN_LEFT));
                 t.addCell(celda("Carrera", NEGRITA, Element.ALIGN_LEFT));
                 t.addCell(celda("", NEGRITA, Element.ALIGN_LEFT));
+                t.addCell(celda(String.format(java.util.Locale.ROOT, "%.1f", x.salida().km()).replace('.', ','), NEGRITA,
+                        Element.ALIGN_RIGHT));
                 t.addCell(celda("", NEGRITA, Element.ALIGN_RIGHT));
-            } else {
-                t.addCell(celda(dia, TEXTO, Element.ALIGN_LEFT));
-                t.addCell(celda(Textos.nombre(x.salida().tipo()) + " (nivel " + x.salida().nivel() + ")", TEXTO,
-                        Element.ALIGN_LEFT));
-                t.addCell(celda(Textos.estructura(x.salida().bloques()), TEXTO, Element.ALIGN_LEFT));
-                t.addCell(celda(String.valueOf(Math.round(x.salida().minutos())), TEXTO, Element.ALIGN_RIGHT));
+                continue;
             }
+            String estructura = Textos.estructura(x.salida());
+            if (x.dia().rol() == RolDia.PREVIA_CARRERA) estructura += " · con 4-6 aceleraciones cortas";
+            t.addCell(celda(Textos.dia(x.dia()), TEXTO, Element.ALIGN_LEFT));
+            t.addCell(celda(Textos.nombre(x.salida().tipo()) + " " + x.salida().nivel(), TEXTO, Element.ALIGN_LEFT));
+            t.addCell(celda(estructura, TEXTO, Element.ALIGN_LEFT));
+            t.addCell(celda(String.format(java.util.Locale.ROOT, "%.1f", x.salida().km()).replace('.', ','), TEXTO,
+                    Element.ALIGN_RIGHT));
+            t.addCell(celda(String.valueOf(Math.round(x.salida().minutos())), TEXTO, Element.ALIGN_RIGHT));
+        }
+        if (s.semana().semanaCarrera()) {
+            PdfPCell nota = celda("El día anterior a la carrera: 20 min suaves o nada.", GRIS, Element.ALIGN_LEFT);
+            nota.setColspan(5);
+            t.addCell(nota);
         }
         return t;
     }

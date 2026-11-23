@@ -39,8 +39,8 @@ import javax.swing.SwingConstants;
  */
 final class ProgresoPanel extends JPanel implements Recargable {
 
-    private static final String[] COLUMNAS = {"Sem", "Fase", "Planilla", "Hecho", "Cumplimiento", "Km hechos",
-            "Baja % plan (estimado)", "Baja % hecho (estimado)"};
+    private static final String[] COLUMNAS = {"Sem", "Fase", "Planilla (km)", "Hecho (km)", "Cumplimiento", "Tiempo hecho",
+            "Suave % plan (estimado)", "Suave % hecho (estimado)"};
     private static final String[] COLUMNAS_MARCAS = {"Distancia", "Ritmo", "Fecha", "Origen"};
 
     private final CicloRepo ciclos;
@@ -158,9 +158,7 @@ final class ProgresoPanel extends JPanel implements Recargable {
                 return;
             }
             corredor = corredorRepo.cargar();
-            List<Zona> zonas = Zonas.desdeCorredor(new Corredor(plan.parametros().fcu(), corredor.ritmosSegKm(),
-                    corredor.marcasManual()));
-            datos = ProgresoCiclo.calcular(o.id(), plan, registroRepo.listar(o.id()), zonas);
+            datos = ProgresoCiclo.calcular(o.id(), plan, registroRepo.listar(o.id()));
         } catch (SQLException | RuntimeException e) {
             // Un registro con fecha inválida llega acá: se muestra el motivo en vez de dejar la pestaña rota
             limpiar("No se pudo analizar lo hecho: " + e.getMessage());
@@ -181,12 +179,12 @@ final class ProgresoPanel extends JPanel implements Recargable {
     private void dibujarTarjetas(ProgresoCiclo.Totales t) {
         tarjetas.removeAll();
         tarjetas.add(tarjeta("Salidas hechas", String.valueOf(t.salidas())));
-        tarjetas.add(tarjeta("Tiempo hecho", Textos.duracion(t.minutosHechos())));
-        tarjetas.add(tarjeta("Tiempo planeado", Textos.duracion(t.minutosPlanilla())));
+        tarjetas.add(tarjeta("Km hechos", Textos.km(t.kmHechos())));
+        tarjetas.add(tarjeta("Km planeados", Textos.km(t.kmPlanilla())));
         tarjetas.add(tarjeta("Cumplimiento (ciclo completo)", Textos.porcentaje(t.cumplimiento())));
         tarjetas.add(tarjeta("Cumplimiento hasta hoy", TextosProgreso.cumplimientoHastaHoy(t)));
-        tarjetas.add(tarjeta("Distancia hecha", String.format(Locale.ROOT, "%.1f km", t.km()).replace('.', ',')));
-        tarjetas.add(tarjeta("Baja intensidad (estimado)", t.balanceEstimado() == null ? "—"
+        tarjetas.add(tarjeta("Tiempo hecho", Textos.duracion(t.minutosHechos())));
+        tarjetas.add(tarjeta("Suave (estimado)", t.balanceEstimado() == null ? "—"
                 : Textos.porcentaje(t.balanceEstimado())));
         if (t.fueraDelPlan().salidas() > 0) {
             tarjetas.add(tarjeta("Fuera del plan", TextosProgreso.fueraDelPlan(t.fueraDelPlan())));
@@ -222,10 +220,10 @@ final class ProgresoPanel extends JPanel implements Recargable {
             ResumenSemana r = datos.semanas().get(i);
             semanas.add("S" + s.semana().numero());
             cumplimiento[i] = Math.round(r.cumplimiento() * 1000) / 10.0;
-            teoria[i] = Math.round(s.teoria());
-            planilla[i] = Math.round(s.planilla());
-            hecho[i] = Math.round(r.hecho());
-            bajaPlan[i] = s.planilla() > 0 ? Math.round(s.balanceBaja() * 1000) / 10.0 : Double.NaN;
+            teoria[i] = Math.round(s.teoriaKm() * 10) / 10.0;
+            planilla[i] = Math.round(s.planillaKm() * 10) / 10.0;
+            hecho[i] = Math.round(r.hechoKm() * 10) / 10.0;
+            bajaPlan[i] = s.planillaKm() > 0 ? Math.round(s.balanceBaja() * 1000) / 10.0 : Double.NaN;
             bajaHecho[i] = r.evaluable() > 0 ? Math.round(r.balanceEstimado() * 1000) / 10.0 : Double.NaN;
         }
         reemplazar(panelCumplimiento, Graficos.barras("Cumplimiento por semana (hecho / planilla)", "%", semanas,
@@ -234,11 +232,11 @@ final class ProgresoPanel extends JPanel implements Recargable {
         carga.put("Teoría", teoria);
         carga.put("Planilla", planilla);
         carga.put("Hecho", hecho);
-        reemplazar(panelCarga, Graficos.barras("Carga por semana", "Minutos", semanas, carga));
+        reemplazar(panelCarga, Graficos.barras("Volumen por semana", "km", semanas, carga));
         Map<String, double[]> balance = new LinkedHashMap<>();
         balance.put("Plan (estimado)", bajaPlan);
         balance.put("Hecho (estimado)", bajaHecho);
-        reemplazar(panelBalance, Graficos.lineas("Balance estimado: % del tiempo en baja intensidad", "% en Z1 y Z2",
+        reemplazar(panelBalance, Graficos.lineas("Balance estimado: % del tiempo suave", "% en Z1 y Z2",
                 semanas, balance, 0, 100));
 
         Map<String, List<Marca>> marcas = new LinkedHashMap<>();
@@ -262,11 +260,11 @@ final class ProgresoPanel extends JPanel implements Recargable {
         for (int i = 0; i < plan.semanas().size(); i++) {
             SemanaPlan s = plan.semanas().get(i);
             ResumenSemana r = datos.semanas().get(i);
-            boolean hay = r.hecho() > 0;
+            boolean hay = r.hechoKm() > 0;
             filasSemanas.add(new Object[]{s.semana().numero(), Textos.nombre(s.semana().fase()),
-                    Textos.duracion(s.planilla()), Textos.duracion(r.hecho()), hay ? Textos.porcentaje(r.cumplimiento()) : "—",
-                    String.format(Locale.ROOT, "%.1f", r.kmHechos()).replace('.', ','),
-                    s.planilla() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—",
+                    Textos.km(s.planillaKm()), Textos.km(r.hechoKm()), hay ? Textos.porcentaje(r.cumplimiento()) : "—",
+                    Textos.duracion(r.minutosHechos()),
+                    s.planillaKm() > 0 ? Textos.porcentaje(s.balanceBaja()) : "—",
                     r.evaluable() > 0 ? Textos.porcentaje(r.balanceEstimado()) : "—"});
         }
         tablaSemanas.refrescar();

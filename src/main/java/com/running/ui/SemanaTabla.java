@@ -6,6 +6,7 @@ import com.running.registro.EscalaFinal;
 import com.running.registro.EscalaLlegada;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
+import com.running.service.calculo.RolDia;
 import com.running.service.analisis.ProgresoCiclo;
 import com.running.service.calculo.EntradaPlan;
 import com.running.service.calculo.Textos;
@@ -33,15 +34,15 @@ final class SemanaTabla extends JPanel {
     private final TablaEditable tabla;
     private final Consumer<SesionGenerada> alEditar;
 
-    /** Un día de la semana: su fecha, la salida (null si descansa) y lo hecho (null si no hay nada). */
-    private record Fila(LocalDate fecha, SesionGenerada sesion, ProgresoCiclo.Hecho hecho, AnotacionSesion anotacion) {}
+    /** Un día del plan: la salida y lo hecho (null si no hay nada). */
+    private record Fila(SesionGenerada sesion, ProgresoCiclo.Hecho hecho, AnotacionSesion anotacion) {}
 
     private final List<Fila> filas = new ArrayList<>();
 
     SemanaTabla(Consumer<SesionGenerada> alEditar) {
         super(new BorderLayout(0, 6));
         this.alEditar = alEditar;
-        tabla = new TablaEditable(new String[]{"Día", "Salida planificada", "Estructura", "Min", "Hecho (min)",
+        tabla = new TablaEditable(new String[]{"Día", "Salida planificada", "Estructura con ritmos", "km", "Hecho (km)",
                 "Cómo empecé", "Cómo terminé"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
@@ -65,7 +66,7 @@ final class SemanaTabla extends JPanel {
         }, () -> { });
         tabla.getColumnModel().getColumn(0).setPreferredWidth(110);
         tabla.getColumnModel().getColumn(1).setPreferredWidth(190);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(300);
+        tabla.getColumnModel().getColumn(2).setPreferredWidth(420);
         tabla.getColumnModel().getColumn(3).setPreferredWidth(50);
         tabla.getColumnModel().getColumn(4).setPreferredWidth(90);
         tabla.getColumnModel().getColumn(5).setPreferredWidth(230);
@@ -108,23 +109,24 @@ final class SemanaTabla extends JPanel {
     }
 
     /**
-     * {@code hechoPorDia} puede ser null si no se pudo analizar lo hecho; {@code anotaciones} (por id de la sesión)
+     * {@code hechoPorSesion} puede ser null si no se pudo analizar lo hecho; {@code anotaciones} (por id de la sesión)
      * trae cómo empecé y cómo terminé.
      */
-    void mostrar(SemanaPlan semana, Map<LocalDate, ProgresoCiclo.Hecho> hechoPorDia,
+    void mostrar(SemanaPlan semana, Map<String, ProgresoCiclo.Hecho> hechoPorSesion,
                  Map<String, AnotacionSesion> anotaciones) {
         filas.clear();
-        for (int i = 0; i < 7; i++) {
-            LocalDate fecha = semana.semana().lunes().plusDays(i);
-            SesionGenerada s = semana.sesiones().stream().filter(x -> x.dia().fecha().equals(fecha)).findFirst().orElse(null);
-            filas.add(new Fila(fecha, s, hechoPorDia == null ? null : hechoPorDia.get(fecha),
-                    s == null || anotaciones == null ? null : anotaciones.get(s.id())));
+        for (SesionGenerada s : semana.sesiones()) {
+            filas.add(new Fila(s, hechoPorSesion == null ? null : hechoPorSesion.get(s.id()),
+                    anotaciones == null ? null : anotaciones.get(s.id())));
         }
         titulo.setText("Semana " + semana.semana().numero() + " · " + Textos.nombre(semana.semana().fase())
-                + (semana.semana().recuperacion() ? " (recuperación)" : "") + " · lunes "
+                + (semana.semana().semanaCarrera() ? " (carrera)" : "") + " · lunes "
                 + EntradaPlan.formatearFecha(semana.semana().lunes()));
-        balance.setText("Planilla " + Textos.duracion(semana.planilla()) + " · baja intensidad estimada "
-                + Textos.porcentaje(semana.balanceBaja()));
+        balance.setText("<html>Planilla " + Textos.km(semana.planillaKm()) + " · suave estimado "
+                + Textos.porcentaje(semana.balanceBaja()) + "<br>Los días se hacen en orden, cuando puedas. Dejá al menos"
+                + " un día entre la calidad y la larga."
+                + (semana.semana().semanaCarrera() ? " El día anterior a la carrera: 20 min suaves o nada." : "")
+                + "</html>");
         tabla.refrescar();
         actualizarBoton();
     }
@@ -132,12 +134,14 @@ final class SemanaTabla extends JPanel {
     private static Object celda(Fila f, int col) {
         SesionGenerada s = f.sesion();
         return switch (col) {
-            case 0 -> Textos.nombre(f.fecha().getDayOfWeek()) + " " + f.fecha().getDayOfMonth() + "/" + f.fecha().getMonthValue();
-            case 1 -> s == null ? "Descanso" : s.salida().tipo() == TipoSalida.CARRERA ? "Carrera"
-                    : Textos.nombre(s.salida().tipo()) + " (nivel " + s.salida().nivel() + ")";
-            case 2 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Textos.estructura(s.salida().bloques());
-            case 3 -> s == null || s.salida().tipo() == TipoSalida.CARRERA ? "" : Math.round(s.salida().minutos());
-            case 4 -> f.hecho() == null ? "" : Math.round(f.hecho().minutos());
+            case 0 -> Textos.dia(s.dia());
+            case 1 -> s.salida().tipo() == TipoSalida.CARRERA ? "Carrera"
+                    : Textos.nombre(s.salida().tipo()) + " " + s.salida().nivel();
+            case 2 -> s.salida().tipo() == TipoSalida.CARRERA ? ""
+                    : Textos.estructura(s.salida()) + (s.dia().rol() == RolDia.PREVIA_CARRERA ? " · con 4-6 aceleraciones" : "");
+            case 3 -> Textos.km(s.salida().km()) + (s.salida().tipo() == TipoSalida.CARRERA ? ""
+                    : " · " + Math.round(s.salida().minutos()) + "'");
+            case 4 -> f.hecho() == null ? "" : Textos.km(f.hecho().km());
             case 5 -> f.anotacion() == null || f.anotacion().comoLlegue() == null ? "" : textoLlegada(f.anotacion().comoLlegue());
             default -> textoFinal(f);
         };
@@ -167,7 +171,7 @@ final class SemanaTabla extends JPanel {
         int fila = tabla.getSelectedRow();
         if (fila < 0 || fila >= filas.size()) return null;
         SesionGenerada s = filas.get(fila).sesion();
-        return s == null || s.dia().carrera() ? null : s;
+        return s.dia().rol() == RolDia.CARRERA ? null : s;
     }
 
     private void actualizarBoton() {

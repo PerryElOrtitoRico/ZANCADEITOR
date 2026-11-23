@@ -5,11 +5,13 @@ import com.running.model.Bloque;
 import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.TipoSalida;
-import com.running.service.calculo.MenuSalidas;
-import com.running.service.calculo.NivelPlan;
+import com.running.service.calculo.CalidadFase;
+import com.running.service.calculo.Multiplicadores;
 import com.running.service.calculo.NivelSalida;
 import com.running.service.calculo.Rango;
-import com.running.service.calculo.ReglaCalidad;
+import com.running.service.calculo.ReglaLarga;
+import com.running.service.calculo.RitmoZona;
+import com.running.service.calculo.Textos;
 import com.running.service.calculo.Tablas;
 import com.running.service.calculo.ValidadorTablas;
 import com.running.service.datos.TablasRepo;
@@ -38,7 +40,6 @@ import javax.swing.table.DefaultTableModel;
 final class PlantillasPanel extends JPanel {
 
     private static final Gson GSON = new Gson();
-    private static final String[] DIAS = {"Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"};
 
     private final TablasRepo repo;
     private final Consumer<String> estado;
@@ -150,13 +151,11 @@ final class PlantillasPanel extends JPanel {
         int sel = Math.max(0, pestanas.getSelectedIndex());
         tablas.clear();
         pestanas.removeAll();
-        pestanas.addTab("Planes", envolver(tablaPlanes()));
-        pestanas.addTab("Factor de días", envolver(tablaFactorDias()));
-        pestanas.addTab("Descansos", envolver(tablaDescansos()));
-        pestanas.addTab("Reparto", envolver(tablaReparto()));
+        pestanas.addTab("Volumen", envolver(tablaMultiplicadores()));
+        pestanas.addTab("Larga", envolver(tablaLarga()));
         pestanas.addTab("Balance", envolver(tablaBalance()));
-        pestanas.addTab("Recuperación y taper", envolver(tablaRecuperacionYTaper()));
         pestanas.addTab("Calidad", envolver(tablaCalidad()));
+        pestanas.addTab("Zona → ritmo", envolver(tablaRitmoZona()));
         pestanas.addTab("Menú de salidas", envolverMenu());
         pestanas.setSelectedIndex(Math.min(sel, pestanas.getTabCount() - 1));
     }
@@ -182,164 +181,106 @@ final class PlantillasPanel extends JPanel {
 
     private static final String NUMERO_INVALIDO = "Escribí un número (con coma o punto decimal).";
 
-    private TablaEditable tablaPlanes() {
+    private TablaEditable tablaMultiplicadores() {
         List<Object[]> filas = new ArrayList<>();
-        for (Distancia d : Distancia.values()) {
-            if (t.planes().get(d) == null) continue;
-            for (int n : new java.util.TreeSet<>(t.planes().get(d).niveles().keySet())) filas.add(new Object[]{d, n});
+        for (Distancia dist : Distancia.values()) {
+            for (int n = 1; n <= 3; n++) filas.add(new Object[]{dist, n});
         }
-        return new TablaEditable(new String[]{"Distancia", "Nivel", "Semanas base", "Semanas pico", "Semanas taper",
-                "Carga inicial (min)", "Carga pico (min)", "Larga inicial (nivel)", "Larga máxima (nivel)"}, new TablaEditable.Celdas() {
-            private NivelPlan nivel(int f) {
-                return t.planes().get((Distancia) filas.get(f)[0]).niveles().get((Integer) filas.get(f)[1]);
-            }
-
-            @Override
-            public int filas() {
-                return filas.size();
-            }
-
-            @Override
-            public Object leer(int f, int c) {
-                NivelPlan n = nivel(f);
-                return switch (c) {
-                    case 0 -> filas.get(f)[0];
-                    case 1 -> filas.get(f)[1];
-                    case 2 -> n.base();
-                    case 3 -> n.pico();
-                    case 4 -> n.taper();
-                    case 5 -> n.cargaInicial();
-                    case 6 -> n.cargaPico();
-                    case 7 -> n.largaInicial();
-                    default -> n.largaMaxima();
-                };
-            }
-
-            @Override
-            public boolean editable(int f, int c) {
-                return c >= 2;
-            }
-
-            @Override
-            public String escribir(int f, int c, String valor) {
-                int v;
-                try {
-                    v = Integer.parseInt(valor.trim());
-                } catch (NumberFormatException e) {
-                    return "Escribí un número entero.";
-                }
-                if (v < 0) return "No puede ser negativo.";
-                NivelPlan n = nivel(f);
-                int[] x = {n.base(), n.pico(), n.taper(), n.cargaInicial(), n.cargaPico(), n.largaInicial(),
-                        n.largaMaxima()};
-                x[c - 2] = v;
-                NivelPlan nuevo = new NivelPlan(x[0], x[1], x[2], x[3], x[4], x[5], x[6]);
-                t.planes().get((Distancia) filas.get(f)[0]).niveles().put((Integer) filas.get(f)[1], nuevo);
-                return null;
-            }
-        }, this::cambio);
-    }
-
-    private TablaEditable tablaFactorDias() {
-        List<Integer> dias = List.of(2, 3, 4, 5, 6, 7);
-        return new TablaEditable(new String[]{"Días por semana", "Factor de la carga"}, new TablaEditable.Celdas() {
-            @Override
-            public int filas() {
-                return dias.size();
-            }
-
-            @Override
-            public Object leer(int f, int c) {
-                if (c == 0) return dias.get(f);
-                Double v = t.factorDias().get(dias.get(f));
-                return v == null ? "" : texto(v);
-            }
-
-            @Override
-            public boolean editable(int f, int c) {
-                return c == 1;
-            }
-
-            @Override
-            public String escribir(int f, int c, String valor) {
-                Double v = leerNumero(valor);
-                if (v == null) return NUMERO_INVALIDO;
-                t.factorDias().put(dias.get(f), v);
-                return null;
-            }
-        }, this::cambio);
-    }
-
-    private TablaEditable tablaDescansos() {
-        List<Integer> dias = List.of(2, 3, 4, 5, 6, 7);
-        return new TablaEditable(new String[]{"Días por semana", "Días de descanso (0 = lunes … 6 = domingo)"},
+        return new TablaEditable(new String[]{"Distancia", "Nivel", "Base (× km de la carrera)", "Pico", "Taper"},
                 new TablaEditable.Celdas() {
+                    private Multiplicadores m(int f) {
+                        return t.multiplicadores().get((Distancia) filas.get(f)[0]).get((Integer) filas.get(f)[1]);
+                    }
+
                     @Override
                     public int filas() {
-                        return dias.size();
+                        return filas.size();
                     }
 
                     @Override
                     public Object leer(int f, int c) {
-                        if (c == 0) return dias.get(f);
-                        List<Integer> d = t.descansos().get(dias.get(f));
-                        return d == null ? "" : d.toString().replaceAll("[\\[\\]]", "");
+                        if (c == 0) return Textos.nombre((Distancia) filas.get(f)[0]);
+                        if (c == 1) return filas.get(f)[1];
+                        Multiplicadores m = m(f);
+                        return m == null ? "" : texto(c == 2 ? m.base() : c == 3 ? m.pico() : m.taper());
                     }
 
                     @Override
                     public boolean editable(int f, int c) {
-                        return c == 1;
+                        return c >= 2 && m(f) != null;
                     }
 
                     @Override
                     public String escribir(int f, int c, String valor) {
-                        List<Integer> nuevos = new ArrayList<>();
-                        for (String parte : valor.split("[,\\s]+")) {
-                            if (parte.isEmpty()) continue;
-                            try {
-                                nuevos.add(Integer.parseInt(parte));
-                            } catch (NumberFormatException e) {
-                                return "Escribí los días como números separados por comas, por ejemplo 0, 2, 5.";
-                            }
-                        }
-                        t.descansos().put(dias.get(f), nuevos);
+                        Double v = leerNumero(valor);
+                        if (v == null) return NUMERO_INVALIDO;
+                        Multiplicadores m = m(f);
+                        Multiplicadores nuevo = c == 2 ? new Multiplicadores(v, m.pico(), m.taper())
+                                : c == 3 ? new Multiplicadores(m.base(), v, m.taper()) : new Multiplicadores(m.base(), m.pico(), v);
+                        t.multiplicadores().get((Distancia) filas.get(f)[0]).put((Integer) filas.get(f)[1], nuevo);
                         return null;
                     }
                 }, this::cambio);
     }
 
-    private TablaEditable tablaReparto() {
-        return new TablaEditable(new String[]{"Día", "Fracción de la carga semanal"}, new TablaEditable.Celdas() {
+    /** Fracciones de la larga y, por distancia, sus topes y los días mínimos entre la última larga y la carrera. */
+    private TablaEditable tablaLarga() {
+        return new TablaEditable(new String[]{"Distancia", "Larga mín. (fracción)", "Larga máx. (fracción)",
+                "Tope (km)", "Tope (min)", "Días mínimos antes de la carrera"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
-                return DIAS.length + 1;
+                return Distancia.values().length;
             }
 
             @Override
             public Object leer(int f, int c) {
-                if (f == DIAS.length) {
-                    return c == 0 ? "Total (tiene que dar 1)" : texto(Arrays.stream(t.repartoDias()).sum());
-                }
-                return c == 0 ? DIAS[f] : f < t.repartoDias().length ? texto(t.repartoDias()[f]) : "";
+                Distancia dist = Distancia.values()[f];
+                ReglaLarga l = t.larga();
+                return switch (c) {
+                    case 0 -> Textos.nombre(dist);
+                    case 1 -> texto(l.minFraccion());
+                    case 2 -> texto(l.maxFraccion());
+                    case 3 -> l.topeKm().containsKey(dist) ? texto(l.topeKm().get(dist)) : "";
+                    case 4 -> l.topeMinutos().containsKey(dist) ? texto(l.topeMinutos().get(dist)) : "";
+                    default -> l.diasMinimosAntesCarrera().getOrDefault(dist, 0);
+                };
             }
 
             @Override
             public boolean editable(int f, int c) {
-                return c == 1 && f < DIAS.length && f < t.repartoDias().length;
+                return c > 0;
             }
 
             @Override
             public String escribir(int f, int c, String valor) {
-                Double v = leerNumero(valor);
-                if (v == null) return NUMERO_INVALIDO;
-                t.repartoDias()[f] = v;
+                Distancia dist = Distancia.values()[f];
+                ReglaLarga l = t.larga();
+                Double v = valor.isBlank() && (c == 3 || c == 4) ? null : leerNumero(valor);
+                if (v == null && !(c == 3 || c == 4)) return NUMERO_INVALIDO;
+                java.util.Map<Distancia, Double> topeKm = new java.util.EnumMap<>(Distancia.class);
+                topeKm.putAll(l.topeKm());
+                java.util.Map<Distancia, Double> topeMin = new java.util.EnumMap<>(Distancia.class);
+                topeMin.putAll(l.topeMinutos());
+                java.util.Map<Distancia, Integer> dias = new java.util.EnumMap<>(Distancia.class);
+                dias.putAll(l.diasMinimosAntesCarrera());
+                double min = l.minFraccion();
+                double max = l.maxFraccion();
+                switch (c) {
+                    case 1 -> min = v;
+                    case 2 -> max = v;
+                    case 3 -> { if (v == null) topeKm.remove(dist); else topeKm.put(dist, v); }
+                    case 4 -> { if (v == null) topeMin.remove(dist); else topeMin.put(dist, v); }
+                    default -> dias.put(dist, (int) Math.round(v));
+                }
+                t = new Tablas(t.multiplicadores(), new ReglaLarga(min, max, topeKm, topeMin, dias), t.balance(),
+                        t.calidad(), t.ritmoZona(), t.menu());
                 return null;
             }
         }, this::cambio);
     }
 
     private TablaEditable tablaBalance() {
-        return new TablaEditable(new String[]{"Fase", "Mínimo (fracción en baja intensidad)", "Máximo"},
+        return new TablaEditable(new String[]{"Fase", "Mínimo (fracción de tiempo suave)", "Máximo"},
                 new TablaEditable.Celdas() {
                     @Override
                     public int filas() {
@@ -369,54 +310,9 @@ final class PlantillasPanel extends JPanel {
                 }, this::cambio);
     }
 
-    /** Factor de recuperación y factores de taper, que viven juntos en una tabla. */
-    private TablaEditable tablaRecuperacionYTaper() {
-        String[] nombres = {"Semana de recuperación", "Taper de 1 semana", "Taper de 2 semanas"};
-        return new TablaEditable(new String[]{"Concepto", "Factor (semana 1)", "Factor (semana 2)"},
-                new TablaEditable.Celdas() {
-                    private double[] fila(int f) {
-                        return switch (f) {
-                            case 0 -> new double[]{t.factorRecuperacion()};
-                            case 1 -> t.taper1();
-                            default -> t.taper2();
-                        };
-                    }
-
-                    @Override
-                    public int filas() {
-                        return nombres.length;
-                    }
-
-                    @Override
-                    public Object leer(int f, int c) {
-                        if (c == 0) return nombres[f];
-                        double[] v = fila(f);
-                        return c - 1 < v.length ? texto(v[c - 1]) : "";
-                    }
-
-                    @Override
-                    public boolean editable(int f, int c) {
-                        return c > 0 && c - 1 < fila(f).length;
-                    }
-
-                    @Override
-                    public String escribir(int f, int c, String valor) {
-                        Double v = leerNumero(valor);
-                        if (v == null) return NUMERO_INVALIDO;
-                        if (f == 0) {
-                            // El factor de recuperación es un componente final del record: se arma uno nuevo
-                            t = new Tablas(t.planes(), t.factorDias(), t.descansos(), t.repartoDias(), v, t.taper1(),
-                                    t.taper2(), t.balance(), t.calidad(), t.menu());
-                        } else {
-                            fila(f)[c - 1] = v;
-                        }
-                        return null;
-                    }
-                }, this::cambio);
-    }
-
+    /** Las calidades de cada fase y grupo, como nombres de tipo separados por coma (se alternan en ese orden). */
     private TablaEditable tablaCalidad() {
-        TablaEditable tabla = new TablaEditable(new String[]{"Fase", "Distancia", "Martes", "Viernes"},
+        return new TablaEditable(new String[]{"Fase", "Distancias", "Calidades (se alternan en este orden)"},
                 new TablaEditable.Celdas() {
                     @Override
                     public int filas() {
@@ -425,43 +321,80 @@ final class PlantillasPanel extends JPanel {
 
                     @Override
                     public Object leer(int f, int c) {
-                        ReglaCalidad r = t.calidad().get(f);
+                        CalidadFase r = t.calidad().get(f);
                         return switch (c) {
-                            case 0 -> r.fase();
-                            case 1 -> r.distancia();
-                            case 2 -> r.martes();
-                            default -> r.viernes();
+                            case 0 -> Textos.nombre(r.fase());
+                            case 1 -> r.grupo() == Tablas.GrupoDistancia.CORTA ? "5K y 10K" : "Media y maratón";
+                            default -> String.join(", ", r.tipos().stream().map(TipoSalida::name).toList());
                         };
                     }
 
                     @Override
                     public boolean editable(int f, int c) {
-                        return c >= 2;
+                        return c == 2;
                     }
 
                     @Override
                     public String escribir(int f, int c, String valor) {
-                        ReglaCalidad r = t.calidad().get(f);
-                        TipoSalida tipo;
-                        try {
-                            tipo = TipoSalida.valueOf(valor);
-                        } catch (IllegalArgumentException e) {
-                            return "Tipo de salida desconocido.";
+                        List<TipoSalida> tipos = new ArrayList<>();
+                        for (String parte : valor.split(",")) {
+                            if (parte.isBlank()) continue;
+                            try {
+                                tipos.add(TipoSalida.valueOf(parte.trim().toUpperCase(java.util.Locale.ROOT)));
+                            } catch (IllegalArgumentException e) {
+                                return "Tipo de salida desconocido: " + parte.trim() + ".";
+                            }
                         }
-                        t.calidad().set(f, c == 2 ? new ReglaCalidad(r.fase(), r.distancia(), tipo, r.viernes())
-                                : new ReglaCalidad(r.fase(), r.distancia(), r.martes(), tipo));
+                        if (tipos.isEmpty()) return "Poné al menos un tipo de salida.";
+                        CalidadFase r = t.calidad().get(f);
+                        t.calidad().set(f, new CalidadFase(r.fase(), r.grupo(), List.copyOf(tipos)));
                         return null;
                     }
                 }, this::cambio);
-        tabla.conOpciones(2, TipoSalida.values());
-        tabla.conOpciones(3, TipoSalida.values());
-        return tabla;
+    }
+
+    /** Qué ritmo de McMillan corresponde a cada zona (y a cada tipo, si tiene una regla propia). */
+    private TablaEditable tablaRitmoZona() {
+        return new TablaEditable(new String[]{"Zona", "Tipo (vacío = todos)", "Ritmo de McMillan"},
+                new TablaEditable.Celdas() {
+                    @Override
+                    public int filas() {
+                        return t.ritmoZona().size();
+                    }
+
+                    @Override
+                    public Object leer(int f, int c) {
+                        RitmoZona r = t.ritmoZona().get(f);
+                        return switch (c) {
+                            case 0 -> "Z" + r.zona();
+                            case 1 -> r.tipo() == null ? "" : r.tipo().name();
+                            default -> r.clave();
+                        };
+                    }
+
+                    @Override
+                    public boolean editable(int f, int c) {
+                        return c == 2;
+                    }
+
+                    @Override
+                    public String escribir(int f, int c, String valor) {
+                        String clave = valor.trim().toUpperCase(java.util.Locale.ROOT);
+                        if (!clave.matches("RECOVERY|EASY|LONG|BAKKEN|STEADY|TEMPO|TEMPO_INTERVALS|CRUISE|THRESHOLD|CV|VO2MAX"
+                                + "|SPEED:\\d+(\\+\\d+)*")) {
+                            return "Usá RECOVERY, EASY, LONG, TEMPO, CRUISE… o SPEED:400 / SPEED:1000+1200.";
+                        }
+                        RitmoZona r = t.ritmoZona().get(f);
+                        t.ritmoZona().set(f, new RitmoZona(r.zona(), r.tipo(), clave));
+                        return null;
+                    }
+                }, this::cambio);
     }
 
     // ---- menú de salidas (solo lectura) --------------------------------------------------------------------
 
     private JComponent envolverMenu() {
-        DefaultTableModel modelo = new DefaultTableModel(new String[]{"Tipo", "Nivel", "Minutos", "Bloques"}, 0) {
+        DefaultTableModel modelo = new DefaultTableModel(new String[]{"Tipo", "Nivel", "Bloques"}, 0) {
             @Override
             public boolean isCellEditable(int f, int c) {
                 return false;
@@ -471,21 +404,15 @@ final class PlantillasPanel extends JPanel {
             List<NivelSalida> niveles = t.menu().get(tipo);
             if (niveles == null) continue;
             for (NivelSalida n : niveles) {
-                String minutos;
-                try {
-                    minutos = texto(Math.round(MenuSalidas.armar(tipo, n.nivel(), t, null).minutos() * 10) / 10.0);
-                } catch (RuntimeException e) {
-                    minutos = "—";
-                }
-                modelo.addRow(new Object[]{tipo, n.nivel(), minutos, describir(n.bloques())});
+                modelo.addRow(new Object[]{Textos.nombre(tipo), n.nivel(), describir(n.bloques())});
             }
         }
         JTable tabla = new JTable(modelo);
         Estilo.ajustarTabla(tabla);
-        tabla.getColumnModel().getColumn(3).setPreferredWidth(600);
+        tabla.getColumnModel().getColumn(2).setPreferredWidth(600);
 
-        JLabel nota = new JLabel("Solo lectura: el menú tiene hasta 40 bloques por nivel y todavía no se edita acá. "
-                + "Los minutos de los bloques en km usan un ritmo de referencia.");
+        JLabel nota = new JLabel("Solo lectura: es la hoja Tipos. Cada zona se corre al ritmo de McMillan de la pestaña "
+                + "«Zona → ritmo».");
         nota.setForeground(Estilo.GRIS);
         nota.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JPanel p = new JPanel(new BorderLayout());

@@ -256,7 +256,9 @@ public final class GeneradorPlan {
     }
 
     private List<SesionGenerada> semanaCarrera(long cicloId, Semana s) {
-        int previas = Math.min(2, p.dias() - 1);
+        // Solo caben los días de esa semana que quedan antes de la carrera (una carrera el martes deja solo el lunes).
+        int diasAntes = (int) ChronoUnit.DAYS.between(s.lunes(), p.carrera());
+        int previas = Math.min(Math.min(2, p.dias() - 1), diasAntes);
         List<SesionGenerada> sesiones = new ArrayList<>();
         for (int i = 0; i < previas; i++) {
             double minutos = MINUTOS_PREVIA[previas == 1 ? 1 : i];
