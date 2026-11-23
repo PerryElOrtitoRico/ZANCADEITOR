@@ -1,378 +1,316 @@
 package com.running.service.calculo;
 
-import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.Parametros;
+import com.running.model.PerfilVelocidad;
 import com.running.model.PlanGenerado;
+import com.running.model.RitmosMcMillan;
 import com.running.model.Salida;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
-import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalInt;
 
-/** Une ciclo, carga, microciclo y menú en un plan completo. */
+/** Arma el plan: bloques → semanas → volumen → larga, calidades y rodajes, con los ritmos del corredor. */
 public final class GeneradorPlan {
 
-    /** Un día de la semana con su salida elegida; el nivel de las de calidad se puede ajustar. */
+    private static final double TOLERANCIA = 1e-9;
+    /** Un rodaje de menos de estos minutos a ritmo fácil es de recuperación. */
+    private static final double MINUTOS_MINIMOS_FUNDACION = 30;
+    /** Niveles que el ajuste de balance puede mover la calidad respecto de su progresión. */
+    private static final int MARGEN_BALANCE = 2;
+    private static final int DIAS_RITMOS_VIEJOS = 56;
+    private static final double[] MINUTOS_PREVIA = {25, 20};
+
+    /** Último nivel de un tipo de calidad dentro de una fase, para subirlo de a uno. */
+    private record Progreso(Fase fase, int nivel) {}
+
+    /** Una salida elegida que el ajuste de balance puede mover. */
     private static final class Casillero {
-        final DiaPlan dia;
+        RolDia rol;
         TipoSalida tipo;
         int nivel;
-        final boolean ajustable;
-        /** Es la larga del domingo (no lo es el domingo previo a una carrera). */
-        final boolean largo;
-        /** Nivel que dejó la progresión; el ajuste de balance no se aleja más de MARGEN_BALANCE de él. */
         int nivelBase;
 
-        Casillero(DiaPlan dia, TipoSalida tipo, int nivel, boolean ajustable, boolean largo) {
-            this.dia = dia;
-            this.largo = largo;
+        Casillero(RolDia rol, TipoSalida tipo, int nivel) {
+            this.rol = rol;
             this.tipo = tipo;
             this.nivel = nivel;
             this.nivelBase = nivel;
-            this.ajustable = ajustable;
         }
     }
 
-    private static final double TOLERANCIA = 1e-9;
-    private static final double MINUTOS_MINIMOS_FUNDACION = 30;
-    /** Una larga con velocidad o final rápido se usa si el día alcanza al menos esta fracción de su nivel más corto. */
-    private static final double MARGEN_LARGA_ESPECIAL = 0.85;
-    /** Un día suave con menos de esta fracción de la salida más corta no lleva salida. */
-    private static final double FRACCION_OMITIR = 0.75;
-    /** Niveles que el ajuste de balance puede mover la calidad respecto de su progresión. */
-    private static final int MARGEN_BALANCE = 2;
-    /** En una semana de recuperación la larga propia baja estos niveles. */
-    private static final int BAJA_LARGA_RECUPERACION = 2;
-    /** En el taper la larga propia es esta fracción del nivel máximo. */
-    private static final double FRACCION_LARGA_TAPER = 0.6;
+    private final Parametros p;
+    private final Tablas t;
+    private final RitmosMcMillan r;
+    private final PerfilVelocidad perfil;
+    private final Map<TipoSalida, Progreso> progresos = new EnumMap<>(TipoSalida.class);
+    private final Map<Fase, Integer> semanasPorFase = new EnumMap<>(Fase.class);
 
-    /** Último nivel (sin recuperación) de la calidad de un día de la semana, para subirla de a uno. */
-    private static final class Progreso {
-        TipoSalida tipo;
-        Fase fase;
-        int nivel;
+    private GeneradorPlan(Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
+        this.p = p;
+        this.t = t;
+        this.r = r;
+        this.perfil = perfil;
     }
 
-    private GeneradorPlan() {}
+    public static PlanGenerado generar(long cicloId, Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
+        return new GeneradorPlan(p, t, r, perfil).generar(cicloId);
+    }
 
-    public static PlanGenerado generar(long cicloId, Parametros p, Tablas t, Integer ritmoZ2SegKm) {
-        ResultadoCiclo ciclo = Ciclo.armar(p, t);
-        int[] teoria = CargaSemanal.teoria(p, ciclo.semanas(), t);
+    private PlanGenerado generar(long cicloId) {
+        ResultadoCiclo ciclo = Programa.armar(p);
         List<String> avisos = new ArrayList<>(ciclo.avisos());
-        List<SemanaPlan> semanas = new ArrayList<>();
-
-        NivelPlan nivelPlan = t.planes().get(p.distancia()).niveles().get(p.nivel());
-        int semanasSinTaper = (int) ciclo.semanas().stream().filter(x -> x.fase() != Fase.TAPER).count();
-        Map<DayOfWeek, Progreso> progresos = new EnumMap<>(DayOfWeek.class);
-        int primeraDelPico = 0;
-        for (Semana s : ciclo.semanas()) {
-            if (s.fase() == Fase.PICO) {
-                primeraDelPico = s.numero();
-                break;
-            }
+        if (r.cargado() != null && ChronoUnit.DAYS.between(r.cargado(), p.inicio()) > DIAS_RITMOS_VIEJOS) {
+            avisos.add("Tus ritmos de McMillan tienen más de 8 semanas: conviene actualizarlos.");
         }
-        for (int k = 0; k < ciclo.semanas().size(); k++) {
-            Semana s = ciclo.semanas().get(k);
-            List<DiaPlan> dias = Microciclo.repartir(s, teoria[k], p, t);
-            boolean semanaCarrera = dias.stream().anyMatch(DiaPlan::carrera);
-            Integer nivelLarga = semanaCarrera ? null : nivelLargaPropia(s, k, semanasSinTaper, nivelPlan, t);
-            if (nivelLarga != null) dias = conLargaPropia(dias, nivelLarga, teoria[k], p, t, ritmoZ2SegKm);
-            // Alineados con los días; null en la carrera y en los días que quedan sin salida.
-            List<Casillero> porDia = new ArrayList<>();
-            List<Casillero> casilleros = new ArrayList<>();
-            for (DiaPlan d : dias) {
-                Casillero c = d.carrera() ? null
-                        : elegir(d, s, semanaCarrera, s.numero() - primeraDelPico, p, t, ritmoZ2SegKm, nivelLarga);
-                porDia.add(c);
-                if (c != null) casilleros.add(c);
-            }
-            // Con larga propia el domingo no absorbe el excedente de los otros días: sigue su tabla.
-            if (nivelLarga == null) absorberExcedente(casilleros, t, ritmoZ2SegKm);
-            progresar(casilleros, s, progresos, t);
-            // Con pocos días (o en la semana de la carrera) el martes conserva siempre su calidad.
-            boolean martesPuedeSerSuave = p.dias() >= 4 && !semanaCarrera;
-            ajustarBalance(casilleros, t.balance().get(s.fase()), martesPuedeSerSuave, t, ritmoZ2SegKm);
-
-            int previstas = (int) dias.stream().filter(d -> !d.carrera()).count();
-            if (casilleros.size() < previstas) {
-                avisos.add("Semana " + s.numero() + ": " + casilleros.size() + " sesiones en vez de " + previstas
-                        + " (hay días con tan poca carga que no alcanzan para una salida).");
-            }
-
-            List<SesionGenerada> sesiones = new ArrayList<>();
-            double planilla = 0;
+        List<SemanaPlan> semanas = new ArrayList<>();
+        for (Semana s : ciclo.semanas()) {
+            int indiceFase = semanasPorFase.merge(s.fase(), 1, Integer::sum) - 1;
+            List<SesionGenerada> sesiones = s.semanaCarrera()
+                    ? semanaCarrera(cicloId, s)
+                    : semanaNormal(cicloId, s, indiceFase, avisos);
+            double km = 0;
+            double minutos = 0;
             double baja = 0;
-            for (int i = 0; i < dias.size(); i++) {
-                DiaPlan d = dias.get(i);
-                Casillero cas = porDia.get(i);
-                Salida salida;
-                if (d.carrera()) {
-                    salida = new Salida(TipoSalida.CARRERA, 0, List.of(), 0, 0);
-                } else if (cas == null) {
-                    continue;
-                } else {
-                    salida = MenuSalidas.armar(cas.tipo, cas.nivel, t, ritmoZ2SegKm);
-                    planilla += salida.minutos();
-                    baja += salida.minutosBaja();
-                }
-                String id = "c" + cicloId + "-s" + s.numero() + "-" + d.fecha();
-                sesiones.add(new SesionGenerada(id, d, salida));
+            for (SesionGenerada x : sesiones) {
+                if (x.dia().rol() == RolDia.CARRERA) continue;
+                km += x.salida().km();
+                minutos += x.salida().minutos();
+                baja += x.salida().minutosBaja();
             }
-            double balance = planilla > 0 ? baja / planilla : 0;
-            Rango rango = t.balance().get(s.fase());
-            if (p.dias() >= 4 && planilla > 0 && fueraDeRango(balance, rango)) {
-                avisos.add(String.format(Locale.ROOT,
-                        "Semana %d: el balance estimado (%.0f %% en baja intensidad) queda fuera del rango de la fase (%.0f-%.0f %%).",
-                        s.numero(), balance * 100, rango.min() * 100, rango.max() * 100));
-            }
-            semanas.add(new SemanaPlan(s, teoria[k], planilla, balance, List.copyOf(sesiones)));
+            double teoria = s.semanaCarrera() ? km : teoria(s.fase());
+            semanas.add(new SemanaPlan(s, teoria, km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones)));
         }
         return new PlanGenerado(p, List.copyOf(semanas), List.copyOf(avisos));
     }
 
-    /**
-     * Elige la salida de un día. Devuelve null si el día queda sin salida: un día no duro y no largo con menos de
-     * tres cuartos de la salida más corta del menú (la carga es tan baja que no alcanza para salir a correr).
-     */
-    private static Casillero elegir(DiaPlan d, Semana s, boolean semanaCarrera, int indicePico, Parametros p,
-                                    Tablas t, Integer ritmo, Integer nivelLarga) {
-        DayOfWeek dow = d.fecha().getDayOfWeek();
-        boolean previoCarrera = d.fecha().plusDays(1).equals(p.carrera());
-        boolean calidad = d.duro() && !previoCarrera && (!semanaCarrera || dow == DayOfWeek.TUESDAY);
-        boolean largo = d.largo() && !previoCarrera;
-        TipoSalida tipo;
-        if (calidad) {
-            tipo = semanaCarrera ? TipoSalida.FARTLEK : tipoCalidad(s.fase(), p.distancia(), dow, t);
-        } else if (previoCarrera) {
-            // El día previo a la carrera es siempre una salida suave corta, aunque caiga en la semana anterior.
-            tipo = fundacionORecuperacion(d.minutos());
-        } else if (largo && nivelLarga != null) {
-            // Larga propia: es LARGA en su nivel de la tabla, o su variante del pico con la duración más parecida.
-            tipo = suave(d.minutos(), true, true, s, indicePico, p.distancia(), t, ritmo);
-            if (tipo == TipoSalida.LARGA) return new Casillero(d, tipo, nivelLarga, false, true);
-        } else {
-            tipo = suave(d.minutos(), largo, false, s, indicePico, p.distancia(), t, ritmo);
-            if (tipo == null) return null;
-        }
-        return new Casillero(d, tipo, MenuSalidas.nivelMasCercano(tipo, d.minutos(), t, ritmo), calidad, largo);
+    private double teoria(Fase f) {
+        return t.multiplicadores().get(p.distancia()).get(p.nivel()).de(f) * Tablas.km(p.distancia());
     }
 
-    /**
-     * Salida de un día sin calidad. El domingo es LARGA (en el pico de media y maratón alterna velocidad y final
-     * rápido, salvo en recuperación). Si el día es más corto que la LARGA más corta, o una salida suave de otro día
-     * es más larga que la FUNDACION más larga, se pasa a FUNDACION o a LARGA según cuál se acerque más.
-     */
-    private static TipoSalida suave(double minutos, boolean largo, boolean largaPropia, Semana s, int indicePico,
-                                    Distancia distancia, Tablas t, Integer ritmo) {
-        double maxFundacion = minutosDelNivel(TipoSalida.FUNDACION, true, t, ritmo);
-        double minLarga = minutosDelNivel(TipoSalida.LARGA, false, t, ritmo);
-        boolean cabeLarga = largaPropia || minutos >= (maxFundacion + minLarga) / 2;
-        if (largo) {
-            if (!cabeLarga) return fundacionORecuperacion(minutos);
-            boolean mediaOMaraton = distancia == Distancia.MEDIA || distancia == Distancia.MARATON;
-            // Con larga propia, la del taper lleva juego de velocidad (como en las grillas del libro).
-            boolean taperConVelocidad = largaPropia && s.fase() == Fase.TAPER && mediaOMaraton;
-            boolean alterna = s.fase() == Fase.PICO && !s.recuperacion() && mediaOMaraton;
-            if (!alterna && !taperConVelocidad) return TipoSalida.LARGA;
-            TipoSalida alternada = taperConVelocidad || indicePico % 2 == 0
-                    ? TipoSalida.LARGA_VELOCIDAD : TipoSalida.LARGA_FINAL_RAPIDO;
-            return minutos >= MARGEN_LARGA_ESPECIAL * minutosDelNivel(alternada, false, t, ritmo)
-                    ? alternada : TipoSalida.LARGA;
+    private List<SesionGenerada> semanaNormal(long cicloId, Semana s, int indiceFase, List<String> avisos) {
+        double teoria = teoria(s.fase());
+        Casillero larga = larga(s, teoria, indiceFase);
+        double largaKm = km(larga);
+        int calidades = p.dias() >= 4 ? 2 : 1;
+        int rodajes = p.dias() - 1 - calidades;
+        double porDia = Math.max(0, teoria - largaKm) / (p.dias() - 1);
+
+        List<TipoSalida> tipos = t.calidad(s.fase(), p.distancia());
+        List<Casillero> cal = new ArrayList<>();
+        for (int i = 0; i < calidades; i++) {
+            TipoSalida tipo = tipos.get((indiceFase + i) % tipos.size());
+            cal.add(new Casillero(RolDia.CALIDAD, tipo, nivelCalidad(tipo, s.fase(), porDia)));
         }
-        if (cabeLarga) return TipoSalida.LARGA;
-        double minimo = minutosDelNivel(TipoSalida.RECUPERACION, false, t, ritmo);
-        return minutos < FRACCION_OMITIR * minimo ? null : fundacionORecuperacion(minutos);
+        double kmCalidad = cal.stream().mapToDouble(this::km).sum();
+        List<Casillero> rod = new ArrayList<>();
+        for (int i = 0; i < rodajes; i++) rod.add(rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes));
+
+        List<Casillero> todos = new ArrayList<>(cal);
+        todos.addAll(rod);
+        todos.add(larga);
+        ajustarBalance(cal, todos, t.balance().get(s.fase()), porDia);
+        double balance = balance(todos);
+        Rango rango = t.balance().get(s.fase());
+        if (fueraDeRango(balance, rango)) {
+            avisos.add(String.format(Locale.ROOT,
+                    "Semana %d: el balance estimado (%.0f %% suave) queda fuera del rango de la fase (%.0f-%.0f %%).",
+                    s.numero(), balance * 100, rango.min() * 100, rango.max() * 100));
+        }
+
+        // Orden: calidad, rodaje, calidad, rodaje…, larga al final. Las calidades que el balance pasó a rodaje
+        // conservan su lugar.
+        List<Casillero> orden = new ArrayList<>();
+        int ic = 0;
+        int ir = 0;
+        while (ic < cal.size() || ir < rod.size()) {
+            if (ic < cal.size()) orden.add(cal.get(ic++));
+            if (ir < rod.size()) orden.add(rod.get(ir++));
+        }
+        orden.add(larga);
+        List<SesionGenerada> sesiones = new ArrayList<>();
+        for (int i = 0; i < orden.size(); i++) {
+            Casillero c = orden.get(i);
+            sesiones.add(new SesionGenerada(id(cicloId, s, "d" + (i + 1)), new DiaPlan(i + 1, c.rol, null),
+                    armar(c.tipo, c.nivel)));
+        }
+        return sesiones;
     }
 
-    /**
-     * Nivel de la LARGA del domingo según la tabla del plan, o null si el plan no tiene larga propia. Sube parejo del
-     * nivel inicial al máximo a lo largo de base y pico, baja en las semanas de recuperación y en el taper es una
-     * fracción del máximo.
-     */
-    static Integer nivelLargaPropia(Semana s, int indice, int semanasSinTaper, NivelPlan n, Tablas t) {
-        List<NivelSalida> largas = t.menu().get(TipoSalida.LARGA);
-        if (n.largaMaxima() <= 0 || largas == null || largas.isEmpty()) return null;
-        int maximo = Math.min(n.largaMaxima(), largas.size());
-        int inicial = Math.max(1, Math.min(n.largaInicial(), maximo));
-        int nivel;
-        if (s.fase() == Fase.TAPER) {
-            nivel = (int) Math.round(maximo * FRACCION_LARGA_TAPER);
-        } else {
-            double fraccion = semanasSinTaper > 1 ? (double) indice / (semanasSinTaper - 1) : 1;
-            nivel = (int) Math.round(inicial + (maximo - inicial) * fraccion);
-            if (s.recuperacion()) nivel -= BAJA_LARGA_RECUPERACION;
+    /** La larga de la semana, o un rodaje si está demasiado cerca de la carrera. */
+    private Casillero larga(Semana s, double teoria, int indiceFase) {
+        ReglaLarga regla = t.larga();
+        double maxKm = regla.maxFraccion() * teoria;
+        Double topeKm = regla.topeKm().get(p.distancia());
+        if (topeKm != null) maxKm = Math.min(maxKm, topeKm);
+        double minKm = regla.minFraccion() * teoria;
+
+        LocalDate domingo = s.lunes().plusDays(6);
+        int minimos = regla.diasMinimosAntesCarrera().getOrDefault(p.distancia(), 0);
+        if (p.carrera().isAfter(domingo) && ChronoUnit.DAYS.between(domingo, p.carrera()) < minimos) {
+            return new Casillero(RolDia.RODAJE, TipoSalida.FUNDACION, nivelHasta(TipoSalida.FUNDACION, maxKm));
         }
-        return Math.max(1, nivel);
+
+        boolean alterna = s.fase() == Fase.PICO && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.LARGA;
+        List<TipoSalida> candidatos = new ArrayList<>();
+        if (alterna && indiceFase % 2 == 1) candidatos.add(TipoSalida.LARGA_FINAL_RAPIDO);
+        candidatos.add(TipoSalida.LARGA);
+        for (TipoSalida tipo : candidatos) {
+            OptionalInt nivel = nivelLarga(tipo, minKm, maxKm);
+            if (nivel.isPresent()) return new Casillero(RolDia.LARGA, tipo, nivel.getAsInt());
+        }
+        return new Casillero(RolDia.LARGA, TipoSalida.FUNDACION, nivelHasta(TipoSalida.FUNDACION, maxKm));
     }
 
-    /**
-     * El domingo pasa a durar lo que su LARGA de la tabla y los demás días se reparten lo que queda de la carga de
-     * la semana, en la misma proporción que tenían. Si no hay domingo largo (o es la víspera de la carrera) no cambia.
-     */
-    private static List<DiaPlan> conLargaPropia(List<DiaPlan> dias, int nivelLarga, int minutosSemana, Parametros p,
-                                                Tablas t, Integer ritmo) {
-        double otros = 0;
-        boolean hayLargo = false;
-        for (DiaPlan d : dias) {
-            if (d.largo() && !d.fecha().plusDays(1).equals(p.carrera())) hayLargo = true;
-            else otros += d.minutos();
-        }
-        if (!hayLargo) return dias;
-        double larga = MenuSalidas.armar(TipoSalida.LARGA, nivelLarga, t, ritmo).minutos();
-        double factor = otros > 0 ? Math.max(0, minutosSemana - larga) / otros : 0;
-        List<DiaPlan> salida = new ArrayList<>();
-        for (DiaPlan d : dias) {
-            double minutos = d.largo() ? larga : d.minutos() * factor;
-            salida.add(new DiaPlan(d.fecha(), minutos, d.duro(), d.largo(), d.carrera()));
-        }
-        return List.copyOf(salida);
-    }
-
-    /**
-     * La calidad de cada día (martes, viernes) sube de a un nivel por semana dentro de la fase. El nivel que
-     * corresponde a los minutos del día es el tope; al empezar una fase (o cambiar de tipo) arranca a mitad de ese
-     * tope, y en recuperación baja uno sin cortar la progresión.
-     */
-    private static void progresar(List<Casillero> casilleros, Semana s, Map<DayOfWeek, Progreso> progresos, Tablas t) {
-        for (Casillero c : casilleros) {
-            if (!c.ajustable) continue;
-            int tope = c.nivel;
-            Progreso pr = progresos.computeIfAbsent(c.dia.fecha().getDayOfWeek(), d -> new Progreso());
-            boolean sigue = pr.tipo == c.tipo && pr.fase == s.fase();
-            int base = sigue ? pr.nivel : (tope + 1) / 2 - 1;
-            int nivel = Math.max(1, Math.min(tope, s.recuperacion() ? (sigue ? base - 1 : base + 1) : base + 1));
-            if (!existeNivel(c.tipo, nivel, t)) nivel = tope;
-            c.nivel = nivel;
-            c.nivelBase = nivel;
-            if (!s.recuperacion() || !sigue) {
-                pr.tipo = c.tipo;
-                pr.fase = s.fase();
-                pr.nivel = nivel;
+    /** El nivel más largo que entra en el máximo de km y en el tope de minutos de la distancia. */
+    private OptionalInt nivelLarga(TipoSalida tipo, double minKm, double maxKm) {
+        Double topeMin = t.larga().topeMinutos().get(p.distancia());
+        int mejor = -1;
+        double mejorKm = -1;
+        for (NivelSalida ns : t.menu().get(tipo)) {
+            Salida s = armar(tipo, ns.nivel());
+            if (s.km() <= maxKm + TOLERANCIA && (topeMin == null || s.minutos() <= topeMin + TOLERANCIA) && s.km() > mejorKm) {
+                mejor = ns.nivel();
+                mejorKm = s.km();
             }
         }
+        return mejor < 0 ? OptionalInt.empty() : OptionalInt.of(mejor);
     }
 
-    private static boolean existeNivel(TipoSalida tipo, int nivel, Tablas t) {
-        for (NivelSalida ns : t.menu().get(tipo)) {
-            if (ns.nivel() == nivel) return true;
-        }
-        return false;
-    }
-
-    private static TipoSalida fundacionORecuperacion(double minutos) {
-        return minutos < MINUTOS_MINIMOS_FUNDACION ? TipoSalida.RECUPERACION : TipoSalida.FUNDACION;
-    }
-
-    /** Minutos del nivel más corto (o más largo) de un tipo. */
-    private static double minutosDelNivel(TipoSalida tipo, boolean maximo, Tablas t, Integer ritmo) {
-        double elegido = maximo ? -1 : Double.MAX_VALUE;
-        for (NivelSalida ns : t.menu().get(tipo)) {
-            double m = MenuSalidas.armar(tipo, ns.nivel(), t, ritmo).minutos();
-            elegido = maximo ? Math.max(elegido, m) : Math.min(elegido, m);
-        }
-        return elegido;
-    }
-
-    private static TipoSalida tipoCalidad(Fase fase, Distancia distancia, DayOfWeek dow, Tablas t) {
-        for (ReglaCalidad r : t.calidad()) {
-            if (r.fase() == fase && r.distancia() == distancia) {
-                return dow == DayOfWeek.TUESDAY ? r.martes() : r.viernes();
-            }
-        }
-        throw new IllegalArgumentException("No hay regla de calidad para " + fase + " " + distancia);
+    private int nivelHasta(TipoSalida tipo, double maxKm) {
+        return MenuSalidas.nivelHastaKm(tipo, maxKm, t, r, perfil).orElse(1);
     }
 
     /**
-     * Si el balance queda fuera del rango, sube o baja de a un nivel la calidad del viernes y luego la del martes
-     * (como mucho un nivel respecto de su progresión) hasta entrar en rango o agotar niveles; si no entra, se queda con la combinación más cercana al rango.
-     * Si con todos los niveles al mínimo todavía falta baja intensidad, el martes pasa a ser una salida suave (si se permite)
-     * (una semana de pocos minutos no admite dos sesiones de calidad).
+     * Nivel de una calidad: el tope es el más cercano a los km del día; arranca a la mitad del tope y sube uno por
+     * semana dentro de la misma fase, sin pasarlo. En el taper nunca pasa de la mitad del tope.
      */
-    private static void ajustarBalance(List<Casillero> casilleros, Rango rango, boolean martesPuedeSerSuave, Tablas t, Integer ritmo) {
-        List<Casillero> ajustables = new ArrayList<>();
-        for (int i = casilleros.size() - 1; i >= 0; i--) {   // viernes antes que martes
-            if (casilleros.get(i).ajustable) ajustables.add(casilleros.get(i));
-        }
-        double balance = balance(casilleros, t, ritmo);
-        if (!fueraDeRango(balance, rango) || ajustables.isEmpty()) return;
+    private int nivelCalidad(TipoSalida tipo, Fase fase, double km) {
+        int tope = MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil);
+        if (fase == Fase.TAPER) tope = Math.max(1, tope / 2);
+        Progreso pr = progresos.get(tipo);
+        boolean sigue = pr != null && pr.fase() == fase;
+        int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
+        int nivel = Math.max(1, Math.min(tope, base + 1));
+        progresos.put(tipo, new Progreso(fase, nivel));
+        return nivel;
+    }
 
-        // Menos baja de lo debido: menos calidad (nivel abajo). Más baja de lo debido: más calidad (nivel arriba).
+    private Casillero rodaje(double km) {
+        double minutosFaciles = km * RitmosBloque.rango(2, TipoSalida.FUNDACION, r, perfil, t).medio() / 60.0;
+        TipoSalida tipo = minutosFaciles < MINUTOS_MINIMOS_FUNDACION ? TipoSalida.RECUPERACION : TipoSalida.FUNDACION;
+        return new Casillero(RolDia.RODAJE, tipo, MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil));
+    }
+
+    /**
+     * Si el balance queda fuera del rango, mueve de a un nivel las calidades (la última primero, como mucho
+     * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. Si con dos calidades sigue faltando
+     * tiempo suave, la segunda pasa a rodaje cuando eso acerca el balance al rango.
+     */
+    private void ajustarBalance(List<Casillero> cal, List<Casillero> todos, Rango rango, double porDia) {
+        double balance = balance(todos);
+        if (!fueraDeRango(balance, rango)) return;
         int paso = balance < rango.min() ? -1 : 1;
-        int[] mejor = niveles(ajustables);
+        int[] mejor = niveles(cal);
         double mejorDistancia = distancia(balance, rango);
-        for (Casillero c : ajustables) {
+        for (int i = cal.size() - 1; i >= 0 && fueraDeRango(balance, rango); i--) {
+            Casillero c = cal.get(i);
             while (fueraDeRango(balance, rango)) {
-                Integer vecino = vecino(c, paso, t);
-                if (vecino == null) break;
-                c.nivel = vecino;
-                balance = balance(casilleros, t, ritmo);
+                int objetivo = c.nivel + paso;
+                if (Math.abs(objetivo - c.nivelBase) > MARGEN_BALANCE || !existe(c.tipo, objetivo)) break;
+                c.nivel = objetivo;
+                balance = balance(todos);
                 if (distancia(balance, rango) < mejorDistancia) {
                     mejorDistancia = distancia(balance, rango);
-                    mejor = niveles(ajustables);
+                    mejor = niveles(cal);
                 }
             }
-            if (!fueraDeRango(balance, rango)) return;
         }
-        for (int i = 0; i < ajustables.size(); i++) ajustables.get(i).nivel = mejor[i];
-
-        if (martesPuedeSerSuave && paso < 0 && balance(casilleros, t, ritmo) < rango.min()) {
-            Casillero martes = ajustables.get(ajustables.size() - 1);
-            TipoSalida tipoPrevio = martes.tipo;
-            int nivelPrevio = martes.nivel;
-            double antes = distancia(balance(casilleros, t, ritmo), rango);
-            martes.tipo = martes.dia.minutos() < MINUTOS_MINIMOS_FUNDACION ? TipoSalida.RECUPERACION : TipoSalida.FUNDACION;
-            martes.nivel = MenuSalidas.nivelMasCercano(martes.tipo, martes.dia.minutos(), t, ritmo);
-            if (distancia(balance(casilleros, t, ritmo), rango) >= antes) {
-                martes.tipo = tipoPrevio;
-                martes.nivel = nivelPrevio;
+        if (fueraDeRango(balance, rango)) {
+            for (int i = 0; i < cal.size(); i++) cal.get(i).nivel = mejor[i];
+        }
+        if (cal.size() == 2 && paso < 0 && balance(todos) < rango.min()) {
+            Casillero segunda = cal.get(1);
+            double antes = distancia(balance(todos), rango);
+            Casillero rod = rodaje(porDia);
+            RolDia rol = segunda.rol;
+            TipoSalida tipo = segunda.tipo;
+            int nivel = segunda.nivel;
+            segunda.rol = rod.rol;
+            segunda.tipo = rod.tipo;
+            segunda.nivel = rod.nivel;
+            if (distancia(balance(todos), rango) >= antes) {
+                segunda.rol = rol;
+                segunda.tipo = tipo;
+                segunda.nivel = nivel;
             }
         }
     }
 
-    /**
-     * Los días cuya parte supera el nivel más largo de su tipo (por ejemplo, la calidad de un nivel 3) pierden
-     * minutos; ese excedente se suma al domingo, que es la salida con más margen.
-     */
-    private static void absorberExcedente(List<Casillero> casilleros, Tablas t, Integer ritmo) {
-        Casillero domingo = null;
-        double excedente = 0;
-        for (Casillero c : casilleros) {
-            if (c.largo) domingo = c;
-            double maximo = minutosDelNivel(c.tipo, true, t, ritmo);
-            excedente += Math.max(0, c.dia.minutos() - maximo);
+    private List<SesionGenerada> semanaCarrera(long cicloId, Semana s) {
+        int previas = Math.min(2, p.dias() - 1);
+        List<SesionGenerada> sesiones = new ArrayList<>();
+        for (int i = 0; i < previas; i++) {
+            double minutos = MINUTOS_PREVIA[previas == 1 ? 1 : i];
+            int nivel = nivelPorMinutos(TipoSalida.RECUPERACION, minutos);
+            sesiones.add(new SesionGenerada(id(cicloId, s, "d" + (i + 1)), new DiaPlan(i + 1, RolDia.PREVIA_CARRERA, null),
+                    armar(TipoSalida.RECUPERACION, nivel)));
         }
-        if (domingo == null || excedente <= 0) return;
-        domingo.nivel = MenuSalidas.nivelMasCercano(domingo.tipo, domingo.dia.minutos() + excedente, t, ritmo);
+        Salida carrera = new Salida(TipoSalida.CARRERA, 0, List.of(), List.of(), List.of(), 0, Tablas.km(p.distancia()), 0);
+        sesiones.add(new SesionGenerada(id(cicloId, s, "carrera"), new DiaPlan(0, RolDia.CARRERA, p.carrera()), carrera));
+        return sesiones;
     }
 
-    private static int[] niveles(List<Casillero> cs) {
-        return cs.stream().mapToInt(c -> c.nivel).toArray();
-    }
-
-    private static Integer vecino(Casillero c, int paso, Tablas t) {
-        int objetivo = c.nivel + paso;
-        if (Math.abs(objetivo - c.nivelBase) > MARGEN_BALANCE) return null;
-        for (NivelSalida ns : t.menu().get(c.tipo)) {
-            if (ns.nivel() == objetivo) return objetivo;
+    private int nivelPorMinutos(TipoSalida tipo, double minutos) {
+        int mejor = 1;
+        double mejorDif = Double.MAX_VALUE;
+        for (NivelSalida ns : t.menu().get(tipo)) {
+            double dif = Math.abs(armar(tipo, ns.nivel()).minutos() - minutos);
+            if (dif < mejorDif) {
+                mejor = ns.nivel();
+                mejorDif = dif;
+            }
         }
-        return null;
+        return mejor;
     }
 
-    private static double balance(List<Casillero> casilleros, Tablas t, Integer ritmo) {
+    private static String id(long cicloId, Semana s, String sufijo) {
+        return "c" + cicloId + "-s" + s.numero() + "-" + sufijo;
+    }
+
+    private Salida armar(TipoSalida tipo, int nivel) {
+        return MenuSalidas.armar(tipo, nivel, t, r, perfil);
+    }
+
+    private double km(Casillero c) {
+        return armar(c.tipo, c.nivel).km();
+    }
+
+    private boolean existe(TipoSalida tipo, int nivel) {
+        return t.menu().get(tipo).stream().anyMatch(ns -> ns.nivel() == nivel);
+    }
+
+    private double balance(List<Casillero> cs) {
         double minutos = 0;
         double baja = 0;
-        for (Casillero c : casilleros) {
-            Salida s = MenuSalidas.armar(c.tipo, c.nivel, t, ritmo);
+        for (Casillero c : cs) {
+            Salida s = armar(c.tipo, c.nivel);
             minutos += s.minutos();
             baja += s.minutosBaja();
         }
         return minutos > 0 ? baja / minutos : 0;
+    }
+
+    private static int[] niveles(List<Casillero> cs) {
+        return cs.stream().mapToInt(c -> c.nivel).toArray();
     }
 
     private static boolean fueraDeRango(double balance, Rango r) {
@@ -382,4 +320,5 @@ public final class GeneradorPlan {
     private static double distancia(double balance, Rango r) {
         return balance < r.min() ? r.min() - balance : balance > r.max() ? balance - r.max() : 0;
     }
+
 }

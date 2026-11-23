@@ -16,7 +16,13 @@ class CalendarioAnualTest {
     private static final LocalDate HOY = LocalDate.of(2026, 11, 2);
     private static final LocalDate CARRERA = LocalDate.of(2027, 2, 14);
     private final PlanGenerado plan = GeneradorPlan.generar(3,
-            new Parametros(Distancia.K10, CARRERA, 2, 5, 170, HOY), Tablas.originales(), null);
+            new Parametros(Distancia.K10, CARRERA, 2, 5, HOY, java.util.List.of(
+                    new com.running.model.BloquePrograma(com.running.model.Fase.BASE, 5),
+                    new com.running.model.BloquePrograma(com.running.model.Fase.BASE, 1),
+                    new com.running.model.BloquePrograma(com.running.model.Fase.PICO, 5),
+                    new com.running.model.BloquePrograma(com.running.model.Fase.TAPER, 4))),
+            Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
+            com.running.model.PerfilVelocidad.SPEEDSTER);
     private final Map<Long, PlanGenerado> planes = Map.of(3L, plan);
 
     @Test
@@ -57,8 +63,8 @@ class CalendarioAnualTest {
         assertEquals(plan.semanas().size(), c2026.size() + c2027.size());
         assertEquals(1, c2026.get(0).semana());
         assertEquals(3, c2026.get(0).cicloId());
-        assertEquals(plan.semanas().get(0).teoria(), c2026.get(0).teoria());
-        assertEquals(plan.semanas().get(0).planilla(), c2026.get(0).planilla(), 1e-9);
+        assertEquals(plan.semanas().get(0).teoriaKm(), c2026.get(0).teoriaKm(), 1e-9);
+        assertEquals(plan.semanas().get(0).planillaKm(), c2026.get(0).planillaKm(), 1e-9);
         assertTrue(c2027.stream().allMatch(p -> p.lunes().getYear() == 2027));
     }
 }

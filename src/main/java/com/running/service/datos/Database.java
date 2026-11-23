@@ -24,24 +24,26 @@ public final class Database implements AutoCloseable {
 
     private static final String[] ESQUEMA = {
             // Una sola fila (id = 1): ritmos por zona en JSON
+            // Una sola fila (id = 1): FCU (0 = sin cargar), ritmos de McMillan en JSON ('null' = sin cargar) y perfil
             "CREATE TABLE IF NOT EXISTS perfil (id INTEGER PRIMARY KEY CHECK (id = 1), fcu INTEGER NOT NULL,"
-                    + " ritmos_json TEXT NOT NULL)",
+                    + " ritmos_json TEXT NOT NULL, perfil TEXT NOT NULL DEFAULT 'SPEEDSTER')",
             // Una sola fila (id = 1): las tablas del método editadas, en JSON; sin fila valen las originales
             "CREATE TABLE IF NOT EXISTS plantilla (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS ciclo (id INTEGER PRIMARY KEY AUTOINCREMENT, distancia TEXT NOT NULL, carrera TEXT NOT NULL,"
-                    + " nivel INTEGER NOT NULL, dias INTEGER NOT NULL, fcu INTEGER NOT NULL, hoy TEXT NOT NULL,"
+                    + " nivel INTEGER NOT NULL, dias INTEGER NOT NULL, inicio TEXT NOT NULL, bloques_json TEXT NOT NULL,"
                     + " avisos_json TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS semana (ciclo_id INTEGER NOT NULL, numero INTEGER NOT NULL, lunes TEXT NOT NULL,"
-                    + " fase TEXT NOT NULL, recuperacion INTEGER NOT NULL, teoria INTEGER NOT NULL,"
-                    + " planilla REAL NOT NULL, balance_baja REAL NOT NULL, PRIMARY KEY (ciclo_id, numero))",
+                    + " fase TEXT NOT NULL, semana_carrera INTEGER NOT NULL, teoria_km REAL NOT NULL,"
+                    + " planilla_km REAL NOT NULL, balance_baja REAL NOT NULL, PRIMARY KEY (ciclo_id, numero))",
+            // fecha solo en la carrera; dia es el número de día (0 en la carrera)
             "CREATE TABLE IF NOT EXISTS salida_plan (id TEXT PRIMARY KEY, ciclo_id INTEGER NOT NULL,"
-                    + " semana INTEGER NOT NULL, orden INTEGER NOT NULL, fecha TEXT NOT NULL,"
-                    + " dia_minutos REAL NOT NULL, duro INTEGER NOT NULL, largo INTEGER NOT NULL,"
-                    + " carrera INTEGER NOT NULL, tipo TEXT NOT NULL, nivel INTEGER NOT NULL,"
-                    + " minutos REAL NOT NULL, minutos_baja REAL NOT NULL)",
+                    + " semana INTEGER NOT NULL, orden INTEGER NOT NULL, dia INTEGER NOT NULL, rol TEXT NOT NULL,"
+                    + " fecha TEXT, tipo TEXT NOT NULL, nivel INTEGER NOT NULL, minutos REAL NOT NULL, km REAL NOT NULL,"
+                    + " minutos_baja REAL NOT NULL)",
             "CREATE TABLE IF NOT EXISTS bloque (salida_id TEXT NOT NULL, orden INTEGER NOT NULL, zona INTEGER NOT NULL,"
                     + " minutos REAL, km REAL, repeticiones INTEGER NOT NULL, zona_pausa INTEGER,"
-                    + " minutos_pausa REAL, PRIMARY KEY (salida_id, orden))",
+                    + " minutos_pausa REAL, ritmo_min INTEGER NOT NULL, ritmo_max INTEGER NOT NULL,"
+                    + " pausa_ritmo_min INTEGER, pausa_ritmo_max INTEGER, PRIMARY KEY (salida_id, orden))",
             // ciclo_id es el ciclo al que se asignó al importar (null si no cayó en ninguno); el id es la clave,
             // así reimportar reemplaza
             "CREATE TABLE IF NOT EXISTS salida_hecha (id TEXT PRIMARY KEY, ciclo_id INTEGER, id_plan TEXT,"
@@ -100,8 +102,10 @@ public final class Database implements AutoCloseable {
         Connection c = DriverManager.getConnection("jdbc:sqlite:" + absoluto);
         try {
             try (Statement st = c.createStatement()) {
+                Migracion.aVersion2(absoluto, c);
                 for (String sql : ESQUEMA) st.execute(sql);
-                st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json) VALUES (1, 0, '{}')");
+                st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json, perfil) VALUES (1, 0, 'null', 'SPEEDSTER')");
+                st.execute("PRAGMA user_version = " + Migracion.VERSION);
             }
             return new Database(c);
         } catch (SQLException e) {

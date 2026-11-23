@@ -8,7 +8,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.util.List;
 
-/** Lee y escribe los archivos {@code running-plan} y {@code running-registro} (JSON, versión 1). */
+/** Lee y escribe los archivos {@code running-plan} y {@code running-registro} (JSON; plan versión 2, registro versión 1). */
 public final class JsonRunning {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
@@ -19,6 +19,9 @@ public final class JsonRunning {
 
     public static PlanArchivo planDeJson(String json) {
         JsonObject raiz = validar(json, PlanArchivo.FORMATO, PlanArchivo.VERSION, "un plan");
+        if (raiz.get("version").getAsInt() < PlanArchivo.VERSION) {
+            throw new IllegalArgumentException("Este plan es de una versión vieja de ZANCADEITOR: generalo de nuevo en la PC.");
+        }
         PlanArchivo p;
         try {
             p = GSON.fromJson(raiz, PlanArchivo.class);
@@ -26,7 +29,8 @@ public final class JsonRunning {
             throw new IllegalArgumentException(DANADO, e);
         }
         return new PlanArchivo(p.formato(), p.version(), p.cicloId(), p.titulo(),
-                p.zonas() == null ? List.of() : p.zonas(), p.sesiones() == null ? List.of() : p.sesiones());
+                p.semanas() == null ? List.of() : p.semanas(), p.zonasFc() == null ? List.of() : p.zonasFc(),
+                p.sesiones() == null ? List.of() : p.sesiones());
     }
 
     public static String aJson(PlanArchivo plan) {

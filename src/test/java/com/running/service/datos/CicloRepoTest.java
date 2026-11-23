@@ -90,7 +90,9 @@ class CicloRepoTest {
     void guardarEdicion(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         SesionGenerada original = plan.semanas().get(0).sesiones().get(0);
-        Salida nueva = new Salida(TipoSalida.FUNDACION, 1, List.of(new Bloque(2, 20.0, null, 1, null, null)), 20, 20);
+        Salida nueva = com.running.service.calculo.MenuSalidas.armar(TipoSalida.FUNDACION, 1,
+                com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
+                com.running.model.PerfilVelocidad.SPEEDSTER);
         SesionGenerada editada = new SesionGenerada(original.id(), original.dia(), nueva);
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo repo = new CicloRepo(db);
@@ -99,10 +101,11 @@ class CicloRepoTest {
             PlanGenerado leido = repo.cargar(7).orElseThrow();
             assertEquals(editada, leido.semanas().get(0).sesiones().get(0));
             // La planilla y el balance de la semana se recalculan con la salida nueva
-            double planilla = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().minutos()).sum();
+            double km = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().km()).sum();
+            double minutos = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().minutos()).sum();
             double baja = leido.semanas().get(0).sesiones().stream().mapToDouble(s -> s.salida().minutosBaja()).sum();
-            assertEquals(planilla, leido.semanas().get(0).planilla(), 1e-9);
-            assertEquals(baja / planilla, leido.semanas().get(0).balanceBaja(), 1e-9);
+            assertEquals(km, leido.semanas().get(0).planillaKm(), 1e-9);
+            assertEquals(baja / minutos, leido.semanas().get(0).balanceBaja(), 1e-9);
             // Las otras semanas no cambian
             assertEquals(plan.semanas().get(1), leido.semanas().get(1));
 
@@ -138,7 +141,8 @@ class CicloRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         SesionGenerada original = plan.semanas().get(1).sesiones().get(0);
         SesionGenerada nueva = com.running.service.calculo.EditorPlan.editar(original, TipoSalida.RECUPERACION, 1,
-                com.running.service.calculo.Tablas.originales(), null);
+                com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
+                com.running.model.PerfilVelocidad.SPEEDSTER);
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo repo = new CicloRepo(db);
             repo.guardar(plan);
@@ -146,9 +150,9 @@ class CicloRepoTest {
 
             PlanGenerado enBase = repo.cargar(7).orElseThrow();
             PlanGenerado enMemoria = com.running.service.calculo.EditorPlan.reemplazar(plan, nueva);
-            assertEquals(enMemoria.semanas().get(1).planilla(), enBase.semanas().get(1).planilla(), 1e-9);
+            assertEquals(enMemoria.semanas().get(1).planillaKm(), enBase.semanas().get(1).planillaKm(), 1e-9);
             assertEquals(enMemoria.semanas().get(1).balanceBaja(), enBase.semanas().get(1).balanceBaja(), 1e-9);
-            assertEquals(enMemoria.semanas().get(1).teoria(), enBase.semanas().get(1).teoria());
+            assertEquals(enMemoria.semanas().get(1).teoriaKm(), enBase.semanas().get(1).teoriaKm(), 1e-9);
             assertEquals(enMemoria.semanas().get(1).sesiones(), enBase.semanas().get(1).sesiones());
         }
     }
@@ -167,17 +171,20 @@ class CicloRepoTest {
             var antes = registro.listar(7);
             assertEquals(2, antes.size());
 
-            // mismo ciclo, otras fechas: los ids de las sesiones cambian
+            // mismo ciclo, otras fechas
             PlanGenerado nuevo = com.running.service.calculo.GeneradorPlan.generar(7,
                     new com.running.model.Parametros(viejo.parametros().distancia(),
-                            viejo.parametros().carrera().plusWeeks(2), 1, 4, 170, DatosPrueba.HOY.plusWeeks(1)),
-                    com.running.service.calculo.Tablas.originales(), null);
+                            viejo.parametros().carrera().plusWeeks(2), 1, 4, DatosPrueba.HOY.plusWeeks(1),
+                            viejo.parametros().bloques()),
+                    com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
+                    com.running.model.PerfilVelocidad.SPEEDSTER);
             repo.guardar(nuevo);
 
             assertEquals(2, filasHechas(db));
             assertEquals(antes, registro.listar(7));
+            // Los ids son por semana y día: regenerar los conserva y lo hecho sigue vinculado
             assertTrue(nuevo.semanas().stream().flatMap(s -> s.sesiones().stream())
-                    .noneMatch(s -> s.id().equals(idViejo)));
+                    .anyMatch(s -> s.id().equals(idViejo)));
         }
     }
 

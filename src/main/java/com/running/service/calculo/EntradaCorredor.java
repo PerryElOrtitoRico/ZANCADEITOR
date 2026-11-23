@@ -80,4 +80,23 @@ public final class EntradaCorredor {
                 : new java.math.BigDecimal(km).setScale(4, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return s.replace('.', ',');
     }
+
+    /** "6:43 - 7:11" (o "6:43–7:11") a un rango; un solo ritmo vale como rango de un valor. */
+    public static com.running.model.RangoRitmo leerRango(String texto) {
+        String[] partes = texto.trim().split("\\s*[-–]\\s*");
+        if (partes.length == 1) {
+            int r = leerRitmo(partes[0]);
+            return new com.running.model.RangoRitmo(r, r);
+        }
+        if (partes.length != 2) {
+            throw new IllegalArgumentException("El rango se escribe como 6:43 - 7:11.");
+        }
+        return new com.running.model.RangoRitmo(leerRitmo(partes[0]), leerRitmo(partes[1]));
+    }
+
+    /** Un rango como "6:43–7:11"; si es de un solo valor, "6:09". */
+    public static String formatearRango(com.running.model.RangoRitmo r) {
+        if (r.minSegKm() == r.maxSegKm()) return formatearRitmo(r.minSegKm());
+        return formatearRitmo(r.minSegKm()) + "–" + formatearRitmo(r.maxSegKm());
+    }
 }

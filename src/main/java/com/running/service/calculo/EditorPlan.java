@@ -1,6 +1,8 @@
 package com.running.service.calculo;
 
+import com.running.model.PerfilVelocidad;
 import com.running.model.PlanGenerado;
+import com.running.model.RitmosMcMillan;
 import com.running.model.Salida;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
@@ -34,47 +36,48 @@ public final class EditorPlan {
      *
      * @throws IllegalArgumentException si la sesión es la carrera, el tipo es la carrera o el nivel no existe
      */
-    public static SesionGenerada editar(SesionGenerada original, TipoSalida tipo, int nivel, Tablas t, Integer ritmoZ2SegKm) {
-        if (original.dia().carrera() || tipo == TipoSalida.CARRERA) {
+    public static SesionGenerada editar(SesionGenerada original, TipoSalida tipo, int nivel, Tablas t, RitmosMcMillan r,
+                                        PerfilVelocidad perfil) {
+        if (original.dia().rol() == RolDia.CARRERA || tipo == TipoSalida.CARRERA) {
             throw new IllegalArgumentException("La carrera no se edita.");
         }
-        Salida salida = MenuSalidas.armar(tipo, nivel, t, ritmoZ2SegKm);
-        return new SesionGenerada(original.id(), original.dia(), salida);
+        return new SesionGenerada(original.id(), original.dia(), MenuSalidas.armar(tipo, nivel, t, r, perfil));
     }
 
     /**
-     * El plan con la sesión reemplazada (la que tiene el mismo id). La planilla y el balance de esa semana se
-     * recalculan con sus salidas; la teoría y las otras semanas quedan como estaban.
-     *
-     * @throws IllegalArgumentException si el plan no tiene una sesión con ese id
+     * El plan con la sesión reemplazada (la del mismo id). Se recalculan la planilla y el balance de esa semana; la
+     * teoría y las otras semanas quedan como estaban.
      */
     public static PlanGenerado reemplazar(PlanGenerado plan, SesionGenerada nueva) {
         List<SemanaPlan> semanas = new ArrayList<>();
         boolean encontrada = false;
         for (SemanaPlan semana : plan.semanas()) {
-            List<SesionGenerada> sesiones = new ArrayList<>();
-            boolean aca = false;
-            for (SesionGenerada s : semana.sesiones()) {
-                if (s.id().equals(nueva.id())) {
-                    sesiones.add(nueva);
-                    aca = true;
-                } else {
-                    sesiones.add(s);
-                }
-            }
-            if (!aca) {
+            if (semana.sesiones().stream().noneMatch(s -> s.id().equals(nueva.id()))) {
                 semanas.add(semana);
                 continue;
             }
             encontrada = true;
-            double planilla = sesiones.stream().mapToDouble(s -> s.salida().minutos()).sum();
-            double baja = sesiones.stream().mapToDouble(s -> s.salida().minutosBaja()).sum();
-            semanas.add(new SemanaPlan(semana.semana(), semana.teoria(), planilla, planilla > 0 ? baja / planilla : 0,
-                    List.copyOf(sesiones)));
+            List<SesionGenerada> sesiones = semana.sesiones().stream()
+                    .map(s -> s.id().equals(nueva.id()) ? nueva : s).toList();
+            semanas.add(recalcular(semana, sesiones));
         }
-        if (!encontrada) {
-            throw new IllegalArgumentException("El plan no tiene la salida " + nueva.id());
-        }
+        if (!encontrada) throw new IllegalArgumentException("El plan no tiene la salida " + nueva.id());
         return new PlanGenerado(plan.parametros(), List.copyOf(semanas), plan.avisos());
+    }
+
+    /** La semana con esas sesiones, con planilla y balance recalculados (la carrera no cuenta). */
+    public static SemanaPlan recalcular(SemanaPlan semana, List<SesionGenerada> sesiones) {
+        double km = 0;
+        double minutos = 0;
+        double baja = 0;
+        for (SesionGenerada s : sesiones) {
+            if (s.dia().rol() == RolDia.CARRERA) continue;
+            Salida x = s.salida();
+            km += x.km();
+            minutos += x.minutos();
+            baja += x.minutosBaja();
+        }
+        return new SemanaPlan(semana.semana(), semana.teoriaKm(), km, minutos > 0 ? baja / minutos : 0,
+                List.copyOf(sesiones));
     }
 }

@@ -1,6 +1,10 @@
 package com.running.service.datos;
 
+import com.running.model.BloquePrograma;
 import com.running.model.Distancia;
+import com.running.model.Fase;
+import com.running.model.PerfilVelocidad;
+import com.running.service.ritmos.RitmosPrueba;
 import com.running.model.Parametros;
 import com.running.model.PlanGenerado;
 import com.running.registro.RegistroArchivo;
@@ -25,8 +29,9 @@ final class DatosPrueba {
     }
 
     static PlanGenerado plan(long cicloId, int nivel) {
-        Parametros p = new Parametros(Distancia.K10, HOY.plusWeeks(9).plusDays(6), nivel, 4, 170, HOY);
-        return GeneradorPlan.generar(cicloId, p, Tablas.originales(), null);
+        Parametros p = new Parametros(Distancia.K10, HOY.plusWeeks(9).plusDays(6), nivel, 4, HOY,
+                List.of(new BloquePrograma(Fase.BASE, 4), new BloquePrograma(Fase.PICO, 4), new BloquePrograma(Fase.TAPER, 2)));
+        return GeneradorPlan.generar(cicloId, p, Tablas.originales(), RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER);
     }
 
     static SalidaRegistro salida(String id, String idPlan, String fecha, int segundos) {

@@ -17,7 +17,7 @@ class TextosTest {
         for (TipoSalida t : TipoSalida.values()) {
             assertFalse(Textos.nombre(t).isBlank(), t.name());
         }
-        assertEquals("Larga con final rápido", Textos.nombre(TipoSalida.LARGA_FINAL_RAPIDO));
+        assertEquals("Tirada larga con final rápido", Textos.nombre(TipoSalida.LARGA_FINAL_RAPIDO));
     }
 
     @Test

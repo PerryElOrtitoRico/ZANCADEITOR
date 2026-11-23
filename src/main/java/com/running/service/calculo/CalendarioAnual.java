@@ -18,8 +18,8 @@ public final class CalendarioAnual {
     /** Un ciclo en el calendario: el texto de cada mes ({@code Base / Pico · carrera 14}; vacío si no lo toca). */
     public record Fila(long cicloId, String nombre, List<String> meses) {}
 
-    /** La carga de una semana: teoría y planilla, en minutos. */
-    public record PuntoCarga(long cicloId, int semana, LocalDate lunes, Fase fase, int teoria, double planilla) {}
+    /** La carga de una semana: teoría y planilla, en km. */
+    public record PuntoCarga(long cicloId, int semana, LocalDate lunes, Fase fase, double teoriaKm, double planillaKm) {}
 
     private CalendarioAnual() {}
 
@@ -63,7 +63,7 @@ public final class CalendarioAnual {
             for (SemanaPlan s : plan.semanas()) {
                 if (s.semana().lunes().getYear() == anio) {
                     puntos.add(new PuntoCarga(id, s.semana().numero(), s.semana().lunes(), s.semana().fase(),
-                            s.teoria(), s.planilla()));
+                            s.teoriaKm(), s.planillaKm()));
                 }
             }
         });

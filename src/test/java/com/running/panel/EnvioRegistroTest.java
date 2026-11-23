@@ -68,9 +68,9 @@ class EnvioRegistroTest {
     private static PlanArchivo plan(String... tipos) {
         List<SesionPlan> sesiones = new ArrayList<>();
         for (int i = 0; i < tipos.length; i++) {
-            sesiones.add(new SesionPlan("s" + (i + 1), "2026-11-0" + (i + 3), tipos[i], 2, "BASE", 30, List.of()));
+            sesiones.add(new SesionPlan("s" + (i + 1), 2, i + 1, "RODAJE", null, tipos[i], 1, 30, 4, List.of()));
         }
-        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, 7, "10K", List.of(), sesiones);
+        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, 7, "10K", List.of(), List.of(), sesiones);
     }
 
     private static SalidaRegistro salida(String id, String idPlan, String dia, int segundos, int metros) {

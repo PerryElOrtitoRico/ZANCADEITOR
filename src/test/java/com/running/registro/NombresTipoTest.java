@@ -10,13 +10,11 @@ import org.junit.jupiter.api.Test;
 class NombresTipoTest {
 
     private static final Map<String, String> ESPERADOS = Map.ofEntries(
-            Map.entry("RECUPERACION", "Recuperación"), Map.entry("FUNDACION", "Fundación"),
-            Map.entry("LARGA", "Larga"), Map.entry("FINAL_RAPIDO", "Final rápido"), Map.entry("TEMPO", "Tempo"),
-            Map.entry("CRUCERO", "Crucero"), Map.entry("LARGA_VELOCIDAD", "Larga con velocidad"),
-            Map.entry("LARGA_FINAL_RAPIDO", "Larga con final rápido"), Map.entry("FARTLEK", "Fartlek"),
-            Map.entry("CUESTAS", "Cuestas"), Map.entry("SERIES_CORTAS", "Series cortas"),
-            Map.entry("SERIES_LARGAS", "Series largas"), Map.entry("SERIES_MIXTAS", "Series mixtas"),
-            Map.entry("CARRERA", "Carrera"));
+            Map.entry("RECUPERACION", "Rodaje de recuperación"), Map.entry("FUNDACION", "Rodaje base"),
+            Map.entry("LARGA", "Tirada larga"), Map.entry("LARGA_FINAL_RAPIDO", "Tirada larga con final rápido"),
+            Map.entry("FINAL_RAPIDO", "Final rápido"), Map.entry("TEMPO", "Tempo"),
+            Map.entry("CRUCERO", "Intervalos de crucero"), Map.entry("SERIES_CORTAS", "Intervalos cortos"),
+            Map.entry("SERIES_LARGAS", "Intervalos largos"), Map.entry("CARRERA", "Carrera"));
 
     @Test
     void todosLosTiposSeEscribenIgualEnLaPcYEnElCelular() {

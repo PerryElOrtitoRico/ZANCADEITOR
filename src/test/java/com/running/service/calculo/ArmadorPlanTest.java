@@ -1,67 +1,58 @@
 package com.running.service.calculo;
 
+import static com.running.model.PerfilVelocidad.SPEEDSTER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.running.model.BloquePrograma;
 import com.running.model.Distancia;
+import com.running.model.Fase;
 import com.running.model.Parametros;
 import com.running.model.PlanGenerado;
-import com.running.model.SemanaPlan;
-import com.running.model.SesionGenerada;
 import com.running.model.Zonas;
+import com.running.registro.BloquePlan;
 import com.running.registro.PlanArchivo;
 import com.running.registro.SesionPlan;
+import com.running.service.ritmos.RitmosPrueba;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ArmadorPlanTest {
 
-    private static final LocalDate HOY = LocalDate.of(2026, 11, 2);
-    private final Tablas t = Tablas.originales();
+    private final PlanGenerado plan = GeneradorPlan.generar(7, new Parametros(Distancia.K5, LocalDate.of(2026, 12, 16), 3, 3,
+            LocalDate.of(2026, 11, 30), List.of(new BloquePrograma(Fase.BASE, 3))), Tablas.originales(),
+            RitmosPrueba.ejemplo(), SPEEDSTER);
 
-    private PlanGenerado generar() {
-        Parametros p = new Parametros(Distancia.K10, HOY.plusWeeks(9).plusDays(6), 1, 4, 170, HOY);
-        return GeneradorPlan.generar(7, p, t, null);
+    @Test
+    void conservaIdsDiasYKm() {
+        PlanArchivo a = ArmadorPlan.armar(7, plan, List.of());
+        assertEquals(2, a.version());
+        assertEquals(3, a.semanas().size());
+        assertEquals("2026-11-30", a.semanas().get(0).lunes());
+        SesionPlan d3 = a.sesiones().get(2);
+        assertEquals("c7-s1-d3", d3.id());
+        assertEquals(1, d3.semana());
+        assertEquals(3, d3.dia());
+        assertEquals("LARGA", d3.rol());
+        assertNull(d3.fecha());
+        assertEquals(plan.semanas().get(0).sesiones().get(2).salida().km(), d3.km(), 1e-9);
     }
 
     @Test
-    void conservaIdsYBloques() {
-        PlanGenerado plan = generar();
-        PlanArchivo archivo = ArmadorPlan.armar(7, plan, Zonas.desdeFcu(170));
-
-        List<SesionGenerada> origen = plan.semanas().stream().flatMap(s -> s.sesiones().stream()).toList();
-        assertEquals("running-plan", archivo.formato());
-        assertEquals(1, archivo.version());
-        assertEquals(7, archivo.cicloId());
-        assertEquals(5, archivo.zonas().size());
-        assertEquals(origen.size(), archivo.sesiones().size());
-        for (int i = 0; i < origen.size(); i++) {
-            SesionGenerada o = origen.get(i);
-            SesionPlan s = archivo.sesiones().get(i);
-            assertEquals(o.id(), s.id());
-            assertEquals(o.dia().fecha().toString(), s.fecha());
-            assertEquals(o.salida().tipo().name(), s.tipo());
-            assertEquals(o.salida().minutos(), s.minutos(), 1e-9);
-            assertEquals(o.salida().bloques().size(), s.bloques().size());
-            for (int b = 0; b < s.bloques().size(); b++) {
-                assertEquals(o.salida().bloques().get(b).zona(), s.bloques().get(b).zona());
-                assertEquals(o.salida().bloques().get(b).repeticiones(), s.bloques().get(b).repeticiones());
-                assertEquals(o.salida().bloques().get(b).minutos(), s.bloques().get(b).minutos());
-            }
-        }
-        SemanaPlan primera = plan.semanas().get(0);
-        assertEquals(primera.semana().numero(), archivo.sesiones().get(0).semana());
-        assertEquals(primera.semana().fase().name(), archivo.sesiones().get(0).fase());
+    void armadorLlevaRitmosPorBloque() {
+        SesionPlan larga = ArmadorPlan.armar(7, plan, List.of()).sesiones().get(2); // FUNDACION 9: Z1 · Z2 · Z1
+        assertEquals(List.of(438, 403, 438), larga.bloques().stream().map(BloquePlan::ritmoMinSegKm).toList());
+        assertEquals(List.of(471, 431, 471), larga.bloques().stream().map(BloquePlan::ritmoMaxSegKm).toList());
     }
 
     @Test
-    void carreraEnElArchivo() {
-        PlanArchivo archivo = ArmadorPlan.armar(7, generar(), Zonas.desdeFcu(170));
-
-        SesionPlan ultima = archivo.sesiones().get(archivo.sesiones().size() - 1);
+    void carreraConFechaYZonasSoloConFcu() {
+        PlanArchivo a = ArmadorPlan.armar(7, plan, Zonas.desdeFcu(170));
+        SesionPlan ultima = a.sesiones().get(a.sesiones().size() - 1);
         assertEquals("CARRERA", ultima.tipo());
-        assertEquals(HOY.plusWeeks(9).plusDays(6).toString(), ultima.fecha());
-        assertTrue(ultima.bloques().isEmpty());
+        assertEquals("2026-12-16", ultima.fecha());
+        assertEquals(5, a.zonasFc().size());
+        assertEquals(0, ArmadorPlan.armar(7, plan, List.of()).zonasFc().size());
     }
 }

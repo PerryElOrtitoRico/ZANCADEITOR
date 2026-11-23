@@ -25,7 +25,7 @@ class IntercambioArchivosTest {
 
         PlanArchivo leido = JsonRunning.planDeJson(Files.readString(destino));
         assertEquals(7, leido.cicloId());
-        assertEquals(5, leido.zonas().size());
+        assertEquals(5, leido.zonasFc().size());
         long salidas = plan.semanas().stream().mapToLong(s -> s.sesiones().size()).sum();
         assertEquals(salidas, leido.sesiones().size());
         // reemplaza uno anterior sin dejar temporales

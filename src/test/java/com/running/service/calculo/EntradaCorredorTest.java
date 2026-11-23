@@ -51,4 +51,15 @@ class EntradaCorredorTest {
         assertThrows(IllegalArgumentException.class, () -> EntradaCorredor.leerFcu("ciento"));
         assertThrows(IllegalArgumentException.class, () -> EntradaCorredor.leerFcu("60"));
     }
+
+    @Test
+    void rangoSeLeeYSeFormatea() {
+        assertEquals(new com.running.model.RangoRitmo(403, 431), EntradaCorredor.leerRango("6:43 - 7:11"));
+        assertEquals(new com.running.model.RangoRitmo(403, 431), EntradaCorredor.leerRango("6:43–7:11"));
+        assertEquals(new com.running.model.RangoRitmo(369, 369), EntradaCorredor.leerRango("6:09"));
+        assertEquals("6:43–7:11", EntradaCorredor.formatearRango(new com.running.model.RangoRitmo(403, 431)));
+        assertEquals("6:09", EntradaCorredor.formatearRango(new com.running.model.RangoRitmo(369, 369)));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> EntradaCorredor.leerRango("6:43 - 7:11 - 8:00"));
+    }
 }

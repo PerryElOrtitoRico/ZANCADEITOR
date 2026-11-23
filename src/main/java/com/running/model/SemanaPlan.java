@@ -4,8 +4,8 @@ import com.running.service.calculo.Semana;
 import java.util.List;
 
 /**
- * Una semana del plan generado. {@code teoria} es la carga teórica en minutos; {@code planilla}, la suma real de
- * las salidas armadas (sin la carrera); {@code balanceBaja}, la fracción estimada de ese tiempo en Z1 y Z2
- * (0 si la semana no tiene minutos).
+ * Una semana del plan generado. {@code teoriaKm} es el volumen de la regla; {@code planillaKm}, la suma real de las
+ * salidas (sin la carrera); {@code balanceBaja}, la fracción estimada del tiempo en Z1 y Z2 (0 sin minutos).
  */
-public record SemanaPlan(Semana semana, int teoria, double planilla, double balanceBaja, List<SesionGenerada> sesiones) {}
+public record SemanaPlan(Semana semana, double teoriaKm, double planillaKm, double balanceBaja,
+                         List<SesionGenerada> sesiones) {}

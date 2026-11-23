@@ -3,11 +3,13 @@ package com.running.service.calculo;
 import com.running.model.Bloque;
 import com.running.model.Distancia;
 import com.running.model.PlanGenerado;
+import com.running.model.RangoRitmo;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.Zona;
 import com.running.registro.BloquePlan;
 import com.running.registro.PlanArchivo;
+import com.running.registro.SemanaArchivo;
 import com.running.registro.SesionPlan;
 import com.running.registro.ZonaPlan;
 import java.util.ArrayList;
@@ -21,28 +23,36 @@ public final class ArmadorPlan {
 
     private ArmadorPlan() {}
 
-    public static PlanArchivo armar(long cicloId, PlanGenerado plan, List<Zona> zonas) {
-        List<ZonaPlan> zonasArchivo = new ArrayList<>();
-        for (Zona z : zonas) {
-            zonasArchivo.add(new ZonaPlan(z.numero(), z.nombre(), z.fcMin(), z.fcMax(), z.ritmoSegKm()));
-        }
+    /** {@code zonasFc}: las zonas de FC del corredor, solo como dato (vacía sin FCU). */
+    public static PlanArchivo armar(long cicloId, PlanGenerado plan, List<Zona> zonasFc) {
+        List<ZonaPlan> zonas = new ArrayList<>();
+        for (Zona z : zonasFc) zonas.add(new ZonaPlan(z.numero(), z.nombre(), z.fcMin(), z.fcMax(), null));
+        List<SemanaArchivo> semanas = new ArrayList<>();
         List<SesionPlan> sesiones = new ArrayList<>();
         for (SemanaPlan semana : plan.semanas()) {
+            semanas.add(new SemanaArchivo(semana.semana().numero(), semana.semana().lunes().toString(),
+                    semana.semana().fase().name()));
             for (SesionGenerada s : semana.sesiones()) {
                 List<BloquePlan> bloques = new ArrayList<>();
-                for (Bloque b : s.salida().bloques()) {
+                for (int i = 0; i < s.salida().bloques().size(); i++) {
+                    Bloque b = s.salida().bloques().get(i);
+                    RangoRitmo r = s.salida().ritmos().get(i);
+                    RangoRitmo pausa = s.salida().ritmosPausa().get(i);
                     bloques.add(new BloquePlan(b.zona(), b.minutos(), b.km(), b.repeticiones(), b.zonaPausa(),
-                            b.minutosPausa()));
+                            b.minutosPausa(), r.minSegKm(), r.maxSegKm(), pausa == null ? null : pausa.minSegKm(),
+                            pausa == null ? null : pausa.maxSegKm()));
                 }
-                sesiones.add(new SesionPlan(s.id(), s.dia().fecha().toString(), s.salida().tipo().name(),
-                        semana.semana().numero(), semana.semana().fase().name(), s.salida().minutos(), bloques));
+                sesiones.add(new SesionPlan(s.id(), semana.semana().numero(), s.dia().numero(), s.dia().rol().name(),
+                        s.dia().fecha() == null ? null : s.dia().fecha().toString(), s.salida().tipo().name(),
+                        s.salida().nivel(), s.salida().minutos(), s.salida().km(), List.copyOf(bloques)));
             }
         }
         String titulo = nombre(plan.parametros().distancia()) + " · carrera " + plan.parametros().carrera();
-        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, zonasArchivo, sesiones);
+        return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, List.copyOf(semanas),
+                List.copyOf(zonas), List.copyOf(sesiones));
     }
 
-    private static String nombre(Distancia d) {
+    static String nombre(Distancia d) {
         return switch (d) {
             case K5 -> "5K";
             case K10 -> "10K";

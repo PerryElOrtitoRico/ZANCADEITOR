@@ -5,7 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.running.model.BloquePrograma;
 import com.running.model.Corredor;
+import com.running.model.Fase;
+import com.running.model.PerfilVelocidad;
+import com.running.service.ritmos.RitmosPrueba;
+import java.util.List;
 import com.running.model.Distancia;
 import com.running.model.Parametros;
 import java.time.LocalDate;
@@ -25,24 +30,27 @@ class EntradaPlanTest {
         assertThrows(IllegalArgumentException.class, () -> EntradaPlan.leerFecha("31/02/2027"));
     }
 
+    private static final List<BloquePrograma> BLOQUES = List.of(new BloquePrograma(Fase.BASE, 3));
+
     @Test
-    void parametros_tomaLaFcuDelCorredor() {
-        Corredor c = new Corredor(172, Map.of(2, 330), Map.of());
-        Parametros p = EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, c, HOY);
-        assertEquals(new Parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, 172, HOY), p);
+    void parametrosConRitmos() {
+        Corredor c = new Corredor(0, RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER, Map.of());
+        LocalDate inicio = LocalDate.of(2026, 11, 30);
+        Parametros p = EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, inicio, BLOQUES, c);
+        assertEquals(new Parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, inicio, BLOQUES), p);
     }
 
     @Test
-    void parametros_sinFcuManda_alaPestanaCorredor() {
-        Corredor sin = new Corredor(0, Map.of(), Map.of());
+    void sinRitmosNoGenera() {
+        Corredor sin = new Corredor(172, null, PerfilVelocidad.SPEEDSTER, Map.of());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, sin, HOY));
-        assertTrue(e.getMessage().contains("pestaña Corredor"));
+                () -> EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, HOY, BLOQUES, sin));
+        assertEquals("Cargá el PDF de McMillan o tus ritmos en la pestaña Corredor.", e.getMessage());
     }
 
     @Test
-    void ritmoZ2() {
-        assertEquals(330, EntradaPlan.ritmoZ2(new Corredor(170, Map.of(2, 330, 3, 300), Map.of())));
-        assertNull(EntradaPlan.ritmoZ2(new Corredor(170, Map.of(3, 300), Map.of())));
+    void proximoLunes() {
+        assertEquals(LocalDate.of(2026, 11, 30), EntradaPlan.proximoLunes(LocalDate.of(2026, 11, 23).plusDays(1)));
+        assertEquals(LocalDate.of(2026, 11, 23), EntradaPlan.proximoLunes(LocalDate.of(2026, 11, 23)));
     }
 }

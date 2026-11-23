@@ -3,6 +3,9 @@ package com.running.service.datos;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.running.model.Bloque;
+import com.running.model.BloquePrograma;
+import com.running.model.RangoRitmo;
+import com.running.service.calculo.RolDia;
 import com.running.model.Distancia;
 import com.running.model.Fase;
 import com.running.model.Parametros;
@@ -37,6 +40,7 @@ public final class CicloRepo {
 
     private static final Gson GSON = new Gson();
     private static final Type LISTA_TEXTOS = new TypeToken<List<String>>() {}.getType();
+    private static final Type LISTA_BLOQUES = new TypeToken<List<BloquePrograma>>() {}.getType();
     /** El id de cada salida del plan empieza con {@code c<cicloId>-}. */
     private static final Pattern ID_SALIDA = Pattern.compile("^c(\\d+)-");
 
@@ -65,15 +69,15 @@ public final class CicloRepo {
         db.transaccion(c -> {
             borrarCiclo(c, id);
             Parametros p = plan.parametros();
-            try (PreparedStatement ps = c.prepareStatement("INSERT INTO ciclo (id, distancia, carrera, nivel, dias, fcu,"
-                    + " hoy, avisos_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO ciclo (id, distancia, carrera, nivel, dias, inicio,"
+                    + " bloques_json, avisos_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
                 ps.setLong(1, id);
                 ps.setString(2, p.distancia().name());
                 ps.setString(3, p.carrera().toString());
                 ps.setInt(4, p.nivel());
                 ps.setInt(5, p.dias());
-                ps.setInt(6, p.fcu());
-                ps.setString(7, p.hoy().toString());
+                ps.setString(6, p.inicio().toString());
+                ps.setString(7, GSON.toJson(p.bloques()));
                 ps.setString(8, GSON.toJson(plan.avisos()));
                 ps.executeUpdate();
             }
@@ -111,22 +115,25 @@ public final class CicloRepo {
             }
             borrarSalida(c, sesion.id());
             insertarSalida(c, cicloId, semana, orden, sesion);
-            try (PreparedStatement ps = c.prepareStatement("UPDATE semana SET planilla = ?, balance_baja = ?"
+            try (PreparedStatement ps = c.prepareStatement("UPDATE semana SET planilla_km = ?, balance_baja = ?"
                     + " WHERE ciclo_id = ? AND numero = ?")) {
-                double planilla;
+                double km;
+                double minutos;
                 double baja;
-                try (PreparedStatement suma = c.prepareStatement("SELECT COALESCE(SUM(minutos), 0),"
-                        + " COALESCE(SUM(minutos_baja), 0) FROM salida_plan WHERE ciclo_id = ? AND semana = ?")) {
+                try (PreparedStatement suma = c.prepareStatement("SELECT COALESCE(SUM(km), 0), COALESCE(SUM(minutos), 0),"
+                        + " COALESCE(SUM(minutos_baja), 0) FROM salida_plan WHERE ciclo_id = ? AND semana = ?"
+                        + " AND rol <> 'CARRERA'")) {
                     suma.setLong(1, cicloId);
                     suma.setInt(2, semana);
                     try (ResultSet rs = suma.executeQuery()) {
                         rs.next();
-                        planilla = rs.getDouble(1);
-                        baja = rs.getDouble(2);
+                        km = rs.getDouble(1);
+                        minutos = rs.getDouble(2);
+                        baja = rs.getDouble(3);
                     }
                 }
-                ps.setDouble(1, planilla);
-                ps.setDouble(2, planilla > 0 ? baja / planilla : 0);
+                ps.setDouble(1, km);
+                ps.setDouble(2, minutos > 0 ? baja / minutos : 0);
                 ps.setLong(3, cicloId);
                 ps.setInt(4, semana);
                 ps.executeUpdate();
@@ -139,27 +146,28 @@ public final class CicloRepo {
         Connection c = db.conexion();
         Parametros parametros;
         List<String> avisos;
-        try (PreparedStatement ps = c.prepareStatement("SELECT distancia, carrera, nivel, dias, fcu, hoy, avisos_json"
-                + " FROM ciclo WHERE id = ?")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT distancia, carrera, nivel, dias, inicio, bloques_json,"
+                + " avisos_json FROM ciclo WHERE id = ?")) {
             ps.setLong(1, cicloId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return Optional.empty();
+                List<BloquePrograma> bloques = GSON.fromJson(rs.getString(6), LISTA_BLOQUES);
                 parametros = new Parametros(Distancia.valueOf(rs.getString(1)), LocalDate.parse(rs.getString(2)),
-                        rs.getInt(3), rs.getInt(4), rs.getInt(5), LocalDate.parse(rs.getString(6)));
+                        rs.getInt(3), rs.getInt(4), LocalDate.parse(rs.getString(5)), List.copyOf(bloques));
                 avisos = GSON.fromJson(rs.getString(7), LISTA_TEXTOS);
                 if (avisos == null) avisos = List.of();
             }
         }
         List<SemanaPlan> semanas = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT numero, lunes, fase, recuperacion, teoria, planilla,"
-                + " balance_baja FROM semana WHERE ciclo_id = ? ORDER BY numero")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT numero, lunes, fase, semana_carrera, teoria_km,"
+                + " planilla_km, balance_baja FROM semana WHERE ciclo_id = ? ORDER BY numero")) {
             ps.setLong(1, cicloId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int numero = rs.getInt(1);
                     Semana semana = new Semana(numero, LocalDate.parse(rs.getString(2)), Fase.valueOf(rs.getString(3)),
                             rs.getInt(4) != 0);
-                    semanas.add(new SemanaPlan(semana, rs.getInt(5), rs.getDouble(6), rs.getDouble(7),
+                    semanas.add(new SemanaPlan(semana, rs.getDouble(5), rs.getDouble(6), rs.getDouble(7),
                             sesiones(c, cicloId, numero)));
                 }
             }
@@ -245,15 +253,15 @@ public final class CicloRepo {
     }
 
     private static void insertarSemana(Connection c, long id, SemanaPlan s) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("INSERT INTO semana (ciclo_id, numero, lunes, fase, recuperacion,"
-                + " teoria, planilla, balance_baja) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO semana (ciclo_id, numero, lunes, fase, semana_carrera,"
+                + " teoria_km, planilla_km, balance_baja) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setLong(1, id);
             ps.setInt(2, s.semana().numero());
             ps.setString(3, s.semana().lunes().toString());
             ps.setString(4, s.semana().fase().name());
-            ps.setInt(5, s.semana().recuperacion() ? 1 : 0);
-            ps.setInt(6, s.teoria());
-            ps.setDouble(7, s.planilla());
+            ps.setInt(5, s.semana().semanaCarrera() ? 1 : 0);
+            ps.setDouble(6, s.teoriaKm());
+            ps.setDouble(7, s.planillaKm());
             ps.setDouble(8, s.balanceBaja());
             ps.executeUpdate();
         }
@@ -261,36 +269,41 @@ public final class CicloRepo {
 
     private static void insertarSalida(Connection c, long ciclo, int semana, int orden, SesionGenerada s)
             throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("INSERT INTO salida_plan (id, ciclo_id, semana, orden, fecha,"
-                + " dia_minutos, duro, largo, carrera, tipo, nivel, minutos, minutos_baja)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO salida_plan (id, ciclo_id, semana, orden, dia, rol,"
+                + " fecha, tipo, nivel, minutos, km, minutos_baja) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, s.id());
             ps.setLong(2, ciclo);
             ps.setInt(3, semana);
             ps.setInt(4, orden);
-            ps.setString(5, s.dia().fecha().toString());
-            ps.setDouble(6, s.dia().minutos());
-            ps.setInt(7, s.dia().duro() ? 1 : 0);
-            ps.setInt(8, s.dia().largo() ? 1 : 0);
-            ps.setInt(9, s.dia().carrera() ? 1 : 0);
-            ps.setString(10, s.salida().tipo().name());
-            ps.setInt(11, s.salida().nivel());
-            ps.setDouble(12, s.salida().minutos());
-            ps.setDouble(13, s.salida().minutosBaja());
+            ps.setInt(5, s.dia().numero());
+            ps.setString(6, s.dia().rol().name());
+            ps.setString(7, s.dia().fecha() == null ? null : s.dia().fecha().toString());
+            ps.setString(8, s.salida().tipo().name());
+            ps.setInt(9, s.salida().nivel());
+            ps.setDouble(10, s.salida().minutos());
+            ps.setDouble(11, s.salida().km());
+            ps.setDouble(12, s.salida().minutosBaja());
             ps.executeUpdate();
         }
         try (PreparedStatement ps = c.prepareStatement("INSERT INTO bloque (salida_id, orden, zona, minutos, km,"
-                + " repeticiones, zona_pausa, minutos_pausa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-            int i = 0;
-            for (Bloque b : s.salida().bloques()) {
+                + " repeticiones, zona_pausa, minutos_pausa, ritmo_min, ritmo_max, pausa_ritmo_min, pausa_ritmo_max)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            for (int i = 0; i < s.salida().bloques().size(); i++) {
+                Bloque b = s.salida().bloques().get(i);
+                RangoRitmo r = s.salida().ritmos().get(i);
+                RangoRitmo pausa = s.salida().ritmosPausa().get(i);
                 ps.setString(1, s.id());
-                ps.setInt(2, i++);
+                ps.setInt(2, i);
                 ps.setInt(3, b.zona());
                 ps.setObject(4, b.minutos());
                 ps.setObject(5, b.km());
                 ps.setInt(6, b.repeticiones());
                 ps.setObject(7, b.zonaPausa());
                 ps.setObject(8, b.minutosPausa());
+                ps.setInt(9, r.minSegKm());
+                ps.setInt(10, r.maxSegKm());
+                ps.setObject(11, pausa == null ? null : pausa.minSegKm());
+                ps.setObject(12, pausa == null ? null : pausa.maxSegKm());
                 ps.executeUpdate();
             }
         }
@@ -298,17 +311,23 @@ public final class CicloRepo {
 
     private static List<SesionGenerada> sesiones(Connection c, long ciclo, int semana) throws SQLException {
         List<SesionGenerada> lista = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT id, fecha, dia_minutos, duro, largo, carrera, tipo,"
-                + " nivel, minutos, minutos_baja FROM salida_plan WHERE ciclo_id = ? AND semana = ? ORDER BY orden")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT id, dia, rol, fecha, tipo, nivel, minutos, km,"
+                + " minutos_baja FROM salida_plan WHERE ciclo_id = ? AND semana = ? ORDER BY orden")) {
             ps.setLong(1, ciclo);
             ps.setInt(2, semana);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String id = rs.getString(1);
-                    DiaPlan dia = new DiaPlan(LocalDate.parse(rs.getString(2)), rs.getDouble(3), rs.getInt(4) != 0,
-                            rs.getInt(5) != 0, rs.getInt(6) != 0);
-                    Salida salida = new Salida(TipoSalida.valueOf(rs.getString(7)), rs.getInt(8), bloques(c, id),
-                            rs.getDouble(9), rs.getDouble(10));
+                    String fecha = rs.getString(4);
+                    DiaPlan dia = new DiaPlan(rs.getInt(2), RolDia.valueOf(rs.getString(3)),
+                            fecha == null ? null : LocalDate.parse(fecha));
+                    List<Bloque> bloques = new ArrayList<>();
+                    List<RangoRitmo> ritmos = new ArrayList<>();
+                    List<RangoRitmo> pausas = new ArrayList<>();
+                    bloques(c, id, bloques, ritmos, pausas);
+                    Salida salida = new Salida(TipoSalida.valueOf(rs.getString(5)), rs.getInt(6), List.copyOf(bloques),
+                            List.copyOf(ritmos), java.util.Collections.unmodifiableList(pausas), rs.getDouble(7),
+                            rs.getDouble(8), rs.getDouble(9));
                     lista.add(new SesionGenerada(id, dia, salida));
                 }
             }
@@ -316,19 +335,21 @@ public final class CicloRepo {
         return List.copyOf(lista);
     }
 
-    private static List<Bloque> bloques(Connection c, String salidaId) throws SQLException {
-        List<Bloque> lista = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT zona, minutos, km, repeticiones, zona_pausa, minutos_pausa"
-                + " FROM bloque WHERE salida_id = ? ORDER BY orden")) {
+    private static void bloques(Connection c, String salidaId, List<Bloque> bloques, List<RangoRitmo> ritmos,
+                                List<RangoRitmo> pausas) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT zona, minutos, km, repeticiones, zona_pausa, minutos_pausa,"
+                + " ritmo_min, ritmo_max, pausa_ritmo_min, pausa_ritmo_max FROM bloque WHERE salida_id = ? ORDER BY orden")) {
             ps.setString(1, salidaId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    lista.add(new Bloque(rs.getInt(1), doubleONulo(rs, 2), doubleONulo(rs, 3), rs.getInt(4),
+                    bloques.add(new Bloque(rs.getInt(1), doubleONulo(rs, 2), doubleONulo(rs, 3), rs.getInt(4),
                             enteroONulo(rs, 5), doubleONulo(rs, 6)));
+                    ritmos.add(new RangoRitmo(rs.getInt(7), rs.getInt(8)));
+                    Integer pmin = enteroONulo(rs, 9);
+                    pausas.add(pmin == null ? null : new RangoRitmo(pmin, rs.getInt(10)));
                 }
             }
         }
-        return List.copyOf(lista);
     }
 
     static Double doubleONulo(ResultSet rs, int columna) throws SQLException {

@@ -1,7 +1,7 @@
 package com.running.model;
 
-/** Tipo de salida (entrenamiento) del plan. */
+/** Tipo de salida (entrenamiento) del plan: los de la hoja Tipos más la carrera. */
 public enum TipoSalida {
-    RECUPERACION, FUNDACION, LARGA, FINAL_RAPIDO, TEMPO, CRUCERO, LARGA_VELOCIDAD,
-    LARGA_FINAL_RAPIDO, FARTLEK, CUESTAS, SERIES_CORTAS, SERIES_LARGAS, SERIES_MIXTAS, CARRERA
+    RECUPERACION, FUNDACION, LARGA, LARGA_FINAL_RAPIDO, FINAL_RAPIDO, TEMPO, CRUCERO, SERIES_CORTAS, SERIES_LARGAS,
+    CARRERA
 }

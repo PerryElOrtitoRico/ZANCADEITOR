@@ -1,120 +1,282 @@
 {
-  "planes": {
+  "multiplicadores": {
     "K5": {
-      "niveles": {
-        "1": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 130, "cargaPico": 232, "largaInicial": 0, "largaMaxima": 0},
-        "2": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 270, "cargaPico": 331, "largaInicial": 0, "largaMaxima": 0},
-        "3": {"base": 3, "pico": 5, "taper": 1, "cargaInicial": 335, "cargaPico": 496, "largaInicial": 0, "largaMaxima": 0}
+      "1": {
+        "base": 4,
+        "pico": 3.5,
+        "taper": 3
+      },
+      "2": {
+        "base": 4.5,
+        "pico": 4,
+        "taper": 3.5
+      },
+      "3": {
+        "base": 5,
+        "pico": 4.5,
+        "taper": 4
       }
     },
     "K10": {
-      "niveles": {
-        "1": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 157, "cargaPico": 236, "largaInicial": 0, "largaMaxima": 0},
-        "2": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 283, "cargaPico": 359, "largaInicial": 1, "largaMaxima": 5},
-        "3": {"base": 6, "pico": 4, "taper": 2, "cargaInicial": 339, "cargaPico": 521, "largaInicial": 2, "largaMaxima": 7}
+      "1": {
+        "base": 4,
+        "pico": 3.5,
+        "taper": 3
+      },
+      "2": {
+        "base": 4.5,
+        "pico": 4,
+        "taper": 3.5
+      },
+      "3": {
+        "base": 5,
+        "pico": 4.5,
+        "taper": 4
       }
     },
     "MEDIA": {
-      "niveles": {
-        "1": {"base": 6, "pico": 8, "taper": 1, "cargaInicial": 189, "cargaPico": 296, "largaInicial": 1, "largaMaxima": 7},
-        "2": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 284, "cargaPico": 380, "largaInicial": 2, "largaMaxima": 8},
-        "3": {"base": 6, "pico": 7, "taper": 2, "cargaInicial": 352, "cargaPico": 571, "largaInicial": 3, "largaMaxima": 9}
+      "1": {
+        "base": 1.5,
+        "pico": 2,
+        "taper": 1
+      },
+      "2": {
+        "base": 2,
+        "pico": 2.5,
+        "taper": 1.5
+      },
+      "3": {
+        "base": 2.5,
+        "pico": 3,
+        "taper": 2
       }
     },
     "MARATON": {
-      "niveles": {
-        "1": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 201, "cargaPico": 394, "largaInicial": 1, "largaMaxima": 12},
-        "2": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 292, "cargaPico": 416, "largaInicial": 3, "largaMaxima": 15},
-        "3": {"base": 9, "pico": 7, "taper": 2, "cargaInicial": 403, "cargaPico": 651, "largaInicial": 5, "largaMaxima": 15}
+      "1": {
+        "base": 1,
+        "pico": 1.25,
+        "taper": 0.75
+      },
+      "2": {
+        "base": 1.25,
+        "pico": 1.5,
+        "taper": 1
+      },
+      "3": {
+        "base": 1.5,
+        "pico": 2,
+        "taper": 1.25
       }
     }
   },
-  "factorDias": {"7": 1.0, "6": 0.95, "5": 0.85, "4": 0.7, "3": 0.55, "2": 0.4},
-  "descansos": {
-    "7": [],
-    "6": [5],
-    "5": [2, 5],
-    "4": [0, 2, 5],
-    "3": [0, 2, 3, 5],
-    "2": [0, 2, 3, 4, 5]
+  "larga": {
+    "minFraccion": 0.3,
+    "maxFraccion": 0.35,
+    "topeKm": {
+      "MARATON": 32
+    },
+    "topeMinutos": {
+      "MEDIA": 135
+    },
+    "diasMinimosAntesCarrera": {
+      "K5": 8,
+      "K10": 8,
+      "MEDIA": 14,
+      "MARATON": 14
+    }
   },
-  "repartoDias": [0.13, 0.15, 0.1, 0.13, 0.14, 0.08, 0.27],
-  "factorRecuperacion": 0.8,
-  "taper1": [0.6],
-  "taper2": [0.75, 0.5],
   "balance": {
-    "BASE": {"min": 0.86, "max": 0.92},
-    "PICO": {"min": 0.78, "max": 0.82},
-    "TAPER": {"min": 0.75, "max": 0.85}
+    "BASE": {
+      "min": 0.83,
+      "max": 0.87
+    },
+    "PICO": {
+      "min": 0.78,
+      "max": 0.82
+    },
+    "TAPER": {
+      "min": 0.73,
+      "max": 0.77
+    }
   },
   "calidad": [
-    {"fase": "BASE", "distancia": "K5", "martes": "FARTLEK", "viernes": "CUESTAS"},
-    {"fase": "BASE", "distancia": "K10", "martes": "FINAL_RAPIDO", "viernes": "FARTLEK"},
-    {"fase": "BASE", "distancia": "MEDIA", "martes": "FINAL_RAPIDO", "viernes": "FARTLEK"},
-    {"fase": "BASE", "distancia": "MARATON", "martes": "FINAL_RAPIDO", "viernes": "CUESTAS"},
-    {"fase": "PICO", "distancia": "K5", "martes": "SERIES_LARGAS", "viernes": "SERIES_LARGAS"},
-    {"fase": "PICO", "distancia": "K10", "martes": "SERIES_LARGAS", "viernes": "SERIES_CORTAS"},
-    {"fase": "PICO", "distancia": "MEDIA", "martes": "TEMPO", "viernes": "SERIES_LARGAS"},
-    {"fase": "PICO", "distancia": "MARATON", "martes": "TEMPO", "viernes": "SERIES_LARGAS"},
-    {"fase": "TAPER", "distancia": "K5", "martes": "SERIES_LARGAS", "viernes": "FARTLEK"},
-    {"fase": "TAPER", "distancia": "K10", "martes": "SERIES_LARGAS", "viernes": "SERIES_MIXTAS"},
-    {"fase": "TAPER", "distancia": "MEDIA", "martes": "TEMPO", "viernes": "SERIES_MIXTAS"},
-    {"fase": "TAPER", "distancia": "MARATON", "martes": "TEMPO", "viernes": "SERIES_MIXTAS"}
+    {
+      "fase": "BASE",
+      "grupo": "CORTA",
+      "tipos": [
+        "FINAL_RAPIDO",
+        "SERIES_CORTAS"
+      ]
+    },
+    {
+      "fase": "PICO",
+      "grupo": "CORTA",
+      "tipos": [
+        "SERIES_LARGAS",
+        "SERIES_CORTAS",
+        "TEMPO"
+      ]
+    },
+    {
+      "fase": "TAPER",
+      "grupo": "CORTA",
+      "tipos": [
+        "SERIES_CORTAS",
+        "FINAL_RAPIDO"
+      ]
+    },
+    {
+      "fase": "BASE",
+      "grupo": "LARGA",
+      "tipos": [
+        "FINAL_RAPIDO",
+        "TEMPO"
+      ]
+    },
+    {
+      "fase": "PICO",
+      "grupo": "LARGA",
+      "tipos": [
+        "TEMPO",
+        "CRUCERO"
+      ]
+    },
+    {
+      "fase": "TAPER",
+      "grupo": "LARGA",
+      "tipos": [
+        "TEMPO",
+        "FINAL_RAPIDO"
+      ]
+    }
+  ],
+  "ritmoZona": [
+    {
+      "zona": 1,
+      "clave": "RECOVERY"
+    },
+    {
+      "zona": 2,
+      "clave": "EASY"
+    },
+    {
+      "zona": 2,
+      "tipo": "LARGA",
+      "clave": "LONG"
+    },
+    {
+      "zona": 2,
+      "tipo": "LARGA_FINAL_RAPIDO",
+      "clave": "LONG"
+    },
+    {
+      "zona": 3,
+      "clave": "TEMPO"
+    },
+    {
+      "zona": 3,
+      "tipo": "CRUCERO",
+      "clave": "CRUISE"
+    },
+    {
+      "zona": 4,
+      "clave": "SPEED:1000+1200"
+    },
+    {
+      "zona": 5,
+      "clave": "SPEED:400"
+    }
   ],
   "menu": {
     "RECUPERACION": [
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 20.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 20
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 25.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 25
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 30.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 30
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 35.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 35
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 40.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 40
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 45.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 45
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 50.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 50
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 55.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 55
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "minutos": 60.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 60
+          }
         ]
       }
     ],
@@ -122,73 +284,181 @@
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 10.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 10
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 15.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 15
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 20.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 20
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 25.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 25
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 30.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 30
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 35.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 35
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 40.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 40
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 45.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 45
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 50.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 50
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       }
     ],
@@ -196,563 +466,301 @@
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 7.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 7.2
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 8.9, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 8.8
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 10.5, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 10.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 12.1, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 12.1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 13.7, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 13.7
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 15.3, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 15.3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 16.9, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 16.9
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 18.5, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 18.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 20.1, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 20.1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 10,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 21.7, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 21.7
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 11,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 23.3, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 23.3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 12,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 24.9, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 24.9
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 13,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 26.6, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 26.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 14,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 28.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 28.2
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       },
       {
         "nivel": 15,
         "bloques": [
-          {"zona": 1, "km": 1.6, "repeticiones": 1},
-          {"zona": 2, "km": 29.8, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      }
-    ],
-    "FINAL_RAPIDO": [
-      {
-        "nivel": 1,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 15.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 2,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 20.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 3,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 20.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 4,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 25.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 5,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 25.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 12.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 6,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 30.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 12.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 7,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 35.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 12.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 8,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 35.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 15.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 9,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 40.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 15.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 10,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 45.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 15.0, "repeticiones": 1}
-        ]
-      }
-    ],
-    "TEMPO": [
-      {
-        "nivel": 1,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 15.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 2,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 18.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 3,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 20.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 4,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 24.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 5,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 28.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 6,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 30.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 7,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 32.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 8,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 36.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 9,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 40.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 10,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 45.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      }
-    ],
-    "CRUCERO": [
-      {
-        "nivel": 1,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 5.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 2,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 8.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 3,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 4,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 12.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 5,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 15.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      }
-    ],
-    "LARGA_VELOCIDAD": [
-      {
-        "nivel": 1,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 2,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 3,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 4,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 5,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 6,
-        "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 1.6, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 3, "km": 0.4, "repeticiones": 1},
-          {"zona": 2, "km": 1.2, "repeticiones": 1},
-          {"zona": 1, "km": 0.8, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 1.6
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 29.8
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          }
         ]
       }
     ],
@@ -760,287 +768,787 @@
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 13.7, "repeticiones": 1},
-          {"zona": 3, "km": 1.6, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 13.7
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 1.6
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 16.9, "repeticiones": 1},
-          {"zona": 3, "km": 1.6, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 16.9
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 1.6
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 19.3, "repeticiones": 1},
-          {"zona": 3, "km": 2.4, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 19.3
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 2.4
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 22.5, "repeticiones": 1},
-          {"zona": 3, "km": 2.4, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 22.5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 2.4
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 24.9, "repeticiones": 1},
-          {"zona": 3, "km": 3.2, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 24.9
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 3.2
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "km": 0.8, "repeticiones": 1},
-          {"zona": 2, "km": 28.2, "repeticiones": 1},
-          {"zona": 3, "km": 3.2, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "km": 0.8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "km": 28.2
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "km": 3.2
+          }
         ]
       }
     ],
-    "FARTLEK": [
+    "FINAL_RAPIDO": [
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 3, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 15
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 5, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 20
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 20
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 10
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 25
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 10
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 5, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 25
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 12
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 7, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 30
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 12
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 35
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 12
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 35
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 15
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 9, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 40
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 15
+          }
         ]
       },
       {
         "nivel": 10,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 7, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 11,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 12,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 13,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 2.0, "repeticiones": 9, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 14,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 45
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 15
+          }
         ]
       }
     ],
-    "CUESTAS": [
+    "TEMPO": [
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 0.5, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 1.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 15
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 0.5, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 1.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 18
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 20
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 0.5, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 1.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 24
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 0.5, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 1.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 28
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 30
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 32
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 36
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 40
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 10,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 1,
+            "minutos": 45
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      }
+    ],
+    "CRUCERO": [
+      {
+        "nivel": 1,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
-        "nivel": 11,
+        "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 8
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
-        "nivel": 12,
+        "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 10
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      },
+      {
+        "nivel": 4,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 12
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      },
+      {
+        "nivel": 5,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 3,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 15
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       }
     ],
@@ -1048,73 +1556,217 @@
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 6,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 8,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 6,
+            "zonaPausa": 1,
+            "minutosPausa": 2.5,
+            "minutos": 1.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 10,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 8,
+            "zonaPausa": 1,
+            "minutosPausa": 2.5,
+            "minutos": 1.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 12,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 1
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 10, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 10,
+            "zonaPausa": 1,
+            "minutosPausa": 2.5,
+            "minutos": 1.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 12, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 5,
+            "repeticiones": 12,
+            "zonaPausa": 1,
+            "minutosPausa": 2.5,
+            "minutos": 1.5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       }
     ],
@@ -1122,155 +1774,271 @@
       {
         "nivel": 1,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 3, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 3,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 2,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 3,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 3, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 3,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 4,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 5, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 5,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 5,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 6,
+            "zonaPausa": 1,
+            "minutosPausa": 2,
+            "minutos": 3
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 6,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 4, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 4,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 7,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 5, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 5,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 8,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 6, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 6,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 9,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 7, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 7,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       },
       {
         "nivel": 10,
         "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 8, "zonaPausa": 1, "minutosPausa": 3.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      }
-    ],
-    "SERIES_MIXTAS": [
-      {
-        "nivel": 1,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 2,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 1},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 3,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 4, "minutos": 3.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 5, "minutos": 1.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
-        ]
-      },
-      {
-        "nivel": 4,
-        "bloques": [
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 2, "minutos": 5.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 3, "minutos": 10.0, "repeticiones": 1},
-          {"zona": 1, "minutos": 2.0, "repeticiones": 1},
-          {"zona": 5, "minutos": 1.5, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.5},
-          {"zona": 4, "minutos": 5.0, "repeticiones": 2, "zonaPausa": 1, "minutosPausa": 2.0},
-          {"zona": 1, "minutos": 5.0, "repeticiones": 1}
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 4,
+            "repeticiones": 8,
+            "zonaPausa": 1,
+            "minutosPausa": 3,
+            "minutos": 5
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
         ]
       }
     ]

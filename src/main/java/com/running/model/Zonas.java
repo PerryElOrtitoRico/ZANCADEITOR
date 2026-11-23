@@ -21,13 +21,9 @@ public final class Zonas {
         return List.of(zonas);
     }
 
-    /** Las zonas de la FCU del corredor, con el ritmo de cada una si lo cargó. */
+    /** Las zonas de FC del corredor, solo como dato; vacía si no cargó la FCU. */
     public static List<Zona> desdeCorredor(Corredor corredor) {
-        List<Zona> zonas = new java.util.ArrayList<>();
-        for (Zona z : desdeFcu(corredor.fcu())) {
-            zonas.add(new Zona(z.numero(), z.nombre(), z.fcMin(), z.fcMax(), corredor.ritmosSegKm().get(z.numero())));
-        }
-        return List.copyOf(zonas);
+        return corredor.fcu() > 0 ? desdeFcu(corredor.fcu()) : List.of();
     }
 
     /** Porcentaje de la FCU redondeado a entero (mitades hacia arriba), sin errores de coma flotante. */

@@ -18,7 +18,7 @@ class SalidaAPanelTest {
     private static final long AHORA = 1_700_000_000_000L;
 
     static SesionPlan sesion(String tipo) {
-        return new SesionPlan("s1", "2026-11-03", tipo, 2, "BASE", 30, List.of());
+        return new SesionPlan("s1", 2, 1, "RODAJE", null, tipo, 1, 30, 4, List.of());
     }
 
     /** 3930 m en 1804 s: ritmo 459 s/km (7:39). */

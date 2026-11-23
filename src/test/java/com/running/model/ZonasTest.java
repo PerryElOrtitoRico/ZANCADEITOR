@@ -23,14 +23,12 @@ class ZonasTest {
     }
 
     @Test
-    void desdeCorredor_poneLosRitmosCargados() {
-        List<Zona> z = Zonas.desdeCorredor(new Corredor(170, Map.of(2, 330, 4, 270), Map.of()));
+    void desdeCorredor_soloConFcu() {
+        assertEquals(List.of(), Zonas.desdeCorredor(new Corredor(0, null, com.running.model.PerfilVelocidad.SPEEDSTER, Map.of())));
+        List<Zona> z = Zonas.desdeCorredor(new Corredor(170, null, com.running.model.PerfilVelocidad.SPEEDSTER, Map.of()));
 
         assertEquals(Zonas.desdeFcu(170).get(0), z.get(0));
-        assertEquals(330, z.get(1).ritmoSegKm());
-        assertEquals(138, z.get(1).fcMin());
-        assertNull(z.get(2).ritmoSegKm());
-        assertEquals(270, z.get(3).ritmoSegKm());
+        assertEquals(Zonas.desdeFcu(170), z);
     }
 
     private void verificar(Zona zona, int numero, String nombre, int fcMin, Integer fcMax) {

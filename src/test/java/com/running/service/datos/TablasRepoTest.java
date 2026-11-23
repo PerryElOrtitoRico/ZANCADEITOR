@@ -20,8 +20,9 @@ class TablasRepoTest {
     @Test
     void tablas_restaurar(@TempDir Path dir) throws Exception {
         Tablas o = Tablas.originales();
-        Tablas editadas = new Tablas(o.planes(), o.factorDias(), o.descansos(), o.repartoDias(), 0.6, o.taper1(),
-                o.taper2(), o.balance(), o.calidad(), o.menu());
+        Tablas editadas = new Tablas(o.multiplicadores(), new com.running.service.calculo.ReglaLarga(0.25, 0.3,
+                o.larga().topeKm(), o.larga().topeMinutos(), o.larga().diasMinimosAntesCarrera()), o.balance(), o.calidad(),
+                o.ritmoZona(), o.menu());
         try (Database db = DatosPrueba.abrir(dir)) {
             TablasRepo repo = new TablasRepo(db);
             repo.guardar(editadas);

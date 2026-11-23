@@ -1,0 +1,100 @@
+RODAJE DE RECUPERACION,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Rodaje de recuperación 1,20,min,20' Z1,20,,
+Rodaje de recuperación 2,25,min,25' Z1,25,,
+Rodaje de recuperación 3,30,min,30' Z1,30,,
+Rodaje de recuperación 4,35,min,35' Z1,35,,
+Rodaje de recuperación 5,40,min,40' Z1,40,,
+Rodaje de recuperación 6,45,min,45' Z1,45,,
+Rodaje de recuperación 7,50,min,50' Z1,50,,
+Rodaje de recuperación 8,55,min,55' Z1,55,,
+Rodaje de recuperación 9,60,min,60' Z1,60,,
+RODAJE BASE,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Rodaje base 1,20,min,5' Z1 · 10' Z2 · 5' Z1,20,,
+Rodaje base 2,25,min,5' Z1 · 15' Z2 · 5' Z1,25,,
+Rodaje base 3,30,min,5' Z1 · 20' Z2 · 5' Z1,30,,
+Rodaje base 4,35,min,5' Z1 · 25' Z2 · 5' Z1,35,,
+Rodaje base 5,40,min,5' Z1 · 30' Z2 · 5' Z1,40,,
+Rodaje base 6,45,min,5' Z1 · 35' Z2 · 5' Z1,45,,
+Rodaje base 7,50,min,5' Z1 · 40' Z2 · 5' Z1,50,,
+Rodaje base 8,55,min,5' Z1 · 45' Z2 · 5' Z1,55,,
+Rodaje base 9,60,min,5' Z1 · 50' Z2 · 5' Z1,60,,
+RODAJE LARGO,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Tirada larga 1,"9,7",km,"1,6 km Z1 · 7,2 km Z2 · 0,8 km Z1",42–72,,
+Tirada larga 2,"11,3",km,"1,6 km Z1 · 8,8 km Z2 · 0,8 km Z1",49–84,,
+Tirada larga 3,"12,9",km,"1,6 km Z1 · 10,5 km Z2 · 0,8 km Z1",56–96,,
+Tirada larga 4,"14,5",km,"1,6 km Z1 · 12,1 km Z2 · 0,8 km Z1",63–108,,
+Tirada larga 5,"16,1",km,"1,6 km Z1 · 13,7 km Z2 · 0,8 km Z1",70–120,,
+Tirada larga 6,"17,7",km,"1,6 km Z1 · 15,3 km Z2 · 0,8 km Z1",77–132,,
+Tirada larga 7,"19,3",km,"1,6 km Z1 · 16,9 km Z2 · 0,8 km Z1",84–144,,
+Tirada larga 8,"20,9",km,"1,6 km Z1 · 18,5 km Z2 · 0,8 km Z1",91–156,,
+Tirada larga 9,"22,5",km,"1,6 km Z1 · 20,1 km Z2 · 0,8 km Z1",98–168,,
+Tirada larga 10,"24,1",km,"1,6 km Z1 · 21,7 km Z2 · 0,8 km Z1",105–180,,
+Tirada larga 11,"25,7",km,"1,6 km Z1 · 23,3 km Z2 · 0,8 km Z1",112–192,,
+Tirada larga 12,"27,4",km,"1,6 km Z1 · 24,9 km Z2 · 0,8 km Z1",119–204,,
+Tirada larga 13,29,km,"1,6 km Z1 · 26,5 km Z2 · 0,8 km Z1",126–216,,
+Tirada larga 14,"30,6",km,"1,6 km Z1 · 28,2 km Z2 · 0,8 km Z1",133–228,,
+Tirada larga 15,"32,2",km,"1,6 km Z1 · 29,8 km Z2 · 0,8 km Z1",140–240,,
+RODAJE LARGO CON FINAL RAPIDO,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Tirada larga con final rápido 1,"16,1",km,"0,8 km Z1 · 13,7 km Z2 · 1,6 km Z3",63–90,6–9,
+Tirada larga con final rápido 2,"19,3",km,"0,8 km Z1 · 16,9 km Z2 · 1,6 km Z3",77–110,6–9,
+Tirada larga con final rápido 3,"22,5",km,"0,8 km Z1 · 19,3 km Z2 · 2,4 km Z3",87–125,10–17,
+Tirada larga con final rápido 4,"25,7",km,"0,8 km Z1 · 22,5 km Z2 · 2,4 km Z3",101–145,10–17,
+Tirada larga con final rápido 5,29,km,"0,8 km Z1 · 24,9 km Z2 · 3,2 km Z3",112–160,14–18,
+Tirada larga con final rápido 6,"32,2",km,"0,8 km Z1 · 28,2 km Z2 · 3,2 km Z3",126–180,14–18,
+FINAL RAPIDO,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Final rápido 1,25,min,5' Z1 · 15' Z2 · 5' Z3,20,5,
+Final rápido 2,30,min,5' Z1 · 20' Z2 · 5' Z3,25,5,
+Final rápido 3,35,min,5' Z1 · 20' Z2 · 10' Z3,25,10,
+Final rápido 4,40,min,5' Z1 · 25' Z2 · 10' Z3,30,10,
+Final rápido 5,42,min,5' Z1 · 25' Z2 · 12' Z3,30,12,
+Final rápido 6,47,min,5' Z1 · 30' Z2 · 12' Z3,35,12,
+Final rápido 7,52,min,5' Z1 · 35' Z2 · 12' Z3,40,12,
+Final rápido 8,55,min,5' Z1 · 35' Z2 · 15' Z3,40,15,
+Final rápido 9,60,min,5' Z1 · 40' Z2 · 15' Z3,45,15,
+Final rápido 10,65,min,5' Z1 · 45' Z2 · 15' Z3,50,15,
+TEMPO,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Tempo 1,35,min,5' Z1 · 5' Z2 · 15' Z3 · 5' Z2 · 5' Z1,20,15,
+Tempo 2,38,min,5' Z1 · 5' Z2 · 18' Z3 · 5' Z2 · 5' Z1,20,18,
+Tempo 3,40,min,5' Z1 · 5' Z2 · 20' Z3 · 5' Z2 · 5' Z1,20,20,
+Tempo 4,44,min,5' Z1 · 5' Z2 · 24' Z3 · 5' Z2 · 5' Z1,20,24,
+Tempo 5,48,min,5' Z1 · 5' Z2 · 28' Z3 · 5' Z2 · 5' Z1,20,28,
+Tempo 6,50,min,5' Z1 · 5' Z2 · 30' Z3 · 5' Z2 · 5' Z1,20,30,
+Tempo 7,52,min,5' Z1 · 5' Z2 · 32' Z3 · 5' Z2 · 5' Z1,20,32,
+Tempo 8,56,min,5' Z1 · 5' Z2 · 36' Z3 · 5' Z2 · 5' Z1,20,36,
+Tempo 9,60,min,5' Z1 · 5' Z2 · 40' Z3 · 5' Z2 · 5' Z1,20,40,
+Tempo 10,65,min,5' Z1 · 5' Z2 · 45' Z3 · 5' Z2 · 5' Z1,20,45,
+INTERVALOS DE CRUERO,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Intervalos cruise 1,52,min,5' Z1 · 5' Z2 · 4×(5' Z3 / 3' Z1) · 5' Z2 · 5' Z1,20,32,
+Intervalos cruise 2,64,min,5' Z1 · 5' Z2 · 4×(8' Z3 / 3' Z1) · 5' Z2 · 5' Z1,20,44,
+Intervalos cruise 3,72,min,5' Z1 · 5' Z2 · 4×(10' Z3 / 3' Z1) · 5' Z2 · 5' Z1,20,52,
+Intervalos cruise 4,80,min,5' Z1 · 5' Z2 · 4×(12' Z3 / 3' Z1) · 5' Z2 · 5' Z1,20,60,
+Intervalos cruise 5,92,min,5' Z1 · 5' Z2 · 4×(15' Z3 / 3' Z1) · 5' Z2 · 5' Z1,20,72,
+INTERVALOS CORTOS,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Intervalos cortos 1,33,min,5' Z1 · 5' Z2 · 6×(1' Z5 / 2' Z1) · 5' Z1,15,,18
+Intervalos cortos 2,39,min,5' Z1 · 5' Z2 · 8×(1' Z5 / 2' Z1) · 5' Z1,15,,24
+Intervalos cortos 3,39,min,"5' Z1 · 5' Z2 · 6×(1'30"" Z5 / 2'30"" Z1) · 5' Z1",15,,24
+Intervalos cortos 4,45,min,5' Z1 · 5' Z2 · 10×(1' Z5 / 2' Z1) · 5' Z1,15,,30
+Intervalos cortos 5,47,min,"5' Z1 · 5' Z2 · 8×(1'30"" Z5 / 2'30"" Z1) · 5' Z1",15,,32
+Intervalos cortos 6,51,min,5' Z1 · 5' Z2 · 12×(1' Z5 / 2' Z1) · 5' Z1,15,,36
+Intervalos cortos 7,55,min,"5' Z1 · 5' Z2 · 10×(1'30"" Z5 / 2'30"" Z1) · 5' Z1",15,,40
+Intervalos cortos 8,63,min,"5' Z1 · 5' Z2 · 12×(1'30"" Z5 / 2'30"" Z1) · 5' Z1",15,,48
+INTERVALOS LARGOS,,,,INTENSIDAD,,
+TIPO,TOTAL,[unidad],ESTRUCTURA,BAJA,MODERADA,ALTA
+Intervalos largos 1,30,min,5' Z1 · 5' Z2 · 3×(3' Z4 / 2' Z1) · 5' Z1,15,,15
+Intervalos largos 2,35,min,5' Z1 · 5' Z2 · 4×(3' Z4 / 2' Z1) · 5' Z1,15,,20
+Intervalos largos 3,39,min,5' Z1 · 5' Z2 · 3×(5' Z4 / 3' Z1) · 5' Z1,15,,24
+Intervalos largos 4,40,min,5' Z1 · 5' Z2 · 5×(3' Z4 / 2' Z1) · 5' Z1,15,,25
+Intervalos largos 5,45,min,5' Z1 · 5' Z2 · 6×(3' Z4 / 2' Z1) · 5' Z1,15,,30
+Intervalos largos 6,47,min,5' Z1 · 5' Z2 · 4×(5' Z4 / 3' Z1) · 5' Z1,15,,32
+Intervalos largos 7,55,min,5' Z1 · 5' Z2 · 5×(5' Z4 / 3' Z1) · 5' Z1,15,,40
+Intervalos largos 8,63,min,5' Z1 · 5' Z2 · 6×(5' Z4 / 3' Z1) · 5' Z1,15,,48
+Intervalos largos 9,71,min,5' Z1 · 5' Z2 · 7×(5' Z4 / 3' Z1) · 5' Z1,15,,56
+Intervalos largos 10,79,min,5' Z1 · 5' Z2 · 8×(5' Z4 / 3' Z1) · 5' Z1,15,,64

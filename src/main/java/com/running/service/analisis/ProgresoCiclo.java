@@ -4,7 +4,6 @@ import com.running.model.PlanGenerado;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
-import com.running.model.Zona;
 import com.running.registro.SalidaRegistro;
 import com.running.service.calculo.ArmadorPlan;
 import java.time.LocalDate;
@@ -18,34 +17,29 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Lo hecho de un ciclo contra su plan, listo para mostrar: resumen por semana, totales, lo hecho día por día y la
+ * Lo hecho de un ciclo contra su plan, listo para mostrar: resumen por semana, totales, lo hecho por sesión y la
  * evolución de las marcas. Todo balance es estimado.
  */
 public final class ProgresoCiclo {
 
-    /** Lo hecho en un día: minutos y cómo terminó (de la última salida que lo dijo; null si ninguna). */
-    public record Hecho(double minutos, Integer comoTermine) {}
+    /** Lo hecho en una sesión del plan: km, minutos y cómo terminó (de la última salida que lo dijo; null si ninguna). */
+    public record Hecho(double km, double minutos, Integer comoTermine) {}
 
     /**
-     * Totales del ciclo. {@code cumplimiento} es hecho / planilla (0 sin planilla); {@code balanceEstimado} es la
-     * fracción estimada del tiempo en baja intensidad sobre el tiempo evaluable (el que tiene FC o bloques), o null si
-     * no hay nada evaluable. Los minutos y km
-     * son los de las semanas del plan; lo hecho en otras fechas está en {@code fueraDelPlan}.
+     * Totales del ciclo en km. {@code cumplimiento} es hecho / planilla (0 sin planilla); {@code balanceEstimado} la
+     * fracción estimada de tiempo suave sobre el evaluable, o null si no hay nada evaluable. Lo hecho en fechas fuera
+     * del plan está en {@code fueraDelPlan}. {@code kmPlanillaHastaHoy} suma las semanas que ya empezaron.
      */
-    public record Totales(int salidas, double minutosPlanilla, double minutosHechos, double km, double cumplimiento,
-                          Double balanceEstimado, AnalisisPlan.FueraDelPlan fueraDelPlan,
-                          double minutosPlanillaHastaHoy) {
-        /**
-         * Hecho / lo planeado hasta hoy (0 si todavía no había nada planeado). Es lo que sirve para saber cómo se va
-         * a mitad de ciclo; {@code cumplimiento} es contra el ciclo completo.
-         */
+    public record Totales(int salidas, double kmPlanilla, double kmHechos, double minutosHechos, double cumplimiento,
+                          Double balanceEstimado, AnalisisPlan.FueraDelPlan fueraDelPlan, double kmPlanillaHastaHoy) {
+        /** Hecho / lo planeado en las semanas que ya empezaron (0 si todavía no empezó ninguna). */
         public double cumplimientoHastaHoy() {
-            return minutosPlanillaHastaHoy > 0 ? minutosHechos / minutosPlanillaHastaHoy : 0;
+            return kmPlanillaHastaHoy > 0 ? kmHechos / kmPlanillaHastaHoy : 0;
         }
     }
 
-    /** {@code evolucionMarcas}: por distancia (km), cada vez que mejoró la marca, en orden de fecha. */
-    public record Datos(List<ResumenSemana> semanas, Totales totales, Map<LocalDate, Hecho> hechoPorDia,
+    /** {@code hechoPorSesion}: por id de sesión; {@code evolucionMarcas}: por distancia (km), cada vez que mejoró. */
+    public record Datos(List<ResumenSemana> semanas, Totales totales, Map<String, Hecho> hechoPorSesion,
                         Map<Double, List<Marca>> evolucionMarcas) {}
 
     private ProgresoCiclo() {}
@@ -54,35 +48,27 @@ public final class ProgresoCiclo {
      * @param todas las salidas del ciclo (las marcadas como borradas se ignoran)
      * @throws IllegalStateException si alguna salida tiene una fecha de inicio inválida
      */
-    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, List<Zona> zonas) {
-        return calcular(cicloId, plan, todas, zonas, LocalDate.now());
+    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas) {
+        return calcular(cicloId, plan, todas, LocalDate.now());
     }
 
-    /** Como {@link #calcular(long, PlanGenerado, List, List)}, con el «hoy» con que se mide el cumplimiento hasta hoy. */
-    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, List<Zona> zonas,
-                                 LocalDate hoy) {
-        // Las borradas en el celular no cuentan para nada
+    /** Como {@link #calcular(long, PlanGenerado, List)}, con el «hoy» con que se mide el cumplimiento hasta hoy. */
+    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, LocalDate hoy) {
         List<SalidaRegistro> hechas = todas.stream().filter(s -> !s.estaBorrada()).toList();
         Map<String, SesionGenerada> sesiones = new HashMap<>();
         plan.semanas().forEach(s -> s.sesiones().forEach(x -> sesiones.put(x.id(), x)));
-        // Antes de analizar: una fecha rota no tiene que tirar el análisis entero con un error críptico
-        Map<String, LocalDate> fechas = new HashMap<>();
-        for (SalidaRegistro s : hechas) fechas.put(s.id(), fechaDe(s));
-
+        for (SalidaRegistro s : hechas) fechaDe(s);
         AnalisisPlan.Analisis analisis;
         try {
-            // Con los lunes del plan: una fila por cada semana, también las que no tienen sesiones
-            Map<Integer, LocalDate> lunes = new TreeMap<>();
-            plan.semanas().forEach(s -> lunes.put(s.semana().numero(), s.semana().lunes()));
-            analisis = AnalisisPlan.analizar(ArmadorPlan.armar(cicloId, plan, zonas),
+            analisis = AnalisisPlan.analizar(ArmadorPlan.armar(cicloId, plan, List.of()),
                     new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
-                            com.running.registro.RegistroArchivo.VERSION, hechas), zonas, lunes);
+                            com.running.registro.RegistroArchivo.VERSION, hechas));
         } catch (RuntimeException e) {
             throw new IllegalStateException("No se pudo analizar lo hecho: " + e.getMessage(), e);
         }
         List<ResumenSemana> semanas = analisis.semanas();
-        return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan(), plan, hoy), hechoPorDia(hechas, sesiones, fechas),
-                evolucion(hechas, sesiones));
+        return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan(), plan, hoy),
+                hechoPorSesion(hechas, sesiones), evolucion(hechas, sesiones));
     }
 
     private static LocalDate fechaDe(SalidaRegistro s) {
@@ -98,40 +84,36 @@ public final class ProgresoCiclo {
                                    PlanGenerado plan, LocalDate hoy) {
         double hastaHoy = 0;
         for (SemanaPlan semana : plan.semanas()) {
-            for (SesionGenerada s : semana.sesiones()) {
-                if (!s.dia().carrera() && !s.dia().fecha().isAfter(hoy)) hastaHoy += s.salida().minutos();
-            }
+            if (!semana.semana().lunes().isAfter(hoy)) hastaHoy += semana.planillaKm();
         }
         double planilla = 0;
         double hecho = 0;
-        double km = 0;
+        double minutos = 0;
         double evaluable = 0;
         double bajaPonderada = 0;
         for (ResumenSemana r : semanas) {
-            planilla += r.planilla();
-            hecho += r.hecho();
-            km += r.kmHechos();
+            planilla += r.planillaKm();
+            hecho += r.hechoKm();
+            minutos += r.minutosHechos();
             evaluable += r.evaluable();
             bajaPonderada += r.balanceEstimado() * r.evaluable();
         }
         Double balance = evaluable > 0 ? bajaPonderada / evaluable : null;
-        return new Totales(salidas, planilla, hecho, km, planilla > 0 ? hecho / planilla : 0, balance, fuera,
+        return new Totales(salidas, planilla, hecho, minutos, planilla > 0 ? hecho / planilla : 0, balance, fuera,
                 hastaHoy);
     }
 
-    /** Una salida vinculada cuenta en el día de su sesión; una extra, en el suyo. */
-    private static Map<LocalDate, Hecho> hechoPorDia(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones,
-                                                     Map<String, LocalDate> fechas) {
-        Map<LocalDate, Double> minutos = new TreeMap<>();
-        Map<LocalDate, Integer> como = new HashMap<>();
+    /** Lo hecho de cada sesión del plan (las salidas extra no tienen sesión). */
+    private static Map<String, Hecho> hechoPorSesion(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones) {
+        Map<String, Hecho> res = new LinkedHashMap<>();
         for (SalidaRegistro s : ordenadas(hechas)) {
-            SesionGenerada sesion = s.idPlan() == null ? null : sesiones.get(s.idPlan());
-            LocalDate dia = sesion != null ? sesion.dia().fecha() : fechas.get(s.id());
-            minutos.merge(dia, s.segundos() / 60.0, Double::sum);
-            if (s.comoTermine() != null) como.put(dia, s.comoTermine());
+            if (s.idPlan() == null || !sesiones.containsKey(s.idPlan())) continue;
+            Hecho previo = res.get(s.idPlan());
+            double km = s.metros() / 1000.0 + (previo == null ? 0 : previo.km());
+            double minutos = s.segundos() / 60.0 + (previo == null ? 0 : previo.minutos());
+            Integer como = s.comoTermine() != null ? s.comoTermine() : previo == null ? null : previo.comoTermine();
+            res.put(s.idPlan(), new Hecho(km, minutos, como));
         }
-        Map<LocalDate, Hecho> res = new LinkedHashMap<>();
-        minutos.forEach((dia, m) -> res.put(dia, new Hecho(m, como.get(dia))));
         return res;
     }
 

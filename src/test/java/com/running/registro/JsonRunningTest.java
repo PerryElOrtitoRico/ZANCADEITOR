@@ -11,12 +11,12 @@ class JsonRunningTest {
 
     @Test
     void plan_idaYVuelta() {
-        PlanArchivo plan = new PlanArchivo("running-plan", 1, 7L, "Media maratón",
-                List.of(new ZonaPlan(1, "Aeróbica baja", 128, 136, 400), new ZonaPlan(5, "Velocidad", 180, null, null)),
-                List.of(new SesionPlan("c7-s1-2026-11-03", "2026-11-03", "SERIES_CORTAS", 1, "BASE", 45.5,
-                        List.of(new BloquePlan(1, 10.0, null, 1, null, null),
-                                new BloquePlan(4, null, 0.4, 6, 1, 1.5)))));
-
+        PlanArchivo plan = new PlanArchivo("running-plan", 2, 7L, "Media maratón",
+                List.of(new SemanaArchivo(1, "2026-11-30", "BASE")),
+                List.of(new ZonaPlan(1, "Aeróbica baja", 128, 136, null), new ZonaPlan(5, "Velocidad", 180, null, null)),
+                List.of(new SesionPlan("c7-s1-d1", 1, 1, "CALIDAD", null, "SERIES_CORTAS", 3, 45.5, 7.1,
+                        List.of(new BloquePlan(1, 10.0, null, 1, null, null, 438, 471, null, null),
+                                new BloquePlan(4, null, 0.4, 6, 1, 1.5, 323, 338, 438, 471)))));
         PlanArchivo vuelta = JsonRunning.planDeJson(JsonRunning.aJson(plan));
 
         assertEquals(plan, vuelta);
@@ -54,7 +54,7 @@ class JsonRunningTest {
 
     @Test
     void versionNueva_lanza() {
-        String json = "{\"formato\":\"running-plan\",\"version\":2,\"cicloId\":1,\"zonas\":[],\"sesiones\":[]}";
+        String json = "{\"formato\":\"running-plan\",\"version\":3,\"cicloId\":1,\"sesiones\":[]}";
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(json));
         assertTrue(e.getMessage().contains("versión más nueva"), e.getMessage());
@@ -66,7 +66,7 @@ class JsonRunningTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.registroDeJson(json));
         assertTrue(e.getMessage().contains("dañado"), e.getMessage());
 
-        String plan = "{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":\"x\"}";
+        String plan = "{\"formato\":\"running-plan\",\"version\":2,\"cicloId\":\"x\"}";
         e = assertThrows(IllegalArgumentException.class, () -> JsonRunning.planDeJson(plan));
         assertTrue(e.getMessage().contains("dañado"), e.getMessage());
 
@@ -83,9 +83,10 @@ class JsonRunningTest {
 
     @Test
     void sinSesiones_listaVacia() {
-        PlanArchivo p = JsonRunning.planDeJson("{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":1}");
+        PlanArchivo p = JsonRunning.planDeJson("{\"formato\":\"running-plan\",\"version\":2,\"cicloId\":1}");
         assertEquals(List.of(), p.sesiones());
-        assertEquals(List.of(), p.zonas());
+        assertEquals(List.of(), p.zonasFc());
+        assertEquals(List.of(), p.semanas());
     }
 
     @Test
@@ -121,5 +122,12 @@ class JsonRunningTest {
                 List.of(new AnotacionSesion("c1-s1", 5, null, "con viento")));
         RegistroArchivo vuelta = JsonRunning.registroDeJson(JsonRunning.aJson(registro));
         assertEquals(registro, vuelta);
+    }
+
+    @Test
+    void planVersion1SeRechaza() {
+        IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> JsonRunning.planDeJson("{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":1}"));
+        assertEquals("Este plan es de una versión vieja de ZANCADEITOR: generalo de nuevo en la PC.", e.getMessage());
     }
 }

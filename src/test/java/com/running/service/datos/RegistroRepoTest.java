@@ -23,7 +23,7 @@ class RegistroRepoTest {
     void registro_reimportarNoDuplica(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String idPlan = idPrimeraSesion(plan);
-        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             new CicloRepo(db).guardar(plan);
             RegistroRepo repo = new RegistroRepo(db);
@@ -44,7 +44,7 @@ class RegistroRepoTest {
         PlanGenerado otro = DatosPrueba.plan(8, 1);
         String idUno = idPrimeraSesion(uno);
         String idOtro = idPrimeraSesion(otro);
-        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo ciclos = new CicloRepo(db);
             ciclos.guardar(uno);
@@ -63,7 +63,7 @@ class RegistroRepoTest {
     @Test
     void borrar_conservaLoHecho(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
-        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo ciclos = new CicloRepo(db);
             RegistroRepo registro = new RegistroRepo(db);
@@ -83,7 +83,7 @@ class RegistroRepoTest {
     void importarCuentaLasOmitidas(@TempDir Path dir) throws Exception {
         PlanGenerado uno = DatosPrueba.plan(7, 1);
         PlanGenerado otro = DatosPrueba.plan(8, 1);
-        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             new CicloRepo(db).guardar(uno);
             new CicloRepo(db).guardar(otro);
@@ -99,7 +99,7 @@ class RegistroRepoTest {
     @Test
     void regenerar_noBorraLoHecho(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
-        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo ciclos = new CicloRepo(db);
             RegistroRepo registro = new RegistroRepo(db);
@@ -118,7 +118,7 @@ class RegistroRepoTest {
     @Test
     void importar_unaBorradaEliminaLaSalidaYSeCuenta(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
-        String fecha = plan.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             new CicloRepo(db).guardar(plan);
             RegistroRepo repo = new RegistroRepo(db);
@@ -147,7 +147,7 @@ class RegistroRepoTest {
     @Test
     void unaExtraYaGuardada_conservaSuCicloAlActualizarse(@TempDir Path dir) throws Exception {
         PlanGenerado uno = DatosPrueba.plan(7, 1);
-        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo ciclos = new CicloRepo(db);
             ciclos.guardar(uno);
@@ -168,7 +168,7 @@ class RegistroRepoTest {
     @Test
     void importar_cuentaLasQueQuedanSinCicloYLasDeCadaCiclo(@TempDir Path dir) throws Exception {
         PlanGenerado uno = DatosPrueba.plan(7, 1);
-        String fecha = uno.semanas().get(0).sesiones().get(0).dia().fecha().toString();
+        String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
             new CicloRepo(db).guardar(uno);
             RegistroRepo repo = new RegistroRepo(db);
