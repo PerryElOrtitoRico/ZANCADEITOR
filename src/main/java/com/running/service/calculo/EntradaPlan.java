@@ -39,6 +39,18 @@ public final class EntradaPlan {
         if (corredor.ritmos() == null) {
             throw new IllegalArgumentException("Cargá el PDF de McMillan o tus ritmos en la pestaña Corredor.");
         }
+        java.util.List<String> faltan = new java.util.ArrayList<>();
+        String[][] obligatorios = {{com.running.model.RitmosMcMillan.RECOVERY, "Recovery"},
+                {com.running.model.RitmosMcMillan.EASY, "Easy"}, {com.running.model.RitmosMcMillan.LONG, "Long"},
+                {com.running.model.RitmosMcMillan.TEMPO, "Tempo"}, {com.running.model.RitmosMcMillan.CRUISE, "Cruise"}};
+        for (String[] o : obligatorios) if (!corredor.ritmos().entrenamiento().containsKey(o[0])) faltan.add(o[1]);
+        java.util.Map<Integer, com.running.model.RangoRitmo> speed = corredor.ritmos().speed().get(corredor.perfil());
+        for (int metros : new int[]{400, 1000, 1200}) {
+            if (speed == null || !speed.containsKey(metros)) faltan.add("Speed " + metros + " m");
+        }
+        if (!faltan.isEmpty()) {
+            throw new IllegalArgumentException("Faltan ritmos en la pestaña Corredor: " + String.join(", ", faltan) + ".");
+        }
         return new Parametros(distancia, carrera, nivel, dias, inicio, List.copyOf(bloques));
     }
 

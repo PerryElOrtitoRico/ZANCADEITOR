@@ -271,23 +271,24 @@ final class CorredorPanel extends JPanel {
 
     /** Los ritmos con uno cambiado (los mapas se copian: el record guardado no se toca). */
     private RitmosMcMillan con(String clave, RangoRitmo rango) {
-        Map<String, RangoRitmo> entrenamiento = new java.util.HashMap<>(ritmosMc.entrenamiento());
+        RitmosMcMillan base = ritmosMc != null ? ritmosMc
+                : new RitmosMcMillan(Map.of(), Map.of(), Map.of(), null, null, LocalDate.now());
+        Map<String, RangoRitmo> entrenamiento = new java.util.HashMap<>(base.entrenamiento());
         Map<PerfilVelocidad, Map<Integer, RangoRitmo>> speed = new java.util.EnumMap<>(PerfilVelocidad.class);
-        ritmosMc.speed().forEach((p, m) -> speed.put(p, new java.util.TreeMap<>(m)));
+        base.speed().forEach((p, m) -> speed.put(p, new java.util.TreeMap<>(m)));
         if (clave.startsWith("SPEED:")) {
             speed.computeIfAbsent(perfil, p -> new java.util.TreeMap<>()).put(Integer.parseInt(clave.substring(6)), rango);
         } else {
             entrenamiento.put(clave, rango);
         }
-        return new RitmosMcMillan(entrenamiento, speed, ritmosMc.sprint(), ritmosMc.origen(), ritmosMc.objetivo(),
-                LocalDate.now());
+        return new RitmosMcMillan(entrenamiento, speed, base.sprint(), base.origen(), base.objetivo(), LocalDate.now());
     }
 
     private JPanel armarRitmos() {
         tablaRitmos = new TablaEditable(new String[]{"Ritmo", "min/km"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
-                return ritmosMc == null ? 0 : FILAS_RITMOS.length;
+                return FILAS_RITMOS.length;
             }
 
             @Override
@@ -299,7 +300,7 @@ final class CorredorPanel extends JPanel {
 
             @Override
             public boolean editable(int f, int c) {
-                return c == 1 && !bloqueado && ritmosMc != null;
+                return c == 1 && !bloqueado;
             }
 
             @Override
@@ -319,7 +320,7 @@ final class CorredorPanel extends JPanel {
         }, this::guardar);
         tablaRitmos.getColumnModel().getColumn(0).setPreferredWidth(280);
         JPanel p = seccion("Ritmos de entrenamiento (McMillan)", tablaRitmos);
-        p.add(nota("Se pueden corregir a mano como 6:43 - 7:11. Con estos ritmos se arma todo el plan."),
+        p.add(nota("Se pueden cargar o corregir a mano como 6:43 - 7:11. Con estos ritmos se arma todo el plan."),
                 BorderLayout.SOUTH);
         return p;
     }

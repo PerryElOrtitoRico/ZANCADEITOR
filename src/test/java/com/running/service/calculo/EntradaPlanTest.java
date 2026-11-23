@@ -53,4 +53,16 @@ class EntradaPlanTest {
         assertEquals(LocalDate.of(2026, 11, 30), EntradaPlan.proximoLunes(LocalDate.of(2026, 11, 23).plusDays(1)));
         assertEquals(LocalDate.of(2026, 11, 23), EntradaPlan.proximoLunes(LocalDate.of(2026, 11, 23)));
     }
+
+    @Test
+    void ritmosIncompletosNoGeneran() {
+        var e0 = RitmosPrueba.ejemplo();
+        var sinEasy = new java.util.HashMap<>(e0.entrenamiento());
+        sinEasy.remove(com.running.model.RitmosMcMillan.EASY);
+        Corredor c = new Corredor(0, new com.running.model.RitmosMcMillan(sinEasy, e0.speed(), e0.sprint(), null, null,
+                null), PerfilVelocidad.SPEEDSTER, Map.of());
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, HOY, BLOQUES, c));
+        assertTrue(e.getMessage().contains("Easy"), e.getMessage());
+    }
 }

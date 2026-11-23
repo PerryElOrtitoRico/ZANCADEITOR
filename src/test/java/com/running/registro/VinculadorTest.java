@@ -84,4 +84,9 @@ class VinculadorTest {
         assertEquals(Optional.of(dia(1, 2)), Vinculador.proponer("2026-12-01", null, PLAN, r));
         assertEquals(Optional.of(dia(1, 1)), Vinculador.proponer("2026-12-01", "x", PLAN, r));
     }
+
+    @Test
+    void despuesDeLaCarreraNoProponeLasPrevias() {
+        assertEquals(Optional.empty(), Vinculador.proponer(actividad("2026-12-11"), PLAN, registro()));
+    }
 }

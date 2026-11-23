@@ -29,6 +29,10 @@ public final class Vinculador {
         }
         OptionalInt semana = semanaDe(plan, LocalDate.parse(fecha));
         if (semana.isEmpty()) return Optional.empty();
+        // Después de la carrera, en su misma semana, ya no hay días del plan: es una salida extra
+        boolean despuesDeLaCarrera = plan.sesiones().stream()
+                .anyMatch(s -> s.semana() == semana.getAsInt() && s.fecha() != null && fecha.compareTo(s.fecha()) > 0);
+        if (despuesDeLaCarrera) return Optional.empty();
         return plan.sesiones().stream()
                 .filter(s -> s.semana() == semana.getAsInt() && s.fecha() == null && !ocupada(s, idPropio, registro))
                 .min(Comparator.comparingInt(SesionPlan::dia));

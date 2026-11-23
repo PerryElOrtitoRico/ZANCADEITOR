@@ -19,13 +19,22 @@ final class Migracion {
 
     private Migracion() {}
 
-    static void aVersion2(Path archivo, Connection c) throws SQLException {
+    /**
+     * Migra si hace falta. Devuelve el último id de ciclo usado por la base vieja (0 si no migró), para que los ciclos
+     * nuevos no reutilicen ids: el celular guarda lo hecho por id de ciclo.
+     */
+    static long aVersion2(Path archivo, Connection c) throws SQLException {
         try (Statement st = c.createStatement()) {
             int version;
             try (ResultSet rs = st.executeQuery("PRAGMA user_version")) {
                 version = rs.next() ? rs.getInt(1) : 0;
             }
-            if (version >= VERSION || !existeTabla(st, "ciclo")) return;
+            if (version >= VERSION || !existeTabla(st, "ciclo")) return 0;
+            long ultimoId;
+            try (ResultSet rs = st.executeQuery("SELECT MAX(COALESCE((SELECT MAX(id) FROM ciclo), 0),"
+                    + " COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'ciclo'), 0))")) {
+                ultimoId = rs.next() ? rs.getLong(1) : 0;
+            }
             copiar(archivo);
             boolean auto = c.getAutoCommit();
             c.setAutoCommit(false);
@@ -44,6 +53,7 @@ final class Migracion {
                     st.execute("UPDATE perfil SET ritmos_json = 'null'");
                 }
                 c.commit();
+                return ultimoId;
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;

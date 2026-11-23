@@ -72,6 +72,10 @@ public final class LectorMcMillan {
             throw new McMillanInvalidoException("El archivo no parece un PDF de la calculadora de McMillan "
                     + "(guardalo desde mcmillanrunning.com → dashboard → saved).");
         }
+        if (!texto.contains("/km") && !texto.contains("/\nkm") && !texto.contains("/ km")) {
+            throw new McMillanInvalidoException("El PDF no tiene los ritmos en min/km: en McMillan elegí kilómetros "
+                    + "antes de guardarlo.");
+        }
         Map<String, RangoRitmo> entrenamiento = new LinkedHashMap<>();
         Map<PerfilVelocidad, Map<Integer, RangoRitmo>> speed = new EnumMap<>(PerfilVelocidad.class);
         Map<PerfilVelocidad, Map<Integer, RangoRitmo>> sprint = new EnumMap<>(PerfilVelocidad.class);

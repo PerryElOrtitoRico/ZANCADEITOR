@@ -102,8 +102,12 @@ public final class Database implements AutoCloseable {
         Connection c = DriverManager.getConnection("jdbc:sqlite:" + absoluto);
         try {
             try (Statement st = c.createStatement()) {
-                Migracion.aVersion2(absoluto, c);
+                long ultimoCiclo = Migracion.aVersion2(absoluto, c);
                 for (String sql : ESQUEMA) st.execute(sql);
+                if (ultimoCiclo > 0) {
+                    st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
+                    st.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('ciclo', " + ultimoCiclo + ")");
+                }
                 st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json, perfil) VALUES (1, 0, 'null', 'SPEEDSTER')");
                 st.execute("PRAGMA user_version = " + Migracion.VERSION);
             }

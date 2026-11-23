@@ -52,4 +52,12 @@ class LectorMcMillanTest {
                 () -> LectorMcMillan.leerTexto("Hola", HOY));
         assertTrue(e.getMessage().contains("no parece un PDF de la calculadora de McMillan"), e.getMessage());
     }
+
+    @Test
+    void pdfEnMillasFalla() {
+        String texto = LectorMcMillan.texto(RitmosPrueba.pdfEjemplo()).replace("/km", "/mi").replace("km)", "mi)");
+        McMillanInvalidoException e = assertThrows(McMillanInvalidoException.class,
+                () -> LectorMcMillan.leerTexto(texto, HOY));
+        assertTrue(e.getMessage().contains("km"), e.getMessage());
+    }
 }

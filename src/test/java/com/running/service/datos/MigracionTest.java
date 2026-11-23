@@ -110,4 +110,13 @@ class MigracionTest {
         Database.abrir(dir.resolve("running.db")).close();
         assertFalse(Files.exists(dir.resolve("running.db.antes-ritmo")));
     }
+
+    @Test
+    void noReutilizaIdsDeCicloViejos(@TempDir Path dir) throws Exception {
+        Path archivo = dir.resolve("running.db");
+        baseVieja(archivo);
+        try (Database db = Database.abrir(archivo)) {
+            assertEquals(2, new CicloRepo(db).siguienteId());
+        }
+    }
 }
