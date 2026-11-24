@@ -55,6 +55,17 @@ class GeneradorPlanTest {
     }
 
     @Test
+    void baseCincoKNivel1TresDiasEntraEnElBalance() {
+        // Con los rodajes de los km justos, Intervalos cortos 2 da 82,7 % y el 1 da 87,4 %: hace falta mover los rodajes
+        PlanGenerado plan = generar(K5, 1, 3, new BloquePrograma(BASE, 4));
+        for (SemanaPlan s : plan.semanas()) {
+            assertTrue(s.balanceBaja() >= 0.83 && s.balanceBaja() <= 0.87, "semana " + s.semana().numero() + ": " + s.balanceBaja());
+            assertEquals(s.teoriaKm(), s.planillaKm(), 1.5);
+        }
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
+    }
+
+    @Test
     void conCuatroDiasCincoKTieneLarga() {
         SemanaPlan s = generar(K5, 3, 4, new BloquePrograma(PICO, 1)).semanas().get(0);
         assertEquals(RolDia.LARGA, roles(s).get(3));

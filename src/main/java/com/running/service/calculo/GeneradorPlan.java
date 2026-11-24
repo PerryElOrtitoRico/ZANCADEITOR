@@ -38,6 +38,8 @@ public final class GeneradorPlan {
         int nivelBase;
         /** Rodaje que se lleva los km que dejan las demás salidas: se recalcula cada vez que cambian. */
         boolean relleno;
+        /** Niveles que se corre un rodaje de relleno respecto del de los km justos (-1, 0 o 1). */
+        int ajuste;
 
         Casillero(RolDia rol, TipoSalida tipo, int nivel) {
             this.rol = rol;
@@ -125,6 +127,7 @@ public final class GeneradorPlan {
         Rango rango = t.balance().get(s.fase());
         ajustarBalance(cal, todos, rango, porDia);
         if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, s.fase(), rango, porDia);
+        if (fueraDeRango(balance(todos), rango)) probarRodajesVecinos(cal, todos, rango, porDia);
         double balance = balance(todos); // deja los rodajes de relleno con los km finales
         if (fueraDeRango(balance, rango)) {
             avisos.add(String.format(Locale.ROOT,
@@ -300,6 +303,51 @@ public final class GeneradorPlan {
         return MenuSalidas.armar(tipo, nivel, t, r, perfil);
     }
 
+    /**
+     * Los niveles saltan de a 5', así que a veces ninguna calidad entra en el rango con los rodajes de los km justos:
+     * se prueban los rodajes un nivel abajo y uno arriba, reajustando la calidad, y queda lo más cercano al rango.
+     */
+    private void probarRodajesVecinos(List<Casillero> cal, List<Casillero> todos, Rango rango, double porDia) {
+        List<Casillero> rellenos = todos.stream().filter(c -> c.relleno).toList();
+        if (rellenos.isEmpty()) return;
+        List<Casillero> inicial = copias(cal);
+        List<Casillero> mejor = copias(cal);
+        int mejorAjuste = 0;
+        double mejorDistancia = distancia(balance(todos), rango);
+        for (int ajuste : new int[]{-1, 1}) {
+            rellenos.forEach(c -> c.ajuste = ajuste);
+            restaurar(cal, inicial);
+            ajustarBalance(cal, todos, rango, porDia);
+            double d = distancia(balance(todos), rango);
+            if (d < mejorDistancia) {
+                mejorDistancia = d;
+                mejorAjuste = ajuste;
+                mejor = copias(cal);
+            }
+        }
+        int elegido = mejorAjuste;
+        rellenos.forEach(c -> c.ajuste = elegido);
+        restaurar(cal, mejor);
+        balance(todos);
+    }
+
+    private static List<Casillero> copias(List<Casillero> cs) {
+        return cs.stream().map(c -> {
+            Casillero x = new Casillero(c.rol, c.tipo, c.nivel);
+            x.nivelBase = c.nivelBase;
+            return x;
+        }).toList();
+    }
+
+    private static void restaurar(List<Casillero> cs, List<Casillero> copia) {
+        for (int i = 0; i < cs.size(); i++) {
+            cs.get(i).rol = copia.get(i).rol;
+            cs.get(i).tipo = copia.get(i).tipo;
+            cs.get(i).nivel = copia.get(i).nivel;
+            cs.get(i).nivelBase = copia.get(i).nivelBase;
+        }
+    }
+
     private void rellenar(List<Casillero> cs) {
         List<Casillero> rellenos = cs.stream().filter(c -> c.relleno).toList();
         if (rellenos.isEmpty()) return;
@@ -307,8 +355,8 @@ public final class GeneradorPlan {
         for (Casillero c : rellenos) {
             Casillero nuevo = rodaje(Math.max(0, resto) / rellenos.size());
             c.tipo = nuevo.tipo;
-            c.nivel = nuevo.nivel;
-            c.nivelBase = nuevo.nivel;
+            c.nivel = existe(nuevo.tipo, nuevo.nivel + c.ajuste) ? nuevo.nivel + c.ajuste : nuevo.nivel;
+            c.nivelBase = c.nivel;
         }
     }
 
