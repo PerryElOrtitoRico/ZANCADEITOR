@@ -78,8 +78,6 @@ final class PlanPanel extends JPanel implements Recargable {
     private final JComboBox<Integer> comboNivel = new JComboBox<>(new Integer[]{1, 2, 3});
     private final JComboBox<Integer> comboDias = new JComboBox<>(new Integer[]{2, 3, 4, 5, 6, 7});
     private final JTextField campoInicio = new JTextField(9);
-    private final javax.swing.DefaultListModel<BloquePrograma> bloques = new javax.swing.DefaultListModel<>();
-    private final javax.swing.JList<BloquePrograma> listaBloques = new javax.swing.JList<>(bloques);
     private final JComboBox<Fase> comboFase = new JComboBox<>(Fase.values());
     private final javax.swing.JSpinner spinnerSemanas = new javax.swing.JSpinner(
             new javax.swing.SpinnerNumberModel(4, 1, Programa.MAX_SEMANAS_BLOQUE, 1));
@@ -118,12 +116,6 @@ final class PlanPanel extends JPanel implements Recargable {
         comboDias.setSelectedItem(5);
         campoInicio.setText(EntradaPlan.formatearFecha(EntradaPlan.proximoLunes(LocalDate.now())));
         comboFase.setRenderer((l, v, i, sel, foco) -> etiqueta(v == null ? "" : Textos.nombre(v), l, sel));
-        listaBloques.setCellRenderer((l, v, i, sel, foco) -> etiqueta((i + 1) + ". " + Textos.nombre(v.fase()) + " · "
-                + v.semanas() + (v.semanas() == 1 ? " semana" : " semanas"), l, sel));
-        listaBloques.setVisibleRowCount(4);
-        bloques.addElement(new BloquePrograma(Fase.BASE, 4));
-        bloques.addElement(new BloquePrograma(Fase.PICO, 4));
-        bloques.addElement(new BloquePrograma(Fase.TAPER, 1));
         comboCiclo.addActionListener(e -> {
             if (!actualizando) elegirCiclo(-1);
         });
@@ -179,30 +171,10 @@ final class PlanPanel extends JPanel implements Recargable {
         fila1.remove(pie);
         JPanel filaBloques = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         filaBloques.add(par("Inicio (un lunes)", campoInicio));
-        JScrollPane spBloques = new JScrollPane(listaBloques);
-        spBloques.setPreferredSize(new Dimension(230, 80));
-        filaBloques.add(par("Bloques (en orden)", spBloques));
-        JPanel editorBloques = new JPanel(new java.awt.GridLayout(2, 3, 6, 4));
-        JButton agregar = new JButton("Agregar");
-        JButton quitar = new JButton("Quitar");
-        JButton subir = new JButton("Subir");
-        JButton bajar = new JButton("Bajar");
-        editorBloques.add(comboFase);
-        editorBloques.add(spinnerSemanas);
-        editorBloques.add(agregar);
-        editorBloques.add(quitar);
-        editorBloques.add(subir);
-        editorBloques.add(bajar);
-        filaBloques.add(par("Fase y semanas (1 a 5)", editorBloques));
+        // Un plan es una sola fase: solo esas semanas, con las reglas de esa fase
+        filaBloques.add(par("Fase", comboFase));
+        filaBloques.add(par("Semanas (1 a 5)", spinnerSemanas));
         filaBloques.add(pie);
-        agregar.addActionListener(e -> bloques.addElement(new BloquePrograma((Fase) comboFase.getSelectedItem(),
-                (Integer) spinnerSemanas.getValue())));
-        quitar.addActionListener(e -> {
-            int i = listaBloques.getSelectedIndex();
-            if (i >= 0) bloques.remove(i);
-        });
-        subir.addActionListener(e -> moverBloque(-1));
-        bajar.addActionListener(e -> moverBloque(1));
 
         JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
         botonPlanCelular.addActionListener(e -> planAlCelular());
@@ -326,8 +298,8 @@ final class PlanPanel extends JPanel implements Recargable {
                 comboNivel.setSelectedItem(p.nivel());
                 comboDias.setSelectedItem(p.dias());
                 campoInicio.setText(EntradaPlan.formatearFecha(p.inicio()));
-                bloques.clear();
-                p.bloques().forEach(bloques::addElement);
+                comboFase.setSelectedItem(p.bloques().get(0).fase());
+                spinnerSemanas.setValue(p.bloques().get(0).semanas());
                 parametrosDelCiclo = id;
             }
             analizar();
@@ -358,15 +330,6 @@ final class PlanPanel extends JPanel implements Recargable {
 
     private List<Zona> zonasDelPlan(Corredor c) {
         return Zonas.desdeCorredor(c);
-    }
-
-    private void moverBloque(int paso) {
-        int i = listaBloques.getSelectedIndex();
-        int j = i + paso;
-        if (i < 0 || j < 0 || j >= bloques.size()) return;
-        BloquePrograma b = bloques.remove(i);
-        bloques.add(j, b);
-        listaBloques.setSelectedIndex(j);
     }
 
     /** Los ritmos del corredor; si no los cargó, un error con el mensaje para el usuario. */
@@ -446,7 +409,7 @@ final class PlanPanel extends JPanel implements Recargable {
             Long existente = opcionElegida().id();
             Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(),
                     (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), inicio,
-                    java.util.Collections.list(bloques.elements()), corredor);
+                    List.of(new BloquePrograma((Fase) comboFase.getSelectedItem(), (Integer) spinnerSemanas.getValue())), corredor);
             long id = existente != null ? existente : ciclos.siguienteId();
             PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, corredor.ritmos(), corredor.perfil());
 

@@ -1,6 +1,6 @@
 # ZANCADEITOR
 
-Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón** a partir de tus **ritmos de McMillan**. Vos elegís cuánto dura el plan con bloques (Base, Pico o Taper, de 1 a 5 semanas cada uno): el plan son solo esas semanas, y el programa arma cada semana como Día 1, Día 2… con la estructura de cada salida y el ritmo de cada bloque. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
+Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón** a partir de tus **ritmos de McMillan**. Vos elegís la fase (Base, Pico o Taper) y cuántas semanas (1 a 5): el plan son solo esas semanas, con las reglas de esa fase, y el programa arma cada semana como Día 1, Día 2… con la estructura de cada salida y el ritmo de cada bloque. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
 
 ## Qué tiene
 
@@ -14,7 +14,7 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
   - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
   - **Menú de salidas:** los 9 tipos de la hoja *Tipos* (solo lectura; se generan con `herramientas/tipos_a_json.py`).
 - **Macrociclo:** el calendario de ciclos y el volumen por semana.
-- **Plan:** genera la programación con sus bloques, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
+- **Plan:** genera la programación, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
 - **Progreso:** cumplimiento en km, volumen, balance (estimado) y evolución de marcas.
 
 ## Ritmos de McMillan
@@ -25,11 +25,11 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
 
 Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dato. Después de cada carrera conviene cargar un PDF nuevo: el plan avisa si los ritmos tienen más de 8 semanas.
 
-## Programación por bloques
+## Programación
 
-- En **Plan** elegís distancia, nivel, días por semana, el lunes de inicio y la lista de bloques.
+- En **Plan** elegís distancia, nivel, días por semana, el lunes de inicio, la fase y las semanas.
 - Cada semana trae Día 1…N, sin día de la semana fijo: se hacen en orden, cuando puedas. Orden sugerido: calidad, rodaje, calidad (con 4 días o más)…, la larga al final.
-- El plan dura lo que suman los bloques, desde el lunes de inicio. No hay fecha de carrera.
+- El plan son solo esas semanas de esa fase, desde el lunes de inicio. No agrega otras fases ni hay fecha de carrera.
 - Al cargar una salida en el celular, se asigna sola al primer día pendiente de su semana.
 
 ## Requisitos
