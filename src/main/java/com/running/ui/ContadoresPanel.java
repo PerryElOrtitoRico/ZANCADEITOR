@@ -10,7 +10,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -47,10 +46,8 @@ final class ContadoresPanel extends JPanel {
     void mostrar(PlanGenerado plan, ProgresoCiclo.Datos datos, LocalDate hoy) {
         filas.removeAll();
         int i = 0;
-        LocalDate carrera = plan.parametros().carrera();
-        long dias = ChronoUnit.DAYS.between(hoy, carrera);
-        agregar(i++, "Carrera", EntradaPlan.formatearFecha(carrera));
-        agregar(i++, "Faltan", dias > 0 ? dias + (dias == 1 ? " día" : " días") : dias == 0 ? "es hoy" : "ya pasó");
+        agregar(i++, "Del", EntradaPlan.formatearFecha(plan.parametros().inicio()) + " al "
+                + EntradaPlan.formatearFecha(plan.parametros().fin()));
         agregar(i++, "Semanas", String.valueOf(plan.semanas().size()));
         agregar(i++, "Salidas planeadas", String.valueOf(plan.semanas().stream()
                 .mapToLong(s -> s.sesiones().stream().filter(x -> x.dia().rol() != com.running.service.calculo.RolDia.CARRERA).count()).sum()));

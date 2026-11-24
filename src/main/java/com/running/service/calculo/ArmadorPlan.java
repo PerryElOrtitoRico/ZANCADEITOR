@@ -47,7 +47,7 @@ public final class ArmadorPlan {
                         s.salida().nivel(), s.salida().minutos(), s.salida().km(), List.copyOf(bloques)));
             }
         }
-        String titulo = nombre(plan.parametros().distancia()) + " · carrera " + plan.parametros().carrera();
+        String titulo = nombre(plan.parametros().distancia()) + " · desde " + plan.parametros().inicio();
         return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, List.copyOf(semanas),
                 List.copyOf(zonas), List.copyOf(sesiones));
     }

@@ -14,9 +14,8 @@ import org.junit.jupiter.api.Test;
 class CalendarioAnualTest {
 
     private static final LocalDate HOY = LocalDate.of(2026, 11, 2);
-    private static final LocalDate CARRERA = LocalDate.of(2027, 2, 14);
     private final PlanGenerado plan = GeneradorPlan.generar(3,
-            new Parametros(Distancia.K10, CARRERA, 2, 5, HOY, java.util.List.of(
+            new Parametros(Distancia.K10, 2, 5, HOY, java.util.List.of(
                     new com.running.model.BloquePrograma(com.running.model.Fase.BASE, 5),
                     new com.running.model.BloquePrograma(com.running.model.Fase.BASE, 1),
                     new com.running.model.BloquePrograma(com.running.model.Fase.PICO, 5),
@@ -36,14 +35,14 @@ class CalendarioAnualTest {
         List<CalendarioAnual.Fila> filas = CalendarioAnual.calendario(2026, planes);
         assertEquals(1, filas.size());
         assertEquals(3, filas.get(0).cicloId());
-        assertEquals("Ciclo 3 · 10K · carrera 14/02/2027", filas.get(0).nombre());
+        assertEquals("Ciclo 3 · 10K · desde 02/11/2026", filas.get(0).nombre());
         assertEquals(12, filas.get(0).meses().size());
         assertTrue(CalendarioAnual.calendario(2025, planes).isEmpty());
         assertTrue(CalendarioAnual.calendario(2028, planes).isEmpty());
     }
 
     @Test
-    void calendario_mesesConFasesYCarrera() {
+    void calendario_mesesConFases() {
         List<String> meses = CalendarioAnual.calendario(2026, planes).get(0).meses();
         for (int m = 0; m < 9; m++) assertEquals("", meses.get(m), "mes " + (m + 1));
         assertTrue(meses.get(10).startsWith("Base"), meses.get(10));   // noviembre
@@ -52,7 +51,6 @@ class CalendarioAnualTest {
         List<String> de2027 = CalendarioAnual.calendario(2027, planes).get(0).meses();
         assertTrue(de2027.get(0).length() > 0);
         assertTrue(de2027.get(1).contains("Taper"), de2027.get(1));    // febrero
-        assertTrue(de2027.get(1).contains("carrera 14"), de2027.get(1));
         assertEquals("", de2027.get(2));
     }
 

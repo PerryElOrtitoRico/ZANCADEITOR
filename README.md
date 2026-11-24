@@ -1,13 +1,13 @@
 # ZANCADEITOR
 
-Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón** a partir de tus **ritmos de McMillan**. Vos armás la llegada a la carrera con bloques (Base, Pico o Taper, de 1 a 5 semanas cada uno) y el programa arma cada semana como Día 1, Día 2… con la estructura de cada salida y el ritmo de cada bloque. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
+Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K, media maratón y maratón** a partir de tus **ritmos de McMillan**. Vos elegís cuánto dura el plan con bloques (Base, Pico o Taper, de 1 a 5 semanas cada uno): el plan son solo esas semanas, y el programa arma cada semana como Día 1, Día 2… con la estructura de cada salida y el ritmo de cada bloque. Después compara lo planificado con lo que corriste de verdad, que anotás desde el celular.
 
 ## Qué tiene
 
 - **Corredor:** tus ritmos de McMillan (del PDF o corregidos a mano), el perfil de velocidad (Speedster o Endurance Monster), la FCU como dato opcional y tus marcas.
 - **Plantillas:** las tablas del método, editables y con el botón **Restaurar valores originales**:
-  - **Volumen:** km por semana = multiplicador × km de la carrera, por distancia, nivel y fase.
-  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia y los días mínimos entre la última larga y la carrera.
+  - **Volumen:** km por semana = multiplicador × km de la distancia objetivo, por distancia, nivel y fase.
+  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia.
   - **Balance:** tiempo suave por fase (Base 83-87 %, Pico 78-82 %, Taper 73-77 %).
   - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana).
   - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
@@ -26,9 +26,9 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 
 ## Programación por bloques
 
-- En **Plan** elegís distancia, nivel, días por semana, fecha de la carrera, el lunes de inicio y la lista de bloques.
+- En **Plan** elegís distancia, nivel, días por semana, el lunes de inicio y la lista de bloques.
 - Cada semana trae Día 1…N, sin día de la semana fijo: se hacen en orden, cuando puedas. Orden sugerido: calidad, rodaje, calidad (con 4 días o más)…, la larga al final.
-- La semana de la carrera reemplaza a la del bloque: solo días cortos y suaves antes de la carrera. Si la carrera cae a mitad de la programación, las semanas siguientes se cortan.
+- El plan dura lo que suman los bloques, desde el lunes de inicio. No hay fecha de carrera.
 - Al cargar una salida en el celular, se asigna sola al primer día pendiente de su semana.
 
 ## Requisitos
@@ -72,7 +72,7 @@ flowchart LR
 
 1. En la PC, pestaña **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
 2. En el celular, cargá el plan con **Planes → Cargar plan**, o abrí el archivo desde **Compartir** o **Abrir con**.
-3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana (o la carrera, si es ese día). También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
+3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
    Si una salida quedó mal, tocala en la tabla **Sesiones anotadas**: podés **corregirla** (se actualiza la misma salida, no se crea otra) o **borrarla**. Una salida borrada deja de verse en la app pero viaja en el registro marcada como borrada, y la PC la elimina al importar (y avisa al panel, si está activo).
 4. En la pestaña **Exportar**: **Compartir registro** o **Guardar en Descargas** (`running-registro-AAAA-MM-DD.json`). Pasá ese archivo a la PC.
 5. En la PC, **Plan → Importar registro**, y mirá **Progreso**. Importar el mismo registro dos veces no duplica nada. Si el archivo se exportó antes que el último que importaste de ese ciclo, la PC pregunta antes de importarlo: un registro viejo volvería atrás las correcciones y haría reaparecer las salidas borradas después.

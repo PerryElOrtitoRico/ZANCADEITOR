@@ -29,7 +29,7 @@ final class DatosPrueba {
     }
 
     static PlanGenerado plan(long cicloId, int nivel) {
-        Parametros p = new Parametros(Distancia.K10, HOY.plusWeeks(9).plusDays(6), nivel, 4, HOY,
+        Parametros p = new Parametros(Distancia.K10, nivel, 4, HOY,
                 List.of(new BloquePrograma(Fase.BASE, 4), new BloquePrograma(Fase.PICO, 4), new BloquePrograma(Fase.TAPER, 2)));
         return GeneradorPlan.generar(cicloId, p, Tablas.originales(), RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER);
     }

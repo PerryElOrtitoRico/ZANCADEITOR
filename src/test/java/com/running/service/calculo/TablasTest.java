@@ -48,7 +48,6 @@ class TablasTest {
     void reglaDeLargaYCalidad() {
         assertEquals(0.35, t.larga().maxFraccion());
         assertEquals(32.0, t.larga().topeKm().get(Distancia.MARATON));
-        assertEquals(14, t.larga().diasMinimosAntesCarrera().get(Distancia.MEDIA));
         assertEquals(List.of(SERIES_LARGAS, SERIES_CORTAS, TEMPO), t.calidad(Fase.PICO, Distancia.K5));
         assertEquals(List.of(TEMPO, CRUCERO), t.calidad(Fase.PICO, Distancia.MARATON));
         assertEquals(new Rango(0.83, 0.87), t.balance().get(Fase.BASE));

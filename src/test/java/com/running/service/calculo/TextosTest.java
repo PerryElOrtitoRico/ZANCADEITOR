@@ -30,7 +30,7 @@ class TextosTest {
 
     @Test
     void ciclo() {
-        assertEquals("Ciclo 3 · 10K · carrera 14/02/2027",
+        assertEquals("Ciclo 3 · 10K · desde 14/02/2027",
                 Textos.ciclo(3, Distancia.K10, java.time.LocalDate.of(2027, 2, 14)));
     }
 

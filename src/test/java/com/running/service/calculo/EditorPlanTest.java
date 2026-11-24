@@ -23,7 +23,7 @@ class EditorPlanTest {
 
     private final Tablas t = Tablas.originales();
     private final RitmosMcMillan r = RitmosPrueba.ejemplo();
-    private final PlanGenerado plan = GeneradorPlan.generar(1, new Parametros(Distancia.K5, LocalDate.of(2026, 12, 16),
+    private final PlanGenerado plan = GeneradorPlan.generar(1, new Parametros(Distancia.K5,
             3, 3, LocalDate.of(2026, 11, 30), List.of(new BloquePrograma(Fase.BASE, 3))), t, r, SPEEDSTER);
 
     @Test
@@ -47,12 +47,6 @@ class EditorPlanTest {
         double baja = despues.sesiones().stream().mapToDouble(s -> s.salida().minutosBaja()).sum();
         assertEquals(baja / minutos, despues.balanceBaja(), 1e-9);
         assertSame(plan.semanas().get(1), EditorPlan.reemplazar(plan, nueva).semanas().get(1));
-    }
-
-    @Test
-    void laCarreraNoSeEdita() {
-        SesionGenerada carrera = plan.semanas().get(2).sesiones().get(2);
-        assertThrows(IllegalArgumentException.class, () -> EditorPlan.editar(carrera, TipoSalida.TEMPO, 1, t, r, SPEEDSTER));
     }
 
     @Test

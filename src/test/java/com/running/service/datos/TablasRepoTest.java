@@ -21,7 +21,7 @@ class TablasRepoTest {
     void tablas_restaurar(@TempDir Path dir) throws Exception {
         Tablas o = Tablas.originales();
         Tablas editadas = new Tablas(o.multiplicadores(), new com.running.service.calculo.ReglaLarga(0.25, 0.3,
-                o.larga().topeKm(), o.larga().topeMinutos(), o.larga().diasMinimosAntesCarrera()), o.balance(), o.calidad(),
+                o.larga().topeKm(), o.larga().topeMinutos()), o.balance(), o.calidad(),
                 o.ritmoZona(), o.menu());
         try (Database db = DatosPrueba.abrir(dir)) {
             TablasRepo repo = new TablasRepo(db);

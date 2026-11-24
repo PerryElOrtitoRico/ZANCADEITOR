@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
 public final class CicloRepo {
 
     /** Un ciclo en la lista: lo justo para elegirlo. */
-    public record Resumen(long id, Distancia distancia, LocalDate carrera, int semanas) {}
+    public record Resumen(long id, Distancia distancia, LocalDate inicio, int semanas) {}
 
     private static final Gson GSON = new Gson();
     private static final Type LISTA_TEXTOS = new TypeToken<List<String>>() {}.getType();
@@ -73,7 +73,7 @@ public final class CicloRepo {
                     + " bloques_json, avisos_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
                 ps.setLong(1, id);
                 ps.setString(2, p.distancia().name());
-                ps.setString(3, p.carrera().toString());
+                ps.setString(3, p.fin().toString()); // columna vieja «carrera»: guarda el fin del plan
                 ps.setInt(4, p.nivel());
                 ps.setInt(5, p.dias());
                 ps.setString(6, p.inicio().toString());
@@ -152,8 +152,7 @@ public final class CicloRepo {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return Optional.empty();
                 List<BloquePrograma> bloques = GSON.fromJson(rs.getString(6), LISTA_BLOQUES);
-                parametros = new Parametros(Distancia.valueOf(rs.getString(1)), LocalDate.parse(rs.getString(2)),
-                        rs.getInt(3), rs.getInt(4), LocalDate.parse(rs.getString(5)), List.copyOf(bloques));
+                parametros = new Parametros(Distancia.valueOf(rs.getString(1)), rs.getInt(3), rs.getInt(4), LocalDate.parse(rs.getString(5)), List.copyOf(bloques));
                 avisos = GSON.fromJson(rs.getString(7), LISTA_TEXTOS);
                 if (avisos == null) avisos = List.of();
             }
@@ -165,8 +164,7 @@ public final class CicloRepo {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int numero = rs.getInt(1);
-                    Semana semana = new Semana(numero, LocalDate.parse(rs.getString(2)), Fase.valueOf(rs.getString(3)),
-                            rs.getInt(4) != 0);
+                    Semana semana = new Semana(numero, LocalDate.parse(rs.getString(2)), Fase.valueOf(rs.getString(3)));
                     semanas.add(new SemanaPlan(semana, rs.getDouble(5), rs.getDouble(6), rs.getDouble(7),
                             sesiones(c, cicloId, numero)));
                 }
@@ -178,7 +176,7 @@ public final class CicloRepo {
     public List<Resumen> listar() throws SQLException {
         List<Resumen> lista = new ArrayList<>();
         try (Statement st = db.conexion().createStatement();
-             ResultSet rs = st.executeQuery("SELECT c.id, c.distancia, c.carrera,"
+             ResultSet rs = st.executeQuery("SELECT c.id, c.distancia, c.inicio,"
                      + " (SELECT COUNT(*) FROM semana s WHERE s.ciclo_id = c.id) FROM ciclo c ORDER BY c.id")) {
             while (rs.next()) {
                 lista.add(new Resumen(rs.getLong(1), Distancia.valueOf(rs.getString(2)),
@@ -259,7 +257,7 @@ public final class CicloRepo {
             ps.setInt(2, s.semana().numero());
             ps.setString(3, s.semana().lunes().toString());
             ps.setString(4, s.semana().fase().name());
-            ps.setInt(5, s.semana().semanaCarrera() ? 1 : 0);
+            ps.setInt(5, 0); // columna vieja semana_carrera
             ps.setDouble(6, s.teoriaKm());
             ps.setDouble(7, s.planillaKm());
             ps.setDouble(8, s.balanceBaja());

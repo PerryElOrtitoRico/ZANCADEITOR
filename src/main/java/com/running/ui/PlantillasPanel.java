@@ -223,10 +223,10 @@ final class PlantillasPanel extends JPanel {
                 }, this::cambio);
     }
 
-    /** Fracciones de la larga y, por distancia, sus topes y los días mínimos entre la última larga y la carrera. */
+    /** Fracciones de la larga y, por distancia, sus topes. */
     private TablaEditable tablaLarga() {
         return new TablaEditable(new String[]{"Distancia", "Larga mín. (fracción)", "Larga máx. (fracción)",
-                "Tope (km)", "Tope (min)", "Días mínimos antes de la carrera"}, new TablaEditable.Celdas() {
+                "Tope (km)", "Tope (min)"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
                 return Distancia.values().length;
@@ -241,8 +241,7 @@ final class PlantillasPanel extends JPanel {
                     case 1 -> texto(l.minFraccion());
                     case 2 -> texto(l.maxFraccion());
                     case 3 -> l.topeKm().containsKey(dist) ? texto(l.topeKm().get(dist)) : "";
-                    case 4 -> l.topeMinutos().containsKey(dist) ? texto(l.topeMinutos().get(dist)) : "";
-                    default -> l.diasMinimosAntesCarrera().getOrDefault(dist, 0);
+                    default -> l.topeMinutos().containsKey(dist) ? texto(l.topeMinutos().get(dist)) : "";
                 };
             }
 
@@ -261,18 +260,15 @@ final class PlantillasPanel extends JPanel {
                 topeKm.putAll(l.topeKm());
                 java.util.Map<Distancia, Double> topeMin = new java.util.EnumMap<>(Distancia.class);
                 topeMin.putAll(l.topeMinutos());
-                java.util.Map<Distancia, Integer> dias = new java.util.EnumMap<>(Distancia.class);
-                dias.putAll(l.diasMinimosAntesCarrera());
                 double min = l.minFraccion();
                 double max = l.maxFraccion();
                 switch (c) {
                     case 1 -> min = v;
                     case 2 -> max = v;
                     case 3 -> { if (v == null) topeKm.remove(dist); else topeKm.put(dist, v); }
-                    case 4 -> { if (v == null) topeMin.remove(dist); else topeMin.put(dist, v); }
-                    default -> dias.put(dist, (int) Math.round(v));
+                    default -> { if (v == null) topeMin.remove(dist); else topeMin.put(dist, v); }
                 }
-                t = new Tablas(t.multiplicadores(), new ReglaLarga(min, max, topeKm, topeMin, dias), t.balance(),
+                t = new Tablas(t.multiplicadores(), new ReglaLarga(min, max, topeKm, topeMin), t.balance(),
                         t.calidad(), t.ritmoZona(), t.menu());
                 return null;
             }

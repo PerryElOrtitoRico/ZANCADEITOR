@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class ArmadorPlanTest {
 
-    private final PlanGenerado plan = GeneradorPlan.generar(7, new Parametros(Distancia.K5, LocalDate.of(2026, 12, 16), 3, 3,
+    private final PlanGenerado plan = GeneradorPlan.generar(7, new Parametros(Distancia.K5, 3, 3,
             LocalDate.of(2026, 11, 30), List.of(new BloquePrograma(Fase.BASE, 3))), Tablas.originales(),
             RitmosPrueba.ejemplo(), SPEEDSTER);
 
@@ -47,11 +47,8 @@ class ArmadorPlanTest {
     }
 
     @Test
-    void carreraConFechaYZonasSoloConFcu() {
+    void zonasSoloConFcu() {
         PlanArchivo a = ArmadorPlan.armar(7, plan, Zonas.desdeFcu(170));
-        SesionPlan ultima = a.sesiones().get(a.sesiones().size() - 1);
-        assertEquals("CARRERA", ultima.tipo());
-        assertEquals("2026-12-16", ultima.fecha());
         assertEquals(5, a.zonasFc().size());
         assertEquals(0, ArmadorPlan.armar(7, plan, List.of()).zonasFc().size());
     }

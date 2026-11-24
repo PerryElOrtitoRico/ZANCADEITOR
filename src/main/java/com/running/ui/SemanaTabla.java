@@ -120,12 +120,11 @@ final class SemanaTabla extends JPanel {
                     anotaciones == null ? null : anotaciones.get(s.id())));
         }
         titulo.setText("Semana " + semana.semana().numero() + " · " + Textos.nombre(semana.semana().fase())
-                + (semana.semana().semanaCarrera() ? " (carrera)" : "") + " · lunes "
+                + " · lunes "
                 + EntradaPlan.formatearFecha(semana.semana().lunes()));
         balance.setText("<html>Planilla " + Textos.km(semana.planillaKm()) + " · suave estimado "
                 + Textos.porcentaje(semana.balanceBaja()) + "<br>Los días se hacen en orden, cuando puedas. Dejá al menos"
                 + " un día entre la calidad y la larga."
-                + (semana.semana().semanaCarrera() ? " El día anterior a la carrera: 20 min suaves o nada." : "")
                 + "</html>");
         tabla.refrescar();
         actualizarBoton();

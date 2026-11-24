@@ -3,7 +3,6 @@ package com.running.service.calculo;
 import com.running.model.BloquePrograma;
 import com.running.model.Parametros;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,33 +31,14 @@ public final class Programa {
                 throw new ParametrosInvalidosException("Cada bloque tiene de 1 a 5 semanas.");
             }
         }
-        if (p.carrera().isBefore(p.inicio())) {
-            throw new ParametrosInvalidosException("La carrera es antes del inicio de la programación.");
-        }
-
         List<Semana> semanas = new ArrayList<>();
-        List<String> avisos = new ArrayList<>();
-        int total = p.bloques().stream().mapToInt(BloquePrograma::semanas).sum();
         int n = 0;
         for (BloquePrograma b : p.bloques()) {
             for (int i = 0; i < b.semanas(); i++) {
                 n++;
-                LocalDate lunes = p.inicio().plusWeeks(n - 1L);
-                boolean carrera = !p.carrera().isBefore(lunes) && !p.carrera().isAfter(lunes.plusDays(6));
-                semanas.add(new Semana(n, lunes, b.fase(), carrera));
-                if (carrera) {
-                    int cortadas = total - n;
-                    if (cortadas > 0) {
-                        avisos.add(cortadas == 1 ? "La semana después de la carrera se cortó."
-                                : "Las " + cortadas + " semanas después de la carrera se cortaron.");
-                    }
-                    return new ResultadoCiclo(List.copyOf(semanas), List.copyOf(avisos));
-                }
+                semanas.add(new Semana(n, p.inicio().plusWeeks(n - 1L), b.fase()));
             }
         }
-        LocalDate fin = p.inicio().plusWeeks(total).minusDays(1);
-        avisos.add("La programación termina el " + EntradaPlan.formatearFecha(fin) + " y la carrera es el "
-                + EntradaPlan.formatearFecha(p.carrera()) + ".");
-        return new ResultadoCiclo(List.copyOf(semanas), List.copyOf(avisos));
+        return new ResultadoCiclo(List.copyOf(semanas), List.of());
     }
 }

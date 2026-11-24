@@ -36,15 +36,15 @@ class EntradaPlanTest {
     void parametrosConRitmos() {
         Corredor c = new Corredor(0, RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER, Map.of());
         LocalDate inicio = LocalDate.of(2026, 11, 30);
-        Parametros p = EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, inicio, BLOQUES, c);
-        assertEquals(new Parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, inicio, BLOQUES), p);
+        Parametros p = EntradaPlan.parametros(Distancia.K10, 2, 5, inicio, BLOQUES, c);
+        assertEquals(new Parametros(Distancia.K10, 2, 5, inicio, BLOQUES), p);
     }
 
     @Test
     void sinRitmosNoGenera() {
         Corredor sin = new Corredor(172, null, PerfilVelocidad.SPEEDSTER, Map.of());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, HOY, BLOQUES, sin));
+                () -> EntradaPlan.parametros(Distancia.K10, 2, 5, HOY, BLOQUES, sin));
         assertEquals("Cargá el PDF de McMillan o tus ritmos en la pestaña Corredor.", e.getMessage());
     }
 
@@ -62,7 +62,7 @@ class EntradaPlanTest {
         Corredor c = new Corredor(0, new com.running.model.RitmosMcMillan(sinEasy, e0.speed(), e0.sprint(), null, null,
                 null), PerfilVelocidad.SPEEDSTER, Map.of());
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> EntradaPlan.parametros(Distancia.K10, HOY.plusWeeks(12), 2, 5, HOY, BLOQUES, c));
+                () -> EntradaPlan.parametros(Distancia.K10, 2, 5, HOY, BLOQUES, c));
         assertTrue(e.getMessage().contains("Easy"), e.getMessage());
     }
 }

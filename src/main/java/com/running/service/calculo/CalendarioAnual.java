@@ -12,10 +12,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** El año visto de a meses: qué ciclos hay, en qué fase está cada mes y dónde caen las carreras. */
+/** El año visto de a meses: qué ciclos hay y en qué fase está cada mes. */
 public final class CalendarioAnual {
 
-    /** Un ciclo en el calendario: el texto de cada mes ({@code Base / Pico · carrera 14}; vacío si no lo toca). */
+    /** Un ciclo en el calendario: el texto de cada mes ({@code Base / Pico}; vacío si no lo toca). */
     public record Fila(long cicloId, String nombre, List<String> meses) {}
 
     /** La carga de una semana: teoría y planilla, en km. */
@@ -31,7 +31,6 @@ public final class CalendarioAnual {
                 anios.add(s.semana().lunes().getYear());
                 anios.add(s.semana().lunes().plusDays(6).getYear());
             }
-            anios.add(plan.parametros().carrera().getYear());
         }
         return new ArrayList<>(anios);
     }
@@ -49,7 +48,7 @@ public final class CalendarioAnual {
                 meses.add(texto);
             }
             if (toca) {
-                filas.add(new Fila(id, Textos.ciclo(id, plan.parametros().distancia(), plan.parametros().carrera()),
+                filas.add(new Fila(id, Textos.ciclo(id, plan.parametros().distancia(), plan.parametros().inicio()),
                         List.copyOf(meses)));
             }
         });
@@ -80,11 +79,6 @@ public final class CalendarioAnual {
             if (!lunes.isAfter(ultimo) && !lunes.plusDays(6).isBefore(primero)) fases.add(s.semana().fase());
         }
         List<String> nombres = fases.stream().map(Textos::nombre).toList();
-        String texto = String.join(" / ", nombres);
-        LocalDate carrera = plan.parametros().carrera();
-        if (!carrera.isBefore(primero) && !carrera.isAfter(ultimo)) {
-            texto += (texto.isEmpty() ? "" : " · ") + "carrera " + carrera.getDayOfMonth();
-        }
-        return texto;
+        return String.join(" / ", nombres);
     }
 }

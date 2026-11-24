@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class ProgresoCicloTest {
 
-    private final PlanGenerado plan = GeneradorPlan.generar(3, new Parametros(Distancia.K5, LocalDate.of(2027, 1, 26), 3, 3,
+    private final PlanGenerado plan = GeneradorPlan.generar(3, new Parametros(Distancia.K5, 3, 3,
             LocalDate.of(2026, 11, 30), List.of(new BloquePrograma(Fase.BASE, 2))), Tablas.originales(),
             RitmosPrueba.ejemplo(), SPEEDSTER);
 

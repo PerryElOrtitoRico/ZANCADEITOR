@@ -29,6 +29,7 @@ public final class Database implements AutoCloseable {
                     + " ritmos_json TEXT NOT NULL, perfil TEXT NOT NULL DEFAULT 'SPEEDSTER')",
             // Una sola fila (id = 1): las tablas del método editadas, en JSON; sin fila valen las originales
             "CREATE TABLE IF NOT EXISTS plantilla (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
+            // carrera y semana.semana_carrera quedaron de cuando el plan tenía carrera: ya no se leen
             "CREATE TABLE IF NOT EXISTS ciclo (id INTEGER PRIMARY KEY AUTOINCREMENT, distancia TEXT NOT NULL, carrera TEXT NOT NULL,"
                     + " nivel INTEGER NOT NULL, dias INTEGER NOT NULL, inicio TEXT NOT NULL, bloques_json TEXT NOT NULL,"
                     + " avisos_json TEXT NOT NULL)",

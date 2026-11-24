@@ -11,7 +11,7 @@ record OpcionCiclo(Long id, String texto) {
     }
 
     static OpcionCiclo de(CicloRepo.Resumen r) {
-        return new OpcionCiclo(r.id(), Textos.ciclo(r.id(), r.distancia(), r.carrera()));
+        return new OpcionCiclo(r.id(), Textos.ciclo(r.id(), r.distancia(), r.inicio()));
     }
 
     @Override

@@ -77,12 +77,6 @@
     },
     "topeMinutos": {
       "MEDIA": 135
-    },
-    "diasMinimosAntesCarrera": {
-      "K5": 8,
-      "K10": 8,
-      "MEDIA": 14,
-      "MARATON": 14
     }
   },
   "balance": {

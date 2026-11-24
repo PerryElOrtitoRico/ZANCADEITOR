@@ -34,7 +34,7 @@ public final class EntradaPlan {
     }
 
     /** Los parámetros del plan; sin ritmos de McMillan cargados no se puede generar. */
-    public static Parametros parametros(Distancia distancia, LocalDate carrera, int nivel, int dias, LocalDate inicio,
+    public static Parametros parametros(Distancia distancia, int nivel, int dias, LocalDate inicio,
                                         List<BloquePrograma> bloques, Corredor corredor) {
         if (corredor.ritmos() == null) {
             throw new IllegalArgumentException("Cargá el PDF de McMillan o tus ritmos en la pestaña Corredor.");
@@ -51,7 +51,7 @@ public final class EntradaPlan {
         if (!faltan.isEmpty()) {
             throw new IllegalArgumentException("Faltan ritmos en la pestaña Corredor: " + String.join(", ", faltan) + ".");
         }
-        return new Parametros(distancia, carrera, nivel, dias, inicio, List.copyOf(bloques));
+        return new Parametros(distancia, nivel, dias, inicio, List.copyOf(bloques));
     }
 
     /** El lunes siguiente a {@code hoy} (o el mismo día si ya es lunes): inicio por defecto de la programación. */

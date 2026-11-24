@@ -55,7 +55,7 @@ class ValidadorTablasTest {
     void fraccionesDeLargaInvertidasEsError() {
         Tablas t = copia();
         Tablas mala = new Tablas(t.multiplicadores(), new ReglaLarga(0.4, 0.3, t.larga().topeKm(),
-                t.larga().topeMinutos(), t.larga().diasMinimosAntesCarrera()), t.balance(), t.calidad(),
+                t.larga().topeMinutos()), t.balance(), t.calidad(),
                 t.ritmoZona(), t.menu());
         assertUnError(mala, "larga");
     }

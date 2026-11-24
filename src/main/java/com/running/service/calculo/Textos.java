@@ -50,9 +50,9 @@ public final class Textos {
         };
     }
 
-    /** Cómo se llama un ciclo en las listas: {@code Ciclo 3 · 10K · carrera 14/02/2027}. */
-    public static String ciclo(long id, Distancia distancia, java.time.LocalDate carrera) {
-        return "Ciclo " + id + " · " + nombre(distancia) + " · carrera " + EntradaPlan.formatearFecha(carrera);
+    /** Cómo se llama un ciclo en las listas: {@code Ciclo 3 · 10K · desde 23/11/2026}. */
+    public static String ciclo(long id, Distancia distancia, java.time.LocalDate inicio) {
+        return "Ciclo " + id + " · " + nombre(distancia) + " · desde " + EntradaPlan.formatearFecha(inicio);
     }
 
     /** Los bloques de una salida en una línea, con su ritmo: {@code 5' a 7:18–7:51 · 6 × (1' a 5:02–5:21 / 2' a 7:18–7:51)}. */

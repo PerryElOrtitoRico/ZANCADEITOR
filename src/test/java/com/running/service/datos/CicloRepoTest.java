@@ -31,7 +31,7 @@ class CicloRepoTest {
             List<CicloRepo.Resumen> lista = repo.listar();
             assertEquals(1, lista.size());
             assertEquals(7, lista.get(0).id());
-            assertEquals(plan.parametros().carrera(), lista.get(0).carrera());
+            assertEquals(plan.parametros().inicio(), lista.get(0).inicio());
             assertEquals(plan.semanas().size(), lista.get(0).semanas());
             assertTrue(repo.cargar(99).isEmpty());
         }
@@ -174,7 +174,7 @@ class CicloRepoTest {
             // mismo ciclo, otras fechas
             PlanGenerado nuevo = com.running.service.calculo.GeneradorPlan.generar(7,
                     new com.running.model.Parametros(viejo.parametros().distancia(),
-                            viejo.parametros().carrera().plusWeeks(2), 1, 4, DatosPrueba.HOY.plusWeeks(1),
+                            1, 4, DatosPrueba.HOY.plusWeeks(1),
                             viejo.parametros().bloques()),
                     com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
                     com.running.model.PerfilVelocidad.SPEEDSTER);

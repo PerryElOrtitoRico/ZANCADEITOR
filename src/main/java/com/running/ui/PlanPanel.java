@@ -76,7 +76,6 @@ final class PlanPanel extends JPanel implements Recargable {
     private final JComboBox<OpcionCiclo> comboCiclo = new JComboBox<>();
     private final JComboBox<Distancia> comboDistancia = new JComboBox<>(Distancia.values());
     private final JComboBox<Integer> comboNivel = new JComboBox<>(new Integer[]{1, 2, 3});
-    private final JTextField campoFecha = new JTextField(9);
     private final JComboBox<Integer> comboDias = new JComboBox<>(new Integer[]{2, 3, 4, 5, 6, 7});
     private final JTextField campoInicio = new JTextField(9);
     private final javax.swing.DefaultListModel<BloquePrograma> bloques = new javax.swing.DefaultListModel<>();
@@ -117,7 +116,6 @@ final class PlanPanel extends JPanel implements Recargable {
         comboDistancia.setSelectedItem(Distancia.K10);
         comboNivel.setSelectedItem(2);
         comboDias.setSelectedItem(5);
-        campoFecha.setText(EntradaPlan.formatearFecha(LocalDate.now().plusWeeks(12)));
         campoInicio.setText(EntradaPlan.formatearFecha(EntradaPlan.proximoLunes(LocalDate.now())));
         comboFase.setRenderer((l, v, i, sel, foco) -> etiqueta(v == null ? "" : Textos.nombre(v), l, sel));
         listaBloques.setCellRenderer((l, v, i, sel, foco) -> etiqueta((i + 1) + ". " + Textos.nombre(v.fase()) + " · "
@@ -171,7 +169,6 @@ final class PlanPanel extends JPanel implements Recargable {
         fila1.add(par("Ciclo", comboCiclo));
         fila1.add(par("Objetivo", comboDistancia));
         fila1.add(par("Nivel", comboNivel));
-        fila1.add(par("Fecha de la carrera (día/mes/año)", campoFecha));
         fila1.add(par("Días por semana", comboDias));
         JButton generar = new JButton("Generar plan");
         generar.addActionListener(e -> generar());
@@ -328,7 +325,6 @@ final class PlanPanel extends JPanel implements Recargable {
                 comboDistancia.setSelectedItem(p.distancia());
                 comboNivel.setSelectedItem(p.nivel());
                 comboDias.setSelectedItem(p.dias());
-                campoFecha.setText(EntradaPlan.formatearFecha(p.carrera()));
                 campoInicio.setText(EntradaPlan.formatearFecha(p.inicio()));
                 bloques.clear();
                 p.bloques().forEach(bloques::addElement);
@@ -430,7 +426,7 @@ final class PlanPanel extends JPanel implements Recargable {
         return switch (c) {
             case 0 -> s.semana().numero();
             case 1 -> EntradaPlan.formatearFecha(s.semana().lunes());
-            case 2 -> Textos.nombre(s.semana().fase()) + (s.semana().semanaCarrera() ? " · carrera" : "");
+            case 2 -> Textos.nombre(s.semana().fase());
             case 3 -> Textos.km(s.teoriaKm());
             case 4 -> Textos.km(s.planillaKm());
             case 5 -> r == null ? "—" : Textos.km(r.hechoKm());
@@ -446,10 +442,9 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             Corredor corredor = corredorRepo.cargar();
             Tablas tablas = tablasRepo.cargar();
-            LocalDate carrera = EntradaPlan.leerFecha(campoFecha.getText());
             LocalDate inicio = EntradaPlan.leerFecha(campoInicio.getText());
             Long existente = opcionElegida().id();
-            Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(), carrera,
+            Parametros p = EntradaPlan.parametros((Distancia) comboDistancia.getSelectedItem(),
                     (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), inicio,
                     java.util.Collections.list(bloques.elements()), corredor);
             long id = existente != null ? existente : ciclos.siguienteId();

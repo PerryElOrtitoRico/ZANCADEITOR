@@ -9,7 +9,6 @@ import com.running.model.Salida;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
-import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -27,7 +26,6 @@ public final class GeneradorPlan {
     /** Niveles que el ajuste de balance puede mover la calidad respecto de su progresión. */
     private static final int MARGEN_BALANCE = 2;
     private static final int DIAS_RITMOS_VIEJOS = 56;
-    private static final double[] MINUTOS_PREVIA = {25, 20};
 
     /** Último nivel de un tipo de calidad dentro de una fase, para subirlo de a uno. */
     private record Progreso(Fase fase, int nivel) {}
@@ -74,20 +72,16 @@ public final class GeneradorPlan {
         List<SemanaPlan> semanas = new ArrayList<>();
         for (Semana s : ciclo.semanas()) {
             int indiceFase = semanasPorFase.merge(s.fase(), 1, Integer::sum) - 1;
-            List<SesionGenerada> sesiones = s.semanaCarrera()
-                    ? semanaCarrera(cicloId, s)
-                    : semanaNormal(cicloId, s, indiceFase, avisos);
+            List<SesionGenerada> sesiones = semanaNormal(cicloId, s, indiceFase, avisos);
             double km = 0;
             double minutos = 0;
             double baja = 0;
             for (SesionGenerada x : sesiones) {
-                if (x.dia().rol() == RolDia.CARRERA) continue;
                 km += x.salida().km();
                 minutos += x.salida().minutos();
                 baja += x.salida().minutosBaja();
             }
-            double teoria = s.semanaCarrera() ? km : teoria(s.fase());
-            semanas.add(new SemanaPlan(s, teoria, km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones)));
+            semanas.add(new SemanaPlan(s, teoria(s.fase()), km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones)));
         }
         return new PlanGenerado(p, List.copyOf(semanas), List.copyOf(avisos));
     }
@@ -146,19 +140,13 @@ public final class GeneradorPlan {
         return sesiones;
     }
 
-    /** La larga de la semana, o un rodaje si está demasiado cerca de la carrera. */
+    /** La larga de la semana. */
     private Casillero larga(Semana s, double teoria, int indiceFase) {
         ReglaLarga regla = t.larga();
         double maxKm = regla.maxFraccion() * teoria;
         Double topeKm = regla.topeKm().get(p.distancia());
         if (topeKm != null) maxKm = Math.min(maxKm, topeKm);
         double minKm = regla.minFraccion() * teoria;
-
-        LocalDate domingo = s.lunes().plusDays(6);
-        int minimos = regla.diasMinimosAntesCarrera().getOrDefault(p.distancia(), 0);
-        if (p.carrera().isAfter(domingo) && ChronoUnit.DAYS.between(domingo, p.carrera()) < minimos) {
-            return new Casillero(RolDia.RODAJE, TipoSalida.FUNDACION, nivelHasta(TipoSalida.FUNDACION, maxKm));
-        }
 
         boolean alterna = s.fase() == Fase.PICO && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.LARGA;
         List<TipoSalida> candidatos = new ArrayList<>();
@@ -293,34 +281,6 @@ public final class GeneradorPlan {
         }
     }
 
-    private List<SesionGenerada> semanaCarrera(long cicloId, Semana s) {
-        // Solo caben los días de esa semana que quedan antes de la carrera (una carrera el martes deja solo el lunes).
-        int diasAntes = (int) ChronoUnit.DAYS.between(s.lunes(), p.carrera());
-        int previas = Math.min(Math.min(2, p.dias() - 1), diasAntes);
-        List<SesionGenerada> sesiones = new ArrayList<>();
-        for (int i = 0; i < previas; i++) {
-            double minutos = MINUTOS_PREVIA[previas == 1 ? 1 : i];
-            int nivel = nivelPorMinutos(TipoSalida.RECUPERACION, minutos);
-            sesiones.add(new SesionGenerada(id(cicloId, s, "d" + (i + 1)), new DiaPlan(i + 1, RolDia.PREVIA_CARRERA, null),
-                    armar(TipoSalida.RECUPERACION, nivel)));
-        }
-        Salida carrera = new Salida(TipoSalida.CARRERA, 0, List.of(), List.of(), List.of(), 0, Tablas.km(p.distancia()), 0);
-        sesiones.add(new SesionGenerada(id(cicloId, s, "carrera"), new DiaPlan(0, RolDia.CARRERA, p.carrera()), carrera));
-        return sesiones;
-    }
-
-    private int nivelPorMinutos(TipoSalida tipo, double minutos) {
-        int mejor = 1;
-        double mejorDif = Double.MAX_VALUE;
-        for (NivelSalida ns : t.menu().get(tipo)) {
-            double dif = Math.abs(armar(tipo, ns.nivel()).minutos() - minutos);
-            if (dif < mejorDif) {
-                mejor = ns.nivel();
-                mejorDif = dif;
-            }
-        }
-        return mejor;
-    }
 
     private static String id(long cicloId, Semana s, String sufijo) {
         return "c" + cicloId + "-s" + s.numero() + "-" + sufijo;

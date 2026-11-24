@@ -84,9 +84,9 @@ public final class PlanPdf {
         doc.add(new Paragraph("Plan de entrenamiento · " + Textos.nombre(p.distancia()), TITULO));
         String bloques = String.join(" + ", p.bloques().stream()
                 .map(b -> Textos.nombre(b.fase()) + " " + b.semanas()).toList());
-        Paragraph datos = new Paragraph("Carrera: " + EntradaPlan.formatearFecha(p.carrera()) + "  ·  Nivel " + p.nivel()
-                + "  ·  " + p.dias() + " días por semana  ·  Bloques: " + bloques + "  ·  desde el "
-                + EntradaPlan.formatearFecha(p.inicio())
+        Paragraph datos = new Paragraph("Nivel " + p.nivel()
+                + "  ·  " + p.dias() + " días por semana  ·  Bloques: " + bloques + "  ·  del "
+                + EntradaPlan.formatearFecha(p.inicio()) + " al " + EntradaPlan.formatearFecha(p.fin())
                 + (ritmos.origen() != null ? "  ·  Marca: " + ritmos.origen() : ""), SUBTITULO);
         datos.setSpacingAfter(8);
         doc.add(datos);
@@ -145,7 +145,7 @@ public final class PlanPdf {
     /** El título de la semana va dentro de la tabla, así nunca queda solo al final de una página. */
     private static PdfPCell tituloSemana(SemanaPlan s) {
         String titulo = "Semana " + s.semana().numero() + " · " + Textos.nombre(s.semana().fase())
-                + (s.semana().semanaCarrera() ? " (carrera)" : "") + " · lunes "
+                + " · lunes "
                 + EntradaPlan.formatearFecha(s.semana().lunes());
         String carga = "Teoría " + Textos.km(s.teoriaKm()) + "  ·  Planilla " + Textos.km(s.planillaKm())
                 + "  ·  Suave estimado " + Textos.porcentaje(s.balanceBaja());
@@ -185,11 +185,6 @@ public final class PlanPdf {
             t.addCell(celda(String.format(java.util.Locale.ROOT, "%.1f", x.salida().km()).replace('.', ','), TEXTO,
                     Element.ALIGN_RIGHT));
             t.addCell(celda(String.valueOf(Math.round(x.salida().minutos())), TEXTO, Element.ALIGN_RIGHT));
-        }
-        if (s.semana().semanaCarrera()) {
-            PdfPCell nota = celda("El día anterior a la carrera: 20 min suaves o nada.", GRIS, Element.ALIGN_LEFT);
-            nota.setColspan(5);
-            t.addCell(nota);
         }
         return t;
     }

@@ -22,7 +22,7 @@ class PlanPdfTest {
     private static final LocalDate HOY = LocalDate.of(2026, 11, 2);
 
     private static PlanGenerado plan(Distancia d, int dias) {
-        return GeneradorPlan.generar(1, new Parametros(d, HOY.plusWeeks(5).plusDays(6), 2, dias, HOY,
+        return GeneradorPlan.generar(1, new Parametros(d, 2, dias, HOY,
                 java.util.List.of(new com.running.model.BloquePrograma(com.running.model.Fase.BASE, 3),
                         new com.running.model.BloquePrograma(com.running.model.Fase.PICO, 2),
                         new com.running.model.BloquePrograma(com.running.model.Fase.TAPER, 1))),
