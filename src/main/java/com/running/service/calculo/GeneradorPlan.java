@@ -36,6 +36,8 @@ public final class GeneradorPlan {
         TipoSalida tipo;
         int nivel;
         int nivelBase;
+        /** Rodaje que se lleva los km que dejan las demás salidas: se recalcula cada vez que cambian. */
+        boolean relleno;
 
         Casillero(RolDia rol, TipoSalida tipo, int nivel) {
             this.rol = rol;
@@ -50,6 +52,8 @@ public final class GeneradorPlan {
     private final RitmosMcMillan r;
     private final PerfilVelocidad perfil;
     private final Map<TipoSalida, Progreso> progresos = new EnumMap<>(TipoSalida.class);
+    /** Km teóricos de la semana que se está armando (para recalcular los rodajes de relleno). */
+    private double teoriaSemana;
     private final Map<Fase, Integer> semanasPorFase = new EnumMap<>(Fase.class);
 
     private GeneradorPlan(Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
@@ -92,11 +96,14 @@ public final class GeneradorPlan {
 
     private List<SesionGenerada> semanaNormal(long cicloId, Semana s, int indiceFase, List<String> avisos) {
         double teoria = teoria(s.fase());
-        Casillero larga = larga(s, teoria, indiceFase);
-        double largaKm = km(larga);
+        teoriaSemana = teoria;
+        // Con 3 días, en 5K y 10K la larga (30-35 %) casi no se distingue de un día normal: el tercer día es un rodaje
+        boolean sinLarga = p.dias() == 3 && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.CORTA;
+        Casillero larga = sinLarga ? null : larga(s, teoria, indiceFase);
+        double largaKm = larga == null ? 0 : km(larga);
         int calidades = p.dias() >= 4 ? 2 : 1;
-        int rodajes = p.dias() - 1 - calidades;
-        double porDia = Math.max(0, teoria - largaKm) / (p.dias() - 1);
+        int rodajes = p.dias() - calidades - (larga == null ? 0 : 1);
+        double porDia = Math.max(0, teoria - largaKm) / (p.dias() - (larga == null ? 0 : 1));
 
         List<TipoSalida> tipos = t.calidad(s.fase(), p.distancia());
         List<Casillero> cal = new ArrayList<>();
@@ -106,22 +113,26 @@ public final class GeneradorPlan {
         }
         double kmCalidad = cal.stream().mapToDouble(this::km).sum();
         List<Casillero> rod = new ArrayList<>();
-        for (int i = 0; i < rodajes; i++) rod.add(rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes));
+        for (int i = 0; i < rodajes; i++) {
+            Casillero c = rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes);
+            c.relleno = true;
+            rod.add(c);
+        }
 
         List<Casillero> todos = new ArrayList<>(cal);
         todos.addAll(rod);
-        todos.add(larga);
+        if (larga != null) todos.add(larga);
         Rango rango = t.balance().get(s.fase());
         ajustarBalance(cal, todos, rango, porDia);
         if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, s.fase(), rango, porDia);
-        double balance = balance(todos);
+        double balance = balance(todos); // deja los rodajes de relleno con los km finales
         if (fueraDeRango(balance, rango)) {
             avisos.add(String.format(Locale.ROOT,
                     "Semana %d: el balance estimado (%.0f %% suave) queda fuera del rango de la fase (%.0f-%.0f %%).",
                     s.numero(), balance * 100, rango.min() * 100, rango.max() * 100));
         }
 
-        // Orden: calidad, rodaje, calidad, rodaje…, larga al final. Las calidades que el balance pasó a rodaje
+        // Orden: calidad, rodaje, calidad, rodaje…, larga al final (si hay). Las calidades que el balance pasó a rodaje
         // conservan su lugar.
         List<Casillero> orden = new ArrayList<>();
         int ic = 0;
@@ -130,7 +141,7 @@ public final class GeneradorPlan {
             if (ic < cal.size()) orden.add(cal.get(ic++));
             if (ir < rod.size()) orden.add(rod.get(ir++));
         }
-        orden.add(larga);
+        if (larga != null) orden.add(larga);
         List<SesionGenerada> sesiones = new ArrayList<>();
         for (int i = 0; i < orden.size(); i++) {
             Casillero c = orden.get(i);
@@ -180,7 +191,7 @@ public final class GeneradorPlan {
 
     /**
      * Nivel de una calidad: el tope es el más cercano a los km del día; arranca a la mitad del tope y sube uno por
-     * semana dentro de la misma fase, sin pasarlo. En el taper nunca pasa de la mitad del tope.
+     * semana dentro de la misma fase, sin pasarlo.
      */
     private int nivelCalidad(TipoSalida tipo, Fase fase, double km) {
         int nivel = nivelCalidadSinGuardar(tipo, fase, km);
@@ -191,7 +202,6 @@ public final class GeneradorPlan {
     /** El nivel que le tocaría a una calidad, sin avanzar su progresión. */
     private int nivelCalidadSinGuardar(TipoSalida tipo, Fase fase, double km) {
         int tope = MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil);
-        if (fase == Fase.TAPER) tope = Math.max(1, tope / 2);
         Progreso pr = progresos.get(tipo);
         boolean sigue = pr != null && pr.fase() == fase;
         int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
@@ -290,6 +300,18 @@ public final class GeneradorPlan {
         return MenuSalidas.armar(tipo, nivel, t, r, perfil);
     }
 
+    private void rellenar(List<Casillero> cs) {
+        List<Casillero> rellenos = cs.stream().filter(c -> c.relleno).toList();
+        if (rellenos.isEmpty()) return;
+        double resto = teoriaSemana - cs.stream().filter(c -> !c.relleno).mapToDouble(this::km).sum();
+        for (Casillero c : rellenos) {
+            Casillero nuevo = rodaje(Math.max(0, resto) / rellenos.size());
+            c.tipo = nuevo.tipo;
+            c.nivel = nuevo.nivel;
+            c.nivelBase = nuevo.nivel;
+        }
+    }
+
     private double km(Casillero c) {
         return armar(c.tipo, c.nivel).km();
     }
@@ -298,7 +320,9 @@ public final class GeneradorPlan {
         return t.menu().get(tipo).stream().anyMatch(ns -> ns.nivel() == nivel);
     }
 
+    /** El balance de la semana; antes rehace los rodajes de relleno para que la semana mantenga sus km. */
     private double balance(List<Casillero> cs) {
+        rellenar(cs);
         double minutos = 0;
         double baja = 0;
         for (Casillero c : cs) {

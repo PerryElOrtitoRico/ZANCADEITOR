@@ -46,18 +46,34 @@ class GeneradorPlanTest {
     void cincoKNivel3Base() {
         SemanaPlan s = generar(K5, 3, 3, new BloquePrograma(BASE, 1)).semanas().get(0);
         assertEquals(25.0, s.teoriaKm(), 1e-9);
-        assertEquals(List.of(CALIDAD, RODAJE, RolDia.LARGA), roles(s));
+        // Con 3 días, en 5K y 10K no hay larga: el tercer día es un rodaje
+        assertEquals(List.of(CALIDAD, RODAJE, RODAJE), roles(s));
         assertEquals(List.of(1, 2, 3), s.sesiones().stream().map(x -> x.dia().numero()).toList());
-        assertEquals(FUNDACION, larga(s).salida().tipo());
-        assertEquals(9, larga(s).salida().nivel());
+        // Cada rodaje necesitaría 9,6 km, pero el Fundación más largo de la hoja es el 9 (60 min)
+        assertEquals(List.of(FUNDACION, FUNDACION), s.sesiones().subList(1, 3).stream().map(x -> x.salida().tipo()).toList());
+        assertEquals(List.of(9, 9), s.sesiones().subList(1, 3).stream().map(x -> x.salida().nivel()).toList());
     }
 
     @Test
-    void cincoKNivel3PicoLargaEsRodajeBase8() {
-        SemanaPlan s = generar(K5, 3, 3, new BloquePrograma(PICO, 1)).semanas().get(0);
-        assertEquals(22.5, s.teoriaKm(), 1e-9);
-        assertEquals(FUNDACION, larga(s).salida().tipo());
-        assertEquals(8, larga(s).salida().nivel());
+    void conCuatroDiasCincoKTieneLarga() {
+        SemanaPlan s = generar(K5, 3, 4, new BloquePrograma(PICO, 1)).semanas().get(0);
+        assertEquals(RolDia.LARGA, roles(s).get(3));
+    }
+
+    @Test
+    void mediaConTresDiasTieneLarga() {
+        SemanaPlan s = generar(MEDIA, 2, 3, new BloquePrograma(BASE, 1)).semanas().get(0);
+        assertEquals(RolDia.LARGA, roles(s).get(2));
+    }
+
+    @Test
+    void taperCincoKTresDiasEntraEnElBalanceSinPasarseDeKm() {
+        PlanGenerado plan = generar(K5, 2, 3, new BloquePrograma(TAPER, 1));
+        SemanaPlan s = plan.semanas().get(0);
+        // Los rodajes se achican cuando la calidad crece: 75/25 ±2 % sin sumar km
+        assertTrue(s.balanceBaja() >= 0.73 && s.balanceBaja() <= 0.77, "suave " + s.balanceBaja());
+        assertEquals(s.teoriaKm(), s.planillaKm(), 1.5);
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
     }
 
     @Test
@@ -114,17 +130,6 @@ class GeneradorPlanTest {
             boolean enRango = s.balanceBaja() >= r.min() - 1e-9 && s.balanceBaja() <= r.max() + 1e-9;
             boolean avisada = plan.avisos().stream().anyMatch(a -> a.startsWith("Semana " + s.semana().numero() + ":"));
             assertTrue(enRango || avisada, "semana " + s.semana().numero() + " balance " + s.balanceBaja());
-        }
-    }
-
-    @Test
-    void taperCalidadEnNivelesBajos() {
-        PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(BASE, 1), new BloquePrograma(TAPER, 2));
-        for (SemanaPlan s : plan.semanas().subList(1, 3)) {
-            SesionGenerada c = s.sesiones().get(0);
-            assertEquals(CALIDAD, c.dia().rol());
-            int niveles = t.menu().get(c.salida().tipo()).size();
-            assertTrue(c.salida().nivel() <= Math.max(1, niveles / 2), "nivel " + c.salida().nivel());
         }
     }
 

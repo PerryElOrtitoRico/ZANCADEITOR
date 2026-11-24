@@ -34,7 +34,7 @@ class ArmadorPlanTest {
         assertEquals("c7-s1-d3", d3.id());
         assertEquals(1, d3.semana());
         assertEquals(3, d3.dia());
-        assertEquals("LARGA", d3.rol());
+        assertEquals("RODAJE", d3.rol());
         assertNull(d3.fecha());
         assertEquals(plan.semanas().get(0).sesiones().get(2).salida().km(), d3.km(), 1e-9);
     }

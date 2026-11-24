@@ -7,7 +7,8 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
 - **Corredor:** tus ritmos de McMillan (del PDF o corregidos a mano), el perfil de velocidad (Speedster o Endurance Monster), la FCU como dato opcional y tus marcas.
 - **Plantillas:** las tablas del método, editables y con el botón **Restaurar valores originales**:
   - **Volumen:** km por semana = multiplicador × km de la distancia objetivo, por distancia, nivel y fase.
-  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia.
+  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia. En 5K y 10K con 3 días no hay larga: el tercer día es un rodaje.
+  - **Rodajes:** se llevan los km que dejan la calidad y la larga, y se achican o crecen cuando el balance cambia la calidad, para que la semana mantenga sus km.
   - **Balance:** tiempo suave por fase (Base 83-87 %, Pico 78-82 %, Taper 73-77 %).
   - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana).
   - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
