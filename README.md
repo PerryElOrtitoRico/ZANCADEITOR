@@ -35,7 +35,7 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 ## Requisitos
 
 - OpenJDK 21 y Maven 3.9.
-- La librería `panel:sync-core:1.0.0-SNAPSHOT` en el Maven local (`~/.m2`): no está en ningún repositorio público, así que sin instalarla `mvn compile` falla con un error de `panel:sync-core` sin resolver. Vive en el repo `Panel` (`~/Escritorio/Hobbies/programacion/Proyectos/Panel`, rama `main`); desde esa carpeta:
+- La librería `panel:sync-core:1.0.0-SNAPSHOT` en el Maven local (`~/.m2`): no está en ningún repositorio público, así que sin instalarla `mvn compile` falla con un error de `panel:sync-core` sin resolver. Vive en el repo `Panel` (`~/Escritorio/Hobbies/programacion/Proyectos/FrancOS/PANEL`, rama `main`); desde esa carpeta:
 
   ```bash
   mvn -q -pl sync-core -am install -DskipTests
