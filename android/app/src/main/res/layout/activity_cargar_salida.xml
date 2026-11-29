@@ -84,6 +84,19 @@
                 style="@style/Running.Etiqueta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:text="FC media (ppm, opcional)" />
+
+            <EditText
+                android:id="@+id/campo_fc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:importantForAutofill="no"
+                android:inputType="number" />
+
+            <TextView
+                style="@style/Running.Etiqueta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="¿A qué sesión corresponde?" />
 
             <Spinner

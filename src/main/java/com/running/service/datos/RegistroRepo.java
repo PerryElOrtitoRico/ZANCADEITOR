@@ -1,6 +1,7 @@
 package com.running.service.datos;
 
 import com.running.registro.AnotacionSesion;
+import com.running.registro.JsonRunning;
 import com.running.registro.RegistroArchivo;
 import com.running.registro.SalidaRegistro;
 import java.sql.Connection;
@@ -141,7 +142,7 @@ public final class RegistroRepo {
     public List<SalidaRegistro> listar(long cicloId) throws SQLException {
         List<SalidaRegistro> lista = new ArrayList<>();
         try (PreparedStatement ps = db.conexion().prepareStatement("SELECT id, id_plan, inicio, segundos, metros,"
-                + " fc_media, calorias, pasos, como_termine, nota, origen, id_actividad FROM salida_hecha"
+                + " fc_media, calorias, pasos, como_termine, nota, origen, id_actividad, detalle FROM salida_hecha"
                 + " WHERE ciclo_id = ? OR (ciclo_id IS NULL AND substr(inicio, 1, 10) BETWEEN"
                 + " (SELECT MIN(lunes) FROM semana WHERE ciclo_id = ?)"
                 + " AND (SELECT date(MAX(lunes), '+6 days') FROM semana WHERE ciclo_id = ?))"
@@ -154,7 +155,7 @@ public final class RegistroRepo {
                     lista.add(new SalidaRegistro(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
                             rs.getInt(5), CicloRepo.enteroONulo(rs, 6), CicloRepo.enteroONulo(rs, 7),
                             CicloRepo.enteroONulo(rs, 8), CicloRepo.enteroONulo(rs, 9), rs.getString(10),
-                            rs.getString(11), rs.getString(12)));
+                            rs.getString(11), rs.getString(12), null, JsonRunning.detalleDeJson(rs.getString(13))));
                 }
             }
         }
@@ -199,8 +200,8 @@ public final class RegistroRepo {
 
     private static void guardar(Connection c, SalidaRegistro s, Long ciclo) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT OR REPLACE INTO salida_hecha (id, ciclo_id, id_plan,"
-                + " inicio, segundos, metros, fc_media, calorias, pasos, como_termine, nota, origen, id_actividad)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + " inicio, segundos, metros, fc_media, calorias, pasos, como_termine, nota, origen, id_actividad, detalle)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, s.id());
             ps.setObject(2, ciclo);
             ps.setString(3, s.idPlan());
@@ -214,6 +215,7 @@ public final class RegistroRepo {
             ps.setString(11, s.nota());
             ps.setString(12, s.origen());
             ps.setString(13, s.idActividad());
+            ps.setString(14, JsonRunning.detalleAJson(s.detalle()));
             ps.executeUpdate();
         }
     }

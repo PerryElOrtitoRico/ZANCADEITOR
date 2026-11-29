@@ -53,6 +53,23 @@ public final class JsonRunning {
         return GSON.toJson(registro);
     }
 
+    /** El detalle de una salida en JSON compacto (para la base de la PC); null si no hay. */
+    public static String detalleAJson(DetalleTcx detalle) {
+        return detalle == null ? null : new Gson().toJson(detalle);
+    }
+
+    /** Lee lo escrito por {@link #detalleAJson}; null si está vacío o no se entiende (el detalle es solo para mostrar). */
+    public static DetalleTcx detalleDeJson(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            DetalleTcx d = GSON.fromJson(json, DetalleTcx.class);
+            return d == null ? null : new DetalleTcx(d.deporte(), d.dispositivo(), d.notas(), d.segundosTotales(),
+                    d.pausas(), d.subida(), d.bajada(), d.fcMax(), d.cadencia(), d.vueltas());
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
     private static JsonObject validar(String json, String formato, int versionMaxima, String que) {
         String ajeno = "El archivo no es " + que + " de ZANCADEITOR.";
         JsonElement elemento;

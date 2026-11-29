@@ -243,4 +243,44 @@ class RegistroRepoTest {
             assertTrue(repo.esMasViejoQueElImportado(a));
         }
     }
+
+    @Test
+    void importar_guardaElDetalleDelTcx(@TempDir Path dir) throws Exception {
+        com.running.registro.DetalleTcx detalle = new com.running.registro.DetalleTcx("Running", "RunnerUp", null, 2447,
+                10, 52, 51, null, null, List.of(new com.running.registro.VueltaTcx("2026-11-28T20:51:04", 300, 740,
+                "Resting", null, null, null, 3, 4), new com.running.registro.VueltaTcx(null, 605, 1609, "Active", null,
+                null, null, 16, 14)));
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(DatosPrueba.registro(new SalidaRegistro("act:x", null, fecha + "T20:51:02", 2276, 6043, null,
+                    null, null, null, null, "tcx", "x", null, detalle), DatosPrueba.salida("m", null, fecha, 1800)));
+            List<SalidaRegistro> salidas = repo.listar(7);
+            assertEquals(detalle, salidas.stream().filter(s -> s.id().equals("act:x")).findFirst().orElseThrow().detalle());
+            assertEquals(null, salidas.stream().filter(s -> s.id().equals("m")).findFirst().orElseThrow().detalle());
+        }
+    }
+
+    @Test
+    void baseVieja_sinColumnaDetalle_seActualiza(@TempDir Path dir) throws Exception {
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("running.db"));
+             java.sql.Statement st = c.createStatement()) {
+            st.execute("CREATE TABLE salida_hecha (id TEXT PRIMARY KEY, ciclo_id INTEGER, id_plan TEXT,"
+                    + " inicio TEXT NOT NULL, segundos INTEGER NOT NULL, metros INTEGER NOT NULL, fc_media INTEGER,"
+                    + " calorias INTEGER, pasos INTEGER, como_termine INTEGER, nota TEXT, origen TEXT NOT NULL,"
+                    + " id_actividad TEXT)");
+            st.execute("INSERT INTO salida_hecha (id, inicio, segundos, metros, origen) VALUES ('v', '2026-11-02T08:00:00', 1800, 5000, 'manual')");
+        }
+        try (Database db = DatosPrueba.abrir(dir)) {
+            PlanGenerado plan = DatosPrueba.plan(7, 1);
+            new CicloRepo(db).guardar(plan);
+            try (java.sql.ResultSet rs = db.conexion().createStatement().executeQuery("SELECT id, detalle FROM salida_hecha")) {
+                assertTrue(rs.next());
+                assertEquals("v", rs.getString(1));
+                assertEquals(null, rs.getString(2));
+            }
+        }
+    }
 }

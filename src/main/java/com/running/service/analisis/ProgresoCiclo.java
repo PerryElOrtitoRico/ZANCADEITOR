@@ -22,8 +22,15 @@ import java.util.TreeMap;
  */
 public final class ProgresoCiclo {
 
-    /** Lo hecho en una sesión del plan: km, minutos y cómo terminó (de la última salida que lo dijo; null si ninguna). */
-    public record Hecho(double km, double minutos, Integer comoTermine) {}
+    /**
+     * Lo hecho en una sesión del plan: km, minutos y cómo terminó (de la última salida que lo dijo; null si ninguna).
+     * {@code detalle} es el texto de la FC media y el detalle de los TCX de sus salidas (null si ninguna trae).
+     */
+    public record Hecho(double km, double minutos, Integer comoTermine, String detalle) {
+        public Hecho(double km, double minutos, Integer comoTermine) {
+            this(km, minutos, comoTermine, null);
+        }
+    }
 
     /**
      * Totales del ciclo en km. {@code cumplimiento} es hecho / planilla (0 sin planilla); {@code balanceEstimado} la
@@ -112,7 +119,13 @@ public final class ProgresoCiclo {
             double km = s.metros() / 1000.0 + (previo == null ? 0 : previo.km());
             double minutos = s.segundos() / 60.0 + (previo == null ? 0 : previo.minutos());
             Integer como = s.comoTermine() != null ? s.comoTermine() : previo == null ? null : previo.comoTermine();
-            res.put(s.idPlan(), new Hecho(km, minutos, como));
+            String detalle = previo == null ? null : previo.detalle();
+            if (s.detalle() != null || s.fcMedia() != null) {
+                detalle = (detalle == null ? "" : detalle + "\n\n") + s.inicio().substring(0, 10)
+                        + (s.fcMedia() == null ? "" : "\nFC media: " + s.fcMedia() + " ppm")
+                        + (s.detalle() == null ? "" : "\n" + s.detalle().texto());
+            }
+            res.put(s.idPlan(), new Hecho(km, minutos, como, detalle));
         }
         return res;
     }

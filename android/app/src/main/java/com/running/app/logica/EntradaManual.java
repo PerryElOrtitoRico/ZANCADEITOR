@@ -1,5 +1,6 @@
 package com.running.app.logica;
 
+import com.running.registro.RegistroMutable;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 
@@ -42,6 +43,20 @@ public final class EntradaManual {
 
     private static long minutos(String s, String mal) {
         return seg(s, mal);
+    }
+
+    /** FC media en ppm; vacío es null (sin dato). */
+    public static Integer fc(String texto) {
+        if (texto == null || texto.isBlank()) return null;
+        String mal = "La FC media tiene que ser un número entero de pulsaciones por minuto, entre "
+                + RegistroMutable.FC_MINIMA + " y " + RegistroMutable.FC_MAXIMA + ".";
+        try {
+            int v = Integer.parseInt(texto.trim());
+            if (v < RegistroMutable.FC_MINIMA || v > RegistroMutable.FC_MAXIMA) throw new IllegalArgumentException(mal);
+            return v;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(mal);
+        }
     }
 
     /** Kilómetros con coma o punto ("3,934") a metros. */

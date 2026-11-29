@@ -282,12 +282,18 @@ public class InicioFragment extends Fragment {
         }
     }
 
-    /** Tocar una salida anotada: reabrirla para corregirla o borrarla (con confirmación). */
+    /** Tocar una salida anotada: ver el detalle del TCX (si lo trae), reabrirla para corregirla o borrarla (con confirmación). */
     private void elegirAccion(PlanArchivo plan, SalidaRegistro salida) {
         String titulo = TextosSesion.fechaCorta(salida.inicio()) + " · " + TextosSesion.km(salida.metros());
+        boolean conDetalle = salida.detalle() != null;
+        String[] acciones = conDetalle ? new String[]{"Ver detalle", "Corregir", "Borrar"} : new String[]{"Corregir", "Borrar"};
         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(titulo)
-                .setItems(new String[]{"Corregir", "Borrar"}, (d, cual) -> {
-                    if (cual == 0) {
+                .setItems(acciones, (d, elegida) -> {
+                    int cual = conDetalle ? elegida - 1 : elegida;
+                    if (cual < 0) {
+                        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(titulo)
+                                .setMessage(salida.detalle().texto()).setPositiveButton("Cerrar", null).show();
+                    } else if (cual == 0) {
                         startActivity(new Intent(requireContext(), CargarSalidaActivity.class)
                                 .putExtra(CargarSalidaActivity.EXTRA_CORREGIR, salida.id()));
                     } else {

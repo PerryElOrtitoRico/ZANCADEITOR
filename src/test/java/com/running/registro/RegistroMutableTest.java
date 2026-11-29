@@ -183,4 +183,15 @@ class RegistroMutableTest {
         r = RegistroMutable.borrar(r, "act:" + ACTIVIDAD.id());
         assertEquals(1, r.anotaciones().size());
     }
+
+    @Test
+    void conFcMedia_laCargaALaSalidaYConservaLoDemas() {
+        SalidaRegistro sinFc = RegistroMutable.desdeTcx(new ActividadTcx("x", "2026-11-28T20:51:02", 2276, 6043, null,
+                null, null, new DetalleTcx("Running", null, null, null, null, 52, 51, null, null, null)), "c1-s1", 3, "ok");
+        SalidaRegistro conFc = RegistroMutable.conFcMedia(sinFc, 167);
+        assertEquals(167, conFc.fcMedia());
+        assertEquals(sinFc, RegistroMutable.conFcMedia(conFc, null));
+        assertThrows(IllegalArgumentException.class, () -> RegistroMutable.conFcMedia(sinFc, 20));
+        assertThrows(IllegalArgumentException.class, () -> RegistroMutable.conFcMedia(sinFc, 300));
+    }
 }

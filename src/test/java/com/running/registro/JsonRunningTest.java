@@ -130,4 +130,30 @@ class JsonRunningTest {
                 () -> JsonRunning.planDeJson("{\"formato\":\"running-plan\",\"version\":1,\"cicloId\":1}"));
         assertEquals("Este plan es de una versión vieja de ZANCADEITOR: generalo de nuevo en la PC.", e.getMessage());
     }
+
+    private static final DetalleTcx DETALLE = new DetalleTcx("Running", "RunnerUp", "nota", 2447, 10, 52, 51, null, null,
+            List.of(new VueltaTcx("2026-11-28T20:51:04", 300, 740, "Resting", null, null, null, 3, 4),
+                    new VueltaTcx("2026-11-28T20:56:03", 605, 1609, "Active", 160, 175, 170, 16, 14)));
+
+    @Test
+    void registro_conservaElDetalleDelTcx() {
+        SalidaRegistro s = new SalidaRegistro("act:x", null, "2026-11-28T20:51:02", 2276, 6043, null, null, null, null,
+                null, "tcx", "x", null, DETALLE);
+        RegistroArchivo vuelta = JsonRunning.registroDeJson(JsonRunning.aJson(
+                new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(s))));
+        assertEquals(DETALLE, vuelta.salidas().get(0).detalle());
+        assertEquals(DETALLE, JsonRunning.detalleDeJson(JsonRunning.detalleAJson(DETALLE)));
+        // Lo borrado y lo corregido a mano conservan el detalle
+        RegistroArchivo borrado = RegistroMutable.borrar(vuelta, "act:x");
+        assertEquals(DETALLE, borrado.salidas().get(0).detalle());
+        assertEquals(DETALLE, RegistroMutable.corregida(s, "2026-11-28", 2300, 6000, null, 3, "ok").detalle());
+    }
+
+    @Test
+    void registro_sinDetalle_esNull() {
+        String json = "{\"formato\":\"running-registro\",\"version\":1,\"salidas\":[{\"id\":\"m\",\"inicio\":"
+                + "\"2026-11-28T08:00:00\",\"segundos\":1800,\"metros\":5000,\"origen\":\"manual\"}]}";
+        assertEquals(null, JsonRunning.registroDeJson(json).salidas().get(0).detalle());
+        assertEquals(null, JsonRunning.detalleDeJson("no es json {"));
+    }
 }

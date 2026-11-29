@@ -168,4 +168,59 @@ class LectorTcxTest {
         // Sin zona horaria se toma como ya local
         assertEquals("2026-11-01T21:30:00", LectorTcx.inicioLocal("2026-11-01T21:30:00", ar));
     }
+
+    /** Un punto del recorrido a {@code segundo} segundos de las 20:00 UTC. */
+    private static String punto(int segundo, double altura, String extra) {
+        return String.format(java.util.Locale.ROOT, "<Trackpoint><Time>2026-11-28T20:%02d:%02dZ</Time>"
+                + "<AltitudeMeters>%.1f</AltitudeMeters>%s</Trackpoint>", segundo / 60, segundo % 60, altura, extra);
+    }
+
+    @Test
+    void runnerUp_guardaVueltasDesnivelPausasYNota() throws Exception {
+        StringBuilder llano = new StringBuilder();
+        for (int i = 0; i < 60; i++) llano.append(punto(i, i >= 30 && i < 35 ? 0 : 100, "")); // salto falso del GPS
+        StringBuilder cuesta = new StringBuilder();
+        for (int i = 0; i < 90; i++) {
+            cuesta.append(punto(80 + i, 100 + Math.min(i, 60) * 0.5, "<HeartRateBpm><Value>" + (150 + i % 21)
+                    + "</Value></HeartRateBpm><Extensions><TPX xmlns=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\">"
+                    + "<RunCadence>85</RunCadence></TPX></Extensions>"));
+        }
+        String xml = "<?xml version='1.0' encoding='UTF-8'?><TrainingCenterDatabase xmlns=\"" + NS + "\">"
+                + "<Activities><Activity Sport=\"Running\"><Id>2026-11-28T20:00:00Z</Id>"
+                + "<Lap StartTime=\"2026-11-28T20:00:00Z\"><TotalTimeSeconds>60</TotalTimeSeconds>"
+                + "<DistanceMeters>200</DistanceMeters><Intensity>Resting</Intensity><Track>" + llano + "</Track></Lap>"
+                + "<Lap StartTime=\"2026-11-28T20:01:20Z\"><TotalTimeSeconds>90</TotalTimeSeconds>"
+                + "<DistanceMeters>300</DistanceMeters><AverageHeartRateBpm><Value>160</Value></AverageHeartRateBpm>"
+                + "<Intensity>Active</Intensity><Track>" + cuesta + "</Track></Lap>"
+                + "<Notes>167 LPM MEDIO</Notes><Creator><Name>RunnerUp moto</Name></Creator>"
+                + "</Activity></Activities></TrainingCenterDatabase>";
+
+        ActividadTcx a = LectorTcx.leer(xml.getBytes(StandardCharsets.UTF_8), java.time.ZoneId.of("America/Argentina/Cordoba"));
+        DetalleTcx d = a.detalle();
+
+        assertEquals(150, a.segundos());
+        assertEquals("Running", d.deporte());
+        assertEquals("RunnerUp moto", d.dispositivo());
+        assertEquals("167 LPM MEDIO", d.notas());
+        assertEquals(169, d.segundosTotales());
+        assertEquals(1, d.pausas());
+        assertEquals(170, d.fcMax());
+        assertEquals(85, d.cadencia());
+        assertEquals(2, d.vueltas().size());
+        VueltaTcx llana = d.vueltas().get(0), subida = d.vueltas().get(1);
+        assertEquals(new VueltaTcx("2026-11-28T17:00:00", 60, 200, "Resting", null, null, null, 0, 0), llana);
+        assertEquals("2026-11-28T17:01:20", subida.inicio());
+        assertEquals(160, subida.fcMedia());
+        assertEquals(170, subida.fcMax());
+        assertEquals(85, subida.cadencia());
+        assertTrue(subida.subida() >= 27 && subida.subida() <= 30, "subida " + subida.subida());
+        assertEquals(0, subida.bajada());
+        assertEquals(subida.subida(), d.subida());
+        assertTrue(d.texto().contains("Tiempo total: 2:49 (1 pausa)"), d.texto());
+    }
+
+    @Test
+    void soloResumen_sinDetalle() throws Exception {
+        assertNull(LectorTcx.leer(tcx(ID + lap("<TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>1500</DistanceMeters>"))).detalle());
+    }
 }

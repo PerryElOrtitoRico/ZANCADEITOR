@@ -33,4 +33,15 @@ class EntradaManualTest {
         assertThrows(IllegalArgumentException.class, () -> EntradaManual.inicio("1/11/2026"));
         assertThrows(IllegalArgumentException.class, () -> EntradaManual.inicio("2026-13-40"));
     }
+
+    @Test
+    void fc_vacioEsSinDatoYFueraDeRangoFalla() {
+        assertEquals(null, EntradaManual.fc(""));
+        assertEquals(null, EntradaManual.fc("  "));
+        assertEquals(167, EntradaManual.fc(" 167 "));
+        assertThrows(IllegalArgumentException.class, () -> EntradaManual.fc("abc"));
+        assertThrows(IllegalArgumentException.class, () -> EntradaManual.fc("167,5"));
+        assertThrows(IllegalArgumentException.class, () -> EntradaManual.fc("20"));
+        assertThrows(IllegalArgumentException.class, () -> EntradaManual.fc("300"));
+    }
 }

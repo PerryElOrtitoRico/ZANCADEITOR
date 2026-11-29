@@ -72,7 +72,8 @@ public final class RegistroMutable {
                         salida.pasos(),
                         salida.comoTermine() != null ? salida.comoTermine() : vieja.comoTermine(),
                         salida.nota() != null ? salida.nota() : vieja.nota(),
-                        salida.origen(), salida.idActividad()));
+                        salida.origen(), salida.idActividad(), null,
+                        salida.detalle() != null ? salida.detalle() : vieja.detalle()));
                 return conSalidas(registro, salidas);
             }
         }
@@ -93,7 +94,7 @@ public final class RegistroMutable {
             if (s.id().equals(id)) {
                 salidas.set(i, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(),
                         s.fcMedia(), s.calorias(), s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(),
-                        true));
+                        true, s.detalle()));
                 return conSalidas(registro, salidas);
             }
         }
@@ -119,7 +120,7 @@ public final class RegistroMutable {
 
     /**
      * La salida corregida a mano: mismo id, origen, FC, calorías, pasos e id de actividad que la original; cambian la
-     * fecha, el tiempo, la distancia, la sesión, «cómo terminé» y la nota. Si la fecha no cambia se conserva la hora.
+     * fecha, el tiempo, la distancia, la sesión, «cómo terminé» y la nota; el detalle del TCX se conserva. Si la fecha no cambia se conserva la hora.
      *
      * @param fecha AAAA-MM-DD
      */
@@ -137,13 +138,14 @@ public final class RegistroMutable {
         validarComoTermine(comoTermine);
         String inicio = original.inicio().startsWith(fecha) ? original.inicio() : fecha + "T00:00:00";
         return new SalidaRegistro(original.id(), idPlan, inicio, segundos, metros, original.fcMedia(),
-                original.calorias(), original.pasos(), comoTermine, nota, original.origen(), original.idActividad());
+                original.calorias(), original.pasos(), comoTermine, nota, original.origen(), original.idActividad(), null,
+                original.detalle());
     }
 
     public static SalidaRegistro desdeTcx(ActividadTcx a, String idPlan, Integer comoTermine, String nota) {
         validarComoTermine(comoTermine);
         return new SalidaRegistro(idDeActividad(a), idPlan, a.inicio(), a.segundos(), a.metros(), a.fcMedia(),
-                a.calorias(), a.pasos(), comoTermine, nota, "tcx", a.id());
+                a.calorias(), a.pasos(), comoTermine, nota, "tcx", a.id(), null, a.detalle());
     }
 
     public static SalidaRegistro manual(String uuid, String inicio, int segundos, int metros, String idPlan,
@@ -163,6 +165,21 @@ public final class RegistroMutable {
         validarComoTermine(comoTermine);
         return new SalidaRegistro(uuid, idPlan, inicio, segundos, metros, null, null, null, comoTermine, nota,
                 "manual", null);
+    }
+
+    /** Rango de FC media que se acepta al escribirla a mano. */
+    public static final int FC_MINIMA = 30, FC_MAXIMA = 250;
+
+    /**
+     * La salida con otra FC media (null la deja sin dato): para cargarla a mano cuando el TCX no la trae (RunnerUp sin
+     * sensor). Lo demás queda igual.
+     */
+    public static SalidaRegistro conFcMedia(SalidaRegistro s, Integer fcMedia) {
+        if (fcMedia != null && (fcMedia < FC_MINIMA || fcMedia > FC_MAXIMA)) {
+            throw new IllegalArgumentException("La FC media debe estar entre " + FC_MINIMA + " y " + FC_MAXIMA + " ppm.");
+        }
+        return new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(), fcMedia, s.calorias(),
+                s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle());
     }
 
     private static void validarComoTermine(Integer comoTermine) {

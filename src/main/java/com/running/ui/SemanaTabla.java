@@ -31,6 +31,7 @@ final class SemanaTabla extends JPanel {
     private final JLabel titulo = new JLabel(" ");
     private final JLabel balance = new JLabel(" ");
     private final JButton editar = new JButton("Editar salida…");
+    private final JButton verDetalle = new JButton("Ver lo hecho…");
     private final TablaEditable tabla;
     private final Consumer<SesionGenerada> alEditar;
 
@@ -80,6 +81,8 @@ final class SemanaTabla extends JPanel {
         });
         editar.setEnabled(false);
         editar.addActionListener(e -> editarElegida());
+        verDetalle.setEnabled(false);
+        verDetalle.addActionListener(e -> mostrarDetalle());
 
         titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD));
         JPanel arriba = new JPanel(new BorderLayout());
@@ -93,6 +96,8 @@ final class SemanaTabla extends JPanel {
         add(sp, BorderLayout.CENTER);
         JPanel abajo = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         abajo.add(editar);
+        abajo.add(javax.swing.Box.createHorizontalStrut(6));
+        abajo.add(verDetalle);
         JLabel nota = new JLabel("   Cambia el tipo y el nivel de la salida; la planilla y el balance de la semana se recalculan.");
         nota.setForeground(Estilo.GRIS);
         abajo.add(nota);
@@ -175,6 +180,24 @@ final class SemanaTabla extends JPanel {
 
     private void actualizarBoton() {
         editar.setEnabled(elegida() != null);
+        verDetalle.setEnabled(detalleElegido() != null);
+    }
+
+    /** El detalle del TCX de lo hecho en la fila elegida; null si no hay. */
+    private String detalleElegido() {
+        int fila = tabla.getSelectedRow();
+        if (fila < 0 || fila >= filas.size() || filas.get(fila).hecho() == null) return null;
+        return filas.get(fila).hecho().detalle();
+    }
+
+    private void mostrarDetalle() {
+        String detalle = detalleElegido();
+        if (detalle == null) return;
+        javax.swing.JTextArea texto = new javax.swing.JTextArea(detalle);
+        texto.setEditable(false);
+        texto.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, texto.getFont().getSize()));
+        javax.swing.JOptionPane.showMessageDialog(this, new JScrollPane(texto), "Lo hecho",
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
     }
 
     private void editarElegida() {

@@ -64,6 +64,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
     private EditText campoFecha;
     private EditText campoTiempo;
     private EditText campoKm;
+    private EditText campoFc;
     private boolean manual;
     /** La salida que se está corrigiendo; null si se está cargando una nueva. */
     private SalidaRegistro aCorregir;
@@ -117,6 +118,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
         campoFecha = findViewById(R.id.campo_fecha);
         campoTiempo = findViewById(R.id.campo_tiempo);
         campoKm = findViewById(R.id.campo_km);
+        campoFc = findViewById(R.id.campo_fc);
         findViewById(R.id.guardar).setOnClickListener(v -> guardar());
         findViewById(R.id.cancelar).setOnClickListener(v -> finish());
         elegirSesion.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -169,14 +171,19 @@ public class CargarSalidaActivity extends AppCompatActivity {
             SesionPlan propuesta = sesionPedida();
             if (propuesta == null) propuesta = Vinculador.proponer(actividad, plan, registro).orElse(null);
             boolean yaEstaba = false;
+            Integer fc = actividad.fcMedia();
             for (SalidaRegistro s : registro.vigentes()) {
-                if (s.id().equals(propia.id())) yaEstaba = true;
+                if (!s.id().equals(propia.id())) continue;
+                yaEstaba = true;
+                if (fc == null) fc = s.fcMedia(); // la FC escrita a mano antes no se pierde al recargar el archivo
             }
+            campoFc.setText(fc == null ? "" : String.valueOf(fc));
             resumen.setText(TextosSesion.diaYFecha(actividad.fecha()) + "\n"
                     + "Tiempo: " + TextosSesion.tiempo(actividad.segundos()) + "\n"
                     + "Distancia: " + TextosSesion.km(actividad.metros()) + "\n"
                     + "Ritmo medio: " + TextosSesion.ritmo(actividad.segundos(), actividad.metros()) + "\n"
                     + "FC media: " + (actividad.fcMedia() == null ? "—" : actividad.fcMedia() + " ppm")
+                    + (actividad.detalle() == null ? "" : "\n" + actividad.detalle().texto())
                     + (yaEstaba ? "\n\nEste archivo ya estaba cargado: si guardás, se actualiza (no se duplica)." : ""));
             armarOpciones(registro, actividad.fecha(), propuesta, propia.id());
         }
@@ -192,6 +199,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
         campoKm.setText(String.format(java.util.Locale.ROOT, "%.3f", s.metros() / 1000.0).replace('.', ','));
         comoTermine.setSelection(EscalasSesion.posicionFinal(s.comoTermine()));
         nota.setText(s.nota() == null ? "" : s.nota());
+        campoFc.setText(s.fcMedia() == null ? "" : String.valueOf(s.fcMedia()));
         SesionPlan vinculada = null;
         for (SesionPlan x : plan.sesiones()) {
             if (x.id().equals(s.idPlan())) vinculada = x;
@@ -265,11 +273,13 @@ public class CargarSalidaActivity extends AppCompatActivity {
             Integer como = EscalasSesion.valorFinal(comoTermine.getSelectedItemPosition());
             String texto = nota.getText().toString().strip();
             String notaFinal = texto.isEmpty() ? null : texto;
+            Integer fc = EntradaManual.fc(campoFc.getText().toString());
             SalidaRegistro salida;
             if (aCorregir != null) {
                 String fecha = EntradaManual.inicio(campoFecha.getText().toString()).substring(0, 10);
                 salida = RegistroMutable.corregida(aCorregir, fecha, EntradaManual.segundos(campoTiempo.getText().toString()),
                         EntradaManual.metros(campoKm.getText().toString()), idPlan, como, notaFinal);
+                salida = RegistroMutable.conFcMedia(salida, fc);
                 App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.corregir(registro, salida));
                 Toast.makeText(this, "Salida corregida", Toast.LENGTH_SHORT).show();
                 finish();
@@ -282,6 +292,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
             } else {
                 salida = RegistroMutable.desdeTcx(actividad, idPlan, como, notaFinal);
             }
+            salida = RegistroMutable.conFcMedia(salida, fc);
             // «Salida extra» desvincula la salida de la sesión a la que estuviera atada; una sesión elegida la vincula
             RegistroArchivo nuevo = idPlan == null ? GuardadoSalida.guardarDesvinculando(registro, salida)
                     : GuardadoSalida.guardar(registro, salida);

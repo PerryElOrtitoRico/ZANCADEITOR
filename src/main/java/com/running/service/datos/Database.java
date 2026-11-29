@@ -50,7 +50,7 @@ public final class Database implements AutoCloseable {
             "CREATE TABLE IF NOT EXISTS salida_hecha (id TEXT PRIMARY KEY, ciclo_id INTEGER, id_plan TEXT,"
                     + " inicio TEXT NOT NULL, segundos INTEGER NOT NULL, metros INTEGER NOT NULL, fc_media INTEGER,"
                     + " calorias INTEGER, pasos INTEGER, como_termine INTEGER, nota TEXT, origen TEXT NOT NULL,"
-                    + " id_actividad TEXT)",
+                    + " id_actividad TEXT, detalle TEXT)",
             // Lo anotado por sesión del plan (cómo llegué, cómo terminé, nota); el id_plan es la clave, así reimportar
             // reemplaza. ciclo_id es el ciclo de la sesión (null si ya no existe)
             "CREATE TABLE IF NOT EXISTS anotacion_sesion (id_plan TEXT PRIMARY KEY, ciclo_id INTEGER,"
@@ -105,6 +105,7 @@ public final class Database implements AutoCloseable {
             try (Statement st = c.createStatement()) {
                 long ultimoCiclo = Migracion.aVersion2(absoluto, c);
                 for (String sql : ESQUEMA) st.execute(sql);
+                agregarColumna(st, "salida_hecha", "detalle", "TEXT");
                 if (ultimoCiclo > 0) {
                     st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
                     st.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('ciclo', " + ultimoCiclo + ")");
@@ -117,6 +118,16 @@ public final class Database implements AutoCloseable {
             c.close();
             throw e;
         }
+    }
+
+    /** Agrega la columna si una base de antes no la tiene (el detalle del TCX llegó el 29/11/2026). */
+    private static void agregarColumna(Statement st, String tabla, String columna, String tipo) throws SQLException {
+        try (java.sql.ResultSet rs = st.executeQuery("PRAGMA table_info(" + tabla + ")")) {
+            while (rs.next()) {
+                if (columna.equals(rs.getString("name"))) return;
+            }
+        }
+        st.execute("ALTER TABLE " + tabla + " ADD COLUMN " + columna + " " + tipo);
     }
 
     private static boolean estaDanada(SQLException e) {

@@ -18,7 +18,10 @@ import org.w3c.dom.Node;
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXParseException;
 
-/** Lee el TCX que exporta Mi Fitness (una vuelta de resumen) y también los TCX estándar con varias vueltas. */
+/**
+ * Lee el TCX que exporta Mi Fitness (una vuelta de resumen) y también los TCX estándar con varias vueltas y puntos
+ * (RunnerUp, Garmin): además del resumen guarda el detalle (vueltas, desnivel, pausas, FC máxima, cadencia, nota).
+ */
 public final class LectorTcx {
 
     private LectorTcx() {}
@@ -121,8 +124,158 @@ public final class LectorTcx {
                 : hayCalVueltas ? (Integer) (int) Math.round(calVueltas) : null;
         Integer fcMedia = segundosConFc > 0 ? (Integer) (int) Math.round(fcPorTiempo / segundosConFc) : null;
         Integer cantidadPasos = hayPasos ? (Integer) (int) Math.round(pasos) : null;
+        DetalleTcx detalle = detalle(actividad, vueltas, zona);
         return new ActividadTcx(id, inicio, (int) segundosRedondeados, (int) metrosRedondeados, fcMedia, calorias,
-                cantidadPasos);
+                cantidadPasos, detalle.estaVacio() ? null : detalle);
+    }
+
+    /** Un punto del recorrido; lo que no trae queda en null. */
+    private record Punto(java.time.Instant hora, Double altitud, Integer fc, Integer cadencia) {}
+
+    /** Puntos de la mediana móvil de la altura (unos 30 s con un punto por segundo). */
+    private static final int VENTANA_MEDIANA = 31;
+    /** Cambio mínimo de altura que cuenta como subida o bajada, para no sumar el ruido del GPS. */
+    private static final double UMBRAL_DESNIVEL_M = 3;
+    /** Un corte entre dos puntos de esta duración o más se cuenta como pausa. */
+    private static final long PAUSA_MINIMA_S = 3;
+
+    private static DetalleTcx detalle(Element actividad, List<Element> vueltas, ZoneId zona) {
+        Element creador = hijo(actividad, "Creator");
+        List<VueltaTcx> lista = new ArrayList<>();
+        List<Punto> todos = new ArrayList<>();
+        List<Integer> vueltaDe = new ArrayList<>();
+        List<List<Punto>> puntosPorVuelta = new ArrayList<>();
+        for (int i = 0; i < vueltas.size(); i++) {
+            List<Punto> puntos = puntos(vueltas.get(i));
+            puntosPorVuelta.add(puntos);
+            todos.addAll(puntos);
+            for (int k = 0; k < puntos.size(); k++) vueltaDe.add(i);
+        }
+        int[][] desniveles = desnivel(todos, vueltaDe, vueltas.size());
+        Integer subida = null, bajada = null, fcMax = null;
+        for (int i = 0; i < vueltas.size(); i++) {
+            Element v = vueltas.get(i);
+            List<Punto> puntos = puntosPorVuelta.get(i);
+            int[] desnivel = desniveles == null ? null : desniveles[i];
+            Integer fcMaxVuelta = entero(valor(hijo(v, "MaximumHeartRateBpm")));
+            if (fcMaxVuelta == null) fcMaxVuelta = maximo(puntos);
+            Integer cadencia = entero(numero(hijo(v, "Cadence")));
+            if (cadencia == null) cadencia = entero(numero(primero(v, "AvgRunCadence")));
+            if (cadencia == null) cadencia = cadenciaMedia(puntos);
+            if (desnivel != null) {
+                subida = (subida == null ? 0 : subida) + desnivel[0];
+                bajada = (bajada == null ? 0 : bajada) + desnivel[1];
+            }
+            if (fcMaxVuelta != null && (fcMax == null || fcMaxVuelta > fcMax)) fcMax = fcMaxVuelta;
+            String inicio = texto(v.getAttribute("StartTime"));
+            Double t = numero(hijo(v, "TotalTimeSeconds"));
+            Double d = numero(hijo(v, "DistanceMeters"));
+            lista.add(new VueltaTcx(inicio == null ? null : inicioLocal(inicio, zona), t == null ? 0 : (int) Math.round(t),
+                    d == null ? 0 : (int) Math.round(d), texto(hijo(v, "Intensity")), entero(fcDeVuelta(v)), fcMaxVuelta,
+                    cadencia, desnivel == null ? null : desnivel[0], desnivel == null ? null : desnivel[1]));
+        }
+        Integer segundosTotales = null, pausas = null;
+        List<java.time.Instant> horas = todos.stream().map(Punto::hora).filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toList());
+        if (horas.size() >= 2) {
+            segundosTotales = (int) java.time.Duration.between(horas.get(0), horas.get(horas.size() - 1)).getSeconds();
+            int cortes = 0;
+            for (int i = 1; i < horas.size(); i++) {
+                if (java.time.Duration.between(horas.get(i - 1), horas.get(i)).getSeconds() >= PAUSA_MINIMA_S) cortes++;
+            }
+            pausas = cortes;
+        }
+        return new DetalleTcx(texto(actividad.getAttribute("Sport")), creador == null ? null : texto(hijo(creador, "Name")),
+                texto(hijo(actividad, "Notes")), segundosTotales, pausas, subida, bajada, fcMax, cadenciaMedia(todos),
+                lista.size() > 1 ? lista : List.of());
+    }
+
+    private static List<Punto> puntos(Element vuelta) {
+        List<Punto> lista = new ArrayList<>();
+        for (Element p : descendientes(vuelta, "Trackpoint")) {
+            java.time.Instant hora;
+            try {
+                Element h = hijo(p, "Time");
+                hora = h == null ? null : OffsetDateTime.parse(h.getTextContent().trim()).toInstant();
+            } catch (DateTimeParseException e) {
+                hora = null;
+            }
+            Integer cadencia = entero(numero(hijo(p, "Cadence")));
+            if (cadencia == null) cadencia = entero(numero(primero(p, "RunCadence")));
+            lista.add(new Punto(hora, numero(hijo(p, "AltitudeMeters")), entero(valor(hijo(p, "HeartRateBpm"))), cadencia));
+        }
+        return lista;
+    }
+
+    /**
+     * Subida y bajada en metros de cada vuelta, calculadas sobre toda la actividad (null si no hay altitudes). Cada
+     * altura se reemplaza por la mediana de los {@link #VENTANA_MEDIANA} puntos que la rodean, así un salto falso del
+     * GPS más corto que media ventana no cuenta; después solo suman los cambios de {@link #UMBRAL_DESNIVEL_M} o más, en
+     * la vuelta del punto donde se completan.
+     */
+    private static int[][] desnivel(List<Punto> puntos, List<Integer> vueltaDe, int cantidadVueltas) {
+        List<Double> alturas = new ArrayList<>();
+        List<Integer> vueltaDeAltura = new ArrayList<>();
+        for (int i = 0; i < puntos.size(); i++) {
+            if (puntos.get(i).altitud() == null) continue;
+            alturas.add(puntos.get(i).altitud());
+            vueltaDeAltura.add(vueltaDe.get(i));
+        }
+        if (alturas.isEmpty()) return null;
+        double[][] suma = new double[cantidadVueltas][2];
+        Double referencia = null;
+        int medio = VENTANA_MEDIANA / 2;
+        for (int i = 0; i < alturas.size(); i++) {
+            double[] ventana = alturas.subList(Math.max(0, i - medio), Math.min(alturas.size(), i + medio + 1))
+                    .stream().mapToDouble(Double::doubleValue).sorted().toArray();
+            double h = ventana[ventana.length / 2];
+            double[] vuelta = suma[vueltaDeAltura.get(i)];
+            if (referencia == null) {
+                referencia = h;
+            } else if (h - referencia >= UMBRAL_DESNIVEL_M) {
+                vuelta[0] += h - referencia;
+                referencia = h;
+            } else if (referencia - h >= UMBRAL_DESNIVEL_M) {
+                vuelta[1] += referencia - h;
+                referencia = h;
+            }
+        }
+        int[][] res = new int[cantidadVueltas][];
+        for (int i = 0; i < cantidadVueltas; i++) {
+            res[i] = new int[]{(int) Math.round(suma[i][0]), (int) Math.round(suma[i][1])};
+        }
+        return res;
+    }
+
+    /** Media de las cadencias mayores que cero, si cubren al menos la mitad de los puntos; si no, son sueltas y no sirven. */
+    private static Integer cadenciaMedia(List<Punto> puntos) {
+        List<Integer> validas = puntos.stream().map(Punto::cadencia).filter(c -> c != null && c > 0)
+                .collect(java.util.stream.Collectors.toList());
+        if (validas.isEmpty() || validas.size() * 2 < puntos.size()) return null;
+        return (int) Math.round(validas.stream().mapToInt(Integer::intValue).average().orElse(0));
+    }
+
+    private static Integer maximo(List<Punto> puntos) {
+        return puntos.stream().map(Punto::fc).filter(f -> f != null && f > 0).max(Integer::compare).orElse(null);
+    }
+
+    /** Un {@code <X><Value>n</Value></X>} o un {@code <X>n</X>} directo. */
+    private static Double valor(Element e) {
+        if (e == null) return null;
+        Double v = numero(hijo(e, "Value"));
+        return v != null ? v : numero(e);
+    }
+
+    private static Integer entero(Double v) {
+        return v == null || v <= 0 ? null : (Integer) (int) Math.round(v);
+    }
+
+    private static String texto(Element e) {
+        return e == null ? null : texto(e.getTextContent());
+    }
+
+    private static String texto(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
     }
 
     /**

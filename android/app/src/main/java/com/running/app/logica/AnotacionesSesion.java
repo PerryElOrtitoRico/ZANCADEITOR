@@ -48,7 +48,7 @@ public final class AnotacionesSesion {
             if (idPlan.equals(s.idPlan()) && !s.estaBorrada()) {
                 r = RegistroMutable.reemplazar(r, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(),
                         s.metros(), s.fcMedia(), s.calorias(), s.pasos(), comoTermine, nota, s.origen(),
-                        s.idActividad(), s.borrada()));
+                        s.idActividad(), s.borrada(), s.detalle()));
             }
         }
         return r;

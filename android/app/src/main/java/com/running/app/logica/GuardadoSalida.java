@@ -54,7 +54,7 @@ public final class GuardadoSalida {
         if (a == null || (s.comoTermine() != null && s.nota() != null)) return s;
         return new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(), s.fcMedia(), s.calorias(),
                 s.pasos(), s.comoTermine() != null ? s.comoTermine() : a.comoTermine(),
-                s.nota() != null ? s.nota() : a.nota(), s.origen(), s.idActividad(), s.borrada());
+                s.nota() != null ? s.nota() : a.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle());
     }
 
     /** Deja la anotación de la sesión de esa salida con el «cómo terminé» y la nota con que quedó guardada. */
