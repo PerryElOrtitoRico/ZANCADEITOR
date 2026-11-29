@@ -3,6 +3,7 @@ package com.running.service.analisis;
 import static com.running.model.PerfilVelocidad.SPEEDSTER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.running.model.BloquePrograma;
 import com.running.model.Distancia;
@@ -50,5 +51,23 @@ class ProgresoCicloTest {
     void fechaRotaDaMensajeClaro() {
         SalidaRegistro rota = new SalidaRegistro("a", null, "ayer", 1800, 6000, null, null, null, null, null, "tcx", null);
         assertThrows(IllegalStateException.class, () -> ProgresoCiclo.calcular(3, plan, List.of(rota), LocalDate.of(2026, 12, 3)));
+    }
+
+    @Test
+    void elDetalleDeUnaSalidaDelPlanTraeLasVueltasContraElPlan() {
+        var vueltas = List.of(new com.running.registro.VueltaTcx(null, 372, 1000, "Active", null, null, null, null,
+                null), new com.running.registro.VueltaTcx(null, 360, 1000, "Active", null, null, null, null, null));
+        var detalle = new com.running.registro.DetalleTcx(null, null, null, null, null, null, null, null, null,
+                vueltas);
+        var s = new SalidaRegistro("a", "c3-s1-d1", "2026-11-30T08:00:00", 732, 2000, null, null, null, null, null,
+                "tcx", "x", null, detalle);
+        var extra = new SalidaRegistro("b", null, "2026-12-01T08:00:00", 732, 2000, null, null, null, null, null,
+                "tcx", "y", null, detalle);
+
+        String texto = ProgresoCiclo.calcular(3, plan, List.of(s, extra), LocalDate.of(2026, 12, 3))
+                .hechoPorSesion().get("c3-s1-d1").detalle();
+
+        assertTrue(texto.contains("Contra el plan:\n  1. 1,00 km · 6:12/km"), texto);
+        assertTrue(texto.contains("2. 1,00 km · 6:00/km"), texto);
     }
 }

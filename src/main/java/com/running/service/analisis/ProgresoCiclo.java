@@ -4,7 +4,11 @@ import com.running.model.PlanGenerado;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
+import com.running.registro.DetalleTcx;
+import com.running.registro.PlanArchivo;
 import com.running.registro.SalidaRegistro;
+import com.running.registro.SesionPlan;
+import com.running.registro.VueltasContraPlan;
 import com.running.service.calculo.ArmadorPlan;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -66,8 +70,9 @@ public final class ProgresoCiclo {
         plan.semanas().forEach(s -> s.sesiones().forEach(x -> sesiones.put(x.id(), x)));
         for (SalidaRegistro s : hechas) fechaDe(s);
         AnalisisPlan.Analisis analisis;
+        PlanArchivo archivo = ArmadorPlan.armar(cicloId, plan, List.of());
         try {
-            analisis = AnalisisPlan.analizar(ArmadorPlan.armar(cicloId, plan, List.of()),
+            analisis = AnalisisPlan.analizar(archivo,
                     new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
                             com.running.registro.RegistroArchivo.VERSION, hechas));
         } catch (RuntimeException e) {
@@ -75,7 +80,7 @@ public final class ProgresoCiclo {
         }
         List<ResumenSemana> semanas = analisis.semanas();
         return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan(), plan, hoy),
-                hechoPorSesion(hechas, sesiones), evolucion(hechas, sesiones));
+                hechoPorSesion(hechas, sesiones, archivo), evolucion(hechas, sesiones));
     }
 
     private static LocalDate fechaDe(SalidaRegistro s) {
@@ -111,7 +116,10 @@ public final class ProgresoCiclo {
     }
 
     /** Lo hecho de cada sesión del plan (las salidas extra no tienen sesión). */
-    private static Map<String, Hecho> hechoPorSesion(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones) {
+    private static Map<String, Hecho> hechoPorSesion(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones,
+                                                      PlanArchivo archivo) {
+        Map<String, SesionPlan> sesionesArchivo = new HashMap<>();
+        archivo.sesiones().forEach(x -> sesionesArchivo.put(x.id(), x));
         Map<String, Hecho> res = new LinkedHashMap<>();
         for (SalidaRegistro s : ordenadas(hechas)) {
             if (s.idPlan() == null || !sesiones.containsKey(s.idPlan())) continue;
@@ -123,11 +131,18 @@ public final class ProgresoCiclo {
             if (s.detalle() != null || s.fcMedia() != null) {
                 detalle = (detalle == null ? "" : detalle + "\n\n") + s.inicio().substring(0, 10)
                         + (s.fcMedia() == null ? "" : "\nFC media: " + s.fcMedia() + " ppm")
-                        + (s.detalle() == null ? "" : "\n" + s.detalle().texto());
+                        + (s.detalle() == null ? "" : "\n" + s.detalle().texto()
+                        + contraElPlan(s.detalle(), sesionesArchivo.get(s.idPlan()), archivo));
             }
             res.put(s.idPlan(), new Hecho(km, minutos, como, detalle));
         }
         return res;
+    }
+
+    /** «Contra el plan:» y una línea por vuelta; vacío si el detalle no trae vueltas. */
+    private static String contraElPlan(DetalleTcx detalle, SesionPlan sesion, PlanArchivo archivo) {
+        List<String> lineas = VueltasContraPlan.lineas(detalle, sesion, archivo.zonasFc());
+        return lineas.isEmpty() ? "" : "\nContra el plan:\n  " + String.join("\n  ", lineas);
     }
 
     private static List<SalidaRegistro> ordenadas(List<SalidaRegistro> hechas) {

@@ -292,7 +292,7 @@ public class InicioFragment extends Fragment {
                     int cual = conDetalle ? elegida - 1 : elegida;
                     if (cual < 0) {
                         new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(titulo)
-                                .setMessage(salida.detalle().texto()).setPositiveButton("Cerrar", null).show();
+                                .setMessage(detalleConPlan(plan, salida)).setPositiveButton("Cerrar", null).show();
                     } else if (cual == 0) {
                         startActivity(new Intent(requireContext(), CargarSalidaActivity.class)
                                 .putExtra(CargarSalidaActivity.EXTRA_CORREGIR, salida.id()));
@@ -301,6 +301,19 @@ public class InicioFragment extends Fragment {
                                 + "registro en la PC, también se borra allá.", "Borrar", () -> borrar(plan, salida));
                     }
                 }).setNegativeButton("Cancelar", null).show();
+    }
+
+    /** El detalle del TCX y, si la salida es de una sesión del plan, «Contra el plan:» con una línea por vuelta. */
+    private static String detalleConPlan(PlanArchivo plan, SalidaRegistro salida) {
+        String texto = salida.detalle().texto();
+        for (com.running.registro.SesionPlan sesion : plan.sesiones()) {
+            if (!sesion.id().equals(salida.idPlan())) continue;
+            java.util.List<String> lineas =
+                    com.running.registro.VueltasContraPlan.lineas(salida.detalle(), sesion, plan.zonasFc());
+            if (!lineas.isEmpty()) texto += "\n\nContra el plan:\n" + String.join("\n", lineas);
+            break;
+        }
+        return texto;
     }
 
     private void borrar(PlanArchivo plan, SalidaRegistro salida) {
