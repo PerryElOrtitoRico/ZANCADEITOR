@@ -184,4 +184,19 @@ class AlmacenTest {
         assertThrows(IOException.class, () -> Almacen.escribirAtomico(destino, "texto"));
         assertEquals(1, cuantos("d", ""));
     }
+
+    @Test
+    void runnerUp_carpetaYVistosSeGuardan() throws IOException {
+        Almacen a = new Almacen(dir);
+        assertNull(a.carpetaRunnerUp());
+        assertTrue(a.vistosRunnerUp().isEmpty());
+
+        a.carpetaRunnerUp("content://carpeta");
+        a.marcarVistosRunnerUp(List.of("a.tcx|1", "b.tcx|2"));
+        a.marcarVistosRunnerUp(List.of("b.tcx|2", "c.tcx|3"));
+
+        Almacen otra = new Almacen(dir);
+        assertEquals("content://carpeta", otra.carpetaRunnerUp());
+        assertEquals(java.util.Set.of("a.tcx|1", "b.tcx|2", "c.tcx|3"), otra.vistosRunnerUp());
+    }
 }

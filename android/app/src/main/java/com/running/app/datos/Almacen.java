@@ -2,6 +2,7 @@ package com.running.app.datos;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -19,8 +20,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Planes, registros y preferencias en archivos JSON dentro de una carpeta raíz:
@@ -192,7 +198,7 @@ public class Almacen {
     }
 
     /** Borra el plan pero conserva su registro (lo hecho no se pierde); si era el activo, deja {@link #activo()} en null. */
-    public void borrarPlan(long cicloId) throws IOException {
+    public synchronized void borrarPlan(long cicloId) throws IOException {
         Files.deleteIfExists(archivoPlan(cicloId));
         JsonObject o = leerPreferencias();
         Long activo = activoDe(o);
@@ -219,7 +225,7 @@ public class Almacen {
     }
 
     /** Deja ese plan como el activo. */
-    public void activar(long cicloId) throws IOException {
+    public synchronized void activar(long cicloId) throws IOException {
         JsonObject o = leerPreferencias();
         o.addProperty("activo", cicloId);
         guardarPreferencias(o);
@@ -253,9 +259,55 @@ public class Almacen {
         }
     }
 
-    public void oscuro(boolean oscuro) throws IOException {
+    public synchronized void oscuro(boolean oscuro) throws IOException {
         JsonObject o = leerPreferencias();
         o.addProperty("oscuro", oscuro);
         guardarPreferencias(o);
+    }
+
+    // ---------- RunnerUp ----------
+
+    /** URI (texto) de la carpeta de RunnerUp elegida; null si no hay. */
+    public String carpetaRunnerUp() {
+        return texto(leerPreferencias(), "carpetaRunnerUp");
+    }
+
+    public synchronized void carpetaRunnerUp(String uri) throws IOException {
+        JsonObject o = leerPreferencias();
+        o.addProperty("carpetaRunnerUp", uri);
+        guardarPreferencias(o);
+    }
+
+    /** Claves {@code nombre|modificado} de los archivos de RunnerUp ya avisados (o ignorados). */
+    public Set<String> vistosRunnerUp() {
+        return new HashSet<>(lista(leerPreferencias(), "vistosRunnerUp"));
+    }
+
+    public synchronized void marcarVistosRunnerUp(Collection<String> claves) throws IOException {
+        JsonObject o = leerPreferencias();
+        Set<String> todos = new LinkedHashSet<>(lista(o, "vistosRunnerUp"));
+        todos.addAll(claves);
+        JsonArray a = new JsonArray();
+        for (String c : todos) a.add(c);
+        o.add("vistosRunnerUp", a);
+        guardarPreferencias(o);
+    }
+
+    private static String texto(JsonObject o, String clave) {
+        try {
+            return o.has(clave) && !o.get(clave).isJsonNull() ? o.get(clave).getAsString() : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static List<String> lista(JsonObject o, String clave) {
+        List<String> res = new ArrayList<>();
+        try {
+            if (o.has(clave)) for (JsonElement e : o.getAsJsonArray(clave)) res.add(e.getAsString());
+        } catch (RuntimeException e) {
+            // dañada: se la trata como vacía
+        }
+        return res;
     }
 }

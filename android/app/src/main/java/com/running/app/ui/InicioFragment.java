@@ -148,6 +148,90 @@ public class InicioFragment extends Fragment {
     public void onResume() {
         super.onResume();
         recargar();
+        revisarRunnerUp();
+    }
+
+    private boolean revisandoRunnerUp;
+
+    /**
+     * Si hay carpeta de RunnerUp, busca (en un hilo) el .tcx nuevo más viejo que no sea de una salida ya cargada y
+     * avisa con «Cargar» / «Ignorar»; en los dos casos se marca visto. Los ilegibles y los ya cargados se marcan vistos
+     * sin avisar. Después de contestar se sigue con el próximo.
+     */
+    private void revisarRunnerUp() {
+        String carpeta = App.almacen().carpetaRunnerUp();
+        if (carpeta == null || revisandoRunnerUp) return;
+        revisandoRunnerUp = true;
+        android.content.ContentResolver cr = requireContext().getApplicationContext().getContentResolver();
+        new Thread(() -> {
+            RunnerUp.Hallado aviso = null;
+            com.running.registro.ActividadTcx actividad = null;
+            byte[] bytes = null;
+            try {
+                android.net.Uri arbol = android.net.Uri.parse(carpeta);
+                java.util.Map<String, RunnerUp.Hallado> porClave = new java.util.HashMap<>();
+                java.util.List<com.running.app.logica.NuevasDeRunnerUp.Archivo> archivos = new ArrayList<>();
+                for (RunnerUp.Hallado h : RunnerUp.listar(cr, arbol)) {
+                    archivos.add(h.archivo());
+                    porClave.put(com.running.app.logica.NuevasDeRunnerUp.clave(h.archivo()), h);
+                }
+                Long activo = App.almacen().activo();
+                RegistroArchivo registro = activo == null ? null : App.almacen().registro(activo);
+                for (String clave : com.running.app.logica.NuevasDeRunnerUp.nuevas(archivos, App.almacen().vistosRunnerUp())) {
+                    RunnerUp.Hallado h = porClave.get(clave);
+                    try {
+                        bytes = Archivos.leerBytes(cr, h.uri());
+                        actividad = com.running.registro.LectorTcx.leer(bytes);
+                    } catch (IOException | com.running.registro.TcxInvalidoException | RuntimeException e) {
+                        App.almacen().marcarVistosRunnerUp(java.util.List.of(clave));
+                        continue;
+                    }
+                    final String idSalida = "act:" + actividad.id();
+                    if (registro != null && registro.salidas().stream().anyMatch(s -> idSalida.equals(s.id()))) {
+                        App.almacen().marcarVistosRunnerUp(java.util.List.of(clave));
+                        continue;
+                    }
+                    aviso = h;
+                    break;
+                }
+            } catch (IOException | RuntimeException e) {
+                aviso = null; // registro ilegible o carpeta sin acceso: no se avisa ahora
+            }
+            final RunnerUp.Hallado hallado = aviso;
+            final com.running.registro.ActividadTcx act = actividad;
+            final byte[] contenido = bytes;
+            android.app.Activity a = getActivity();
+            if (a == null) {
+                revisandoRunnerUp = false;
+                return;
+            }
+            a.runOnUiThread(() -> {
+                revisandoRunnerUp = false;
+                if (hallado == null || !isAdded()) return;
+                String clave = com.running.app.logica.NuevasDeRunnerUp.clave(hallado.archivo());
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Salida nueva de RunnerUp · " + TextosSesion.fechaCorta(act.inicio()) + " · "
+                                + TextosSesion.km(act.metros()))
+                        .setCancelable(false)
+                        .setPositiveButton("Cargar", (d, w) -> {
+                            marcarVistoRunnerUp(clave);
+                            startActivity(new Intent(requireContext(), CargarSalidaActivity.class)
+                                    .putExtra(CargarSalidaActivity.EXTRA_TCX, contenido));
+                        })
+                        .setNegativeButton("Ignorar", (d, w) -> {
+                            marcarVistoRunnerUp(clave);
+                            revisarRunnerUp();
+                        }).show();
+            });
+        }).start();
+    }
+
+    private static void marcarVistoRunnerUp(String clave) {
+        try {
+            App.almacen().marcarVistosRunnerUp(java.util.List.of(clave));
+        } catch (IOException e) {
+            // sin marcar, vuelve a avisar la próxima vez: no se pierde nada
+        }
     }
 
     @Override

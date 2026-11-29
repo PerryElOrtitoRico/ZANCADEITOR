@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="match_parent">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -31,4 +35,31 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="El archivo se abre en el programa de la PC con la opción de importar el registro. Importarlo dos veces no duplica nada." />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Carpeta de RunnerUp" />
+
+    <TextView
+        android:id="@+id/carpeta_runnerup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/texto" />
+
+    <Button
+        android:id="@+id/elegir_carpeta_runnerup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Elegir carpeta" />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="En RunnerUp: Configuración → Cuentas → Archivo, formato TCX, y elegí esta misma carpeta. Al abrir la app te avisa de cada salida nueva." />
 </LinearLayout>
+</ScrollView>

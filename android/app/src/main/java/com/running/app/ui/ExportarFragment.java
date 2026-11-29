@@ -44,9 +44,13 @@ import java.time.LocalDate;
 public class ExportarFragment extends Fragment {
 
     private TextView info;
+    private TextView carpetaRunnerUp;
 
     private final ActivityResultLauncher<String> crearDocumento =
             registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), this::alElegirDestino);
+
+    private final ActivityResultLauncher<Uri> elegirCarpeta =
+            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::alElegirCarpeta);
 
     @Nullable
     @Override
@@ -55,12 +59,16 @@ public class ExportarFragment extends Fragment {
         info = v.findViewById(R.id.info_exportar);
         v.findViewById(R.id.compartir_registro).setOnClickListener(x -> compartir());
         v.findViewById(R.id.guardar_descargas).setOnClickListener(x -> guardarEnDescargas());
+        carpetaRunnerUp = v.findViewById(R.id.carpeta_runnerup);
+        v.findViewById(R.id.elegir_carpeta_runnerup).setOnClickListener(x -> elegirCarpeta.launch(null));
         return v;
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        String carpeta = App.almacen().carpetaRunnerUp();
+        carpetaRunnerUp.setText(carpeta == null ? "Sin elegir" : nombreCarpeta(Uri.parse(carpeta)));
         PlanArchivo plan = planActivo();
         if (plan == null) {
             info.setText("Cargá un plan en la pestaña Planes");
@@ -72,6 +80,32 @@ public class ExportarFragment extends Fragment {
         } catch (RegistroIlegibleException e) {
             info.setText("No se pudo leer el registro: " + e.getMessage());
         }
+    }
+
+    /** Guarda la carpeta con permiso de lectura persistente y marca como vistos los .tcx que ya tiene (no avisar de carreras viejas). */
+    private void alElegirCarpeta(Uri uri) {
+        if (uri == null) return;
+        ContentResolver cr = requireContext().getContentResolver();
+        try {
+            cr.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            App.almacen().carpetaRunnerUp(uri.toString());
+            carpetaRunnerUp.setText(nombreCarpeta(uri));
+        } catch (IOException | RuntimeException e) {
+            Dialogos.aviso(requireContext(), "No se pudo usar la carpeta", String.valueOf(e.getMessage()));
+            return;
+        }
+        new Thread(() -> {
+            try {
+                App.almacen().marcarVistosRunnerUp(RunnerUp.claves(cr, uri));
+            } catch (IOException | RuntimeException e) {
+                // sin marcar, el primer aviso mostraría las carreras viejas: no se rompe nada más
+            }
+        }).start();
+    }
+
+    private static String nombreCarpeta(Uri uri) {
+        String id = DocumentsContract.getTreeDocumentId(uri);
+        return id.substring(id.indexOf(':') + 1).isEmpty() ? id : id.substring(id.indexOf(':') + 1);
     }
 
     private static String nombre() {
