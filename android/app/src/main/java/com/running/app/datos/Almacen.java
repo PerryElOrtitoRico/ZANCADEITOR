@@ -335,6 +335,31 @@ public class Almacen {
         escribirAtomico(raiz.resolve("pendientes-panel.json"), a.toString());
     }
 
+    /** La huella de lo último que se mandó al Panel de esa salida; null si nunca se mandó (archivo {@code huellas-panel.json}). */
+    public synchronized String huellaPanel(String idSalida) {
+        Path p = raiz.resolve("huellas-panel.json");
+        if (!Files.exists(p)) return null;
+        try {
+            return texto(JsonParser.parseString(leerTexto(p)).getAsJsonObject(), idSalida);
+        } catch (IOException | RuntimeException e) {
+            return null; // ilegible: se manda de nuevo y el Panel hace upsert
+        }
+    }
+
+    public synchronized void huellaPanel(String idSalida, String huella) throws IOException {
+        Path p = raiz.resolve("huellas-panel.json");
+        JsonObject o = new JsonObject();
+        if (Files.exists(p)) {
+            try {
+                o = JsonParser.parseString(leerTexto(p)).getAsJsonObject();
+            } catch (RuntimeException e) {
+                o = new JsonObject();
+            }
+        }
+        o.addProperty(idSalida, huella);
+        escribirAtomico(p, o.toString());
+    }
+
     /** {@code actualizadoEn} del último plan bajado del Panel para ese ciclo; 0 si nunca se bajó. */
     public long planBajado(long cicloId) {
         JsonObject o = leerPreferencias();

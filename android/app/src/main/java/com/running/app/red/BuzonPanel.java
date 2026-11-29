@@ -44,6 +44,15 @@ public final class BuzonPanel implements Buzon {
     }
 
     @Override
+    public boolean publicar(String json) {
+        try {
+            return pedir("POST", "/api/registros", json, "application/json; charset=utf-8").estado / 100 == 2;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    @Override
     public String bajar(String nombre) {
         try {
             Respuesta r = pedir("GET", "/api/archivos/" + codificar(nombre), null);
@@ -84,6 +93,10 @@ public final class BuzonPanel implements Buzon {
     private record Respuesta(int estado, String cuerpo) {}
 
     private Respuesta pedir(String metodo, String ruta, String cuerpo) throws IOException {
+        return pedir(metodo, ruta, cuerpo, "text/plain; charset=utf-8");
+    }
+
+    private Respuesta pedir(String metodo, String ruta, String cuerpo, String tipoCuerpo) throws IOException {
         HttpURLConnection con = (HttpURLConnection) new URL(url + ruta).openConnection();
         try {
             con.setRequestMethod(metodo);
@@ -98,7 +111,7 @@ public final class BuzonPanel implements Buzon {
             con.setRequestProperty("Accept", "application/json");
             if (cuerpo != null) {
                 con.setDoOutput(true);
-                con.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+                con.setRequestProperty("Content-Type", tipoCuerpo);
                 try (OutputStream salida = con.getOutputStream()) {
                     salida.write(cuerpo.getBytes(StandardCharsets.UTF_8));
                 }

@@ -28,3 +28,21 @@ Lo hecho directamente por mí (sin modelo): `Almacen` (ajustes, vistos, pendient
 - Nueva: **si hay otro agente usando LM Studio, no pedir un modelo por nombre**: preguntar cuál está cargado (`lms ps`) y usar ese; reintentar ante `HTTP 400`.
 - Nueva: **Gemma, al devolver un único archivo, a veces omite la línea de la ruta**: el extractor tiene que aceptar un bloque único cuando se pidió un solo archivo.
 - Nueva: **Gemma puede renombrar un parámetro de otro método del archivo** (`detalle` → `detail` en B4a): comparar firmas con `javap`/`git diff` fuera del método pedido.
+
+---
+
+# Retrospectiva: el celular manda las salidas al Panel (rama `feature/celular-al-panel`, 29/11/2026)
+
+Plan: `docs/plan-celular-al-panel.md`, sección ZANCADEITOR (Z1, Z2). Modelo cargado: qwen3.5-9b (otro agente usaba LM Studio, no pedí otro). Script de 20 líneas (system prompt con ejemplo + tarea con pasos literales + archivo actual) e injerto del método por nombre; los tests ocultos son míos y los modelos no los vieron.
+
+| Subtarea | Qué | Modelo | Pedidos | Resultado |
+|---|---|---|---|---|
+| T1 | `HuellaPanel.huella` (SHA-256 del JSON sin `actualizadoEn`) | qwen | 1 (258 tokens) | 3 ocultos bien |
+| T2 | `SincronizacionPanel.publicarSalidas` (mapas, huellas, `Buzon` falso) | qwen | 1 (468 tokens) | 6 ocultos bien |
+
+Lo hice yo: mover `SalidaAPanel`/`DetalleSalida` al paquete compartido (`SalidaPanel`, `RegistroPanel`), `Buzon.publicar` + HTTP en `BuzonPanel`, `Almacen.huellaPanel`, y el cableado en `SyncPanel`.
+
+## Lo que pasó
+- 2 de 2 al primer pedido, sin correcciones, con esqueleto + pasos de código literales.
+- **El injerto falló con el javadoc**: la respuesta repetía el javadoc del método y mi script buscó la primera `{` (la de `{@code …}`), dejando el javadoc dentro del cuerpo. Lo arreglé a mano; hay que sacar los comentarios de la respuesta antes de buscar el cuerpo.
+- Con `mvn` quedan en `target/surefire-reports` los XML viejos de tests movidos de paquete: contar solo los de esta corrida (o `mvn clean`).

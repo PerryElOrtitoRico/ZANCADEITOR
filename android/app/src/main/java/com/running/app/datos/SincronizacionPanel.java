@@ -2,14 +2,23 @@ package com.running.app.datos;
 
 import com.running.app.logica.Exportacion;
 import com.running.app.logica.NombresBuzon;
+import com.google.gson.Gson;
+import com.running.registro.AnotacionSesion;
+import com.running.registro.HuellaPanel;
 import com.running.registro.JsonRunning;
 import com.running.registro.PlanArchivo;
 import com.running.registro.RegistroArchivo;
+import com.running.registro.RegistroPanel;
+import com.running.registro.SalidaPanel;
+import com.running.registro.SalidaRegistro;
+import com.running.registro.SesionPlan;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -48,6 +57,43 @@ public final class SincronizacionPanel {
             }
         }
         return subidos;
+    }
+
+    /**
+     * Manda al Panel (dispositivo {@code celu}) cada salida del registro, borradas incluidas, que cambió desde el último
+     * envío. Guarda la huella de una salida solo si el Panel la aceptó; lo que falla se reintenta la próxima vez.
+     *
+     * @param plan el plan del ciclo; puede ser null (todas cuentan como extras)
+     * @return cuántas salidas mandó
+     */
+    public int publicarSalidas(RegistroArchivo registro, PlanArchivo plan) {
+        if (registro == null || registro.salidas() == null) return 0;
+        Map<String, AnotacionSesion> anotaciones = new HashMap<>();
+        for (AnotacionSesion a : registro.anotaciones()) anotaciones.put(a.idPlan(), a);
+        Map<String, SesionPlan> sesiones = new HashMap<>();
+        if (plan != null && plan.sesiones() != null) {
+            for (SesionPlan p : plan.sesiones()) sesiones.put(p.id(), p);
+        }
+        int enviados = 0;
+        long ahora = System.currentTimeMillis();
+        for (SalidaRegistro s : registro.salidas()) {
+            try {
+                if (s == null) continue;
+                SesionPlan sesion = s.idPlan() == null ? null : sesiones.get(s.idPlan());
+                AnotacionSesion anotacion = s.idPlan() == null ? null : anotaciones.get(s.idPlan());
+                RegistroPanel r = SalidaPanel.convertir(s, sesion, anotacion, "celu", ahora);
+                if (r == null) continue;
+                String huella = HuellaPanel.huella(r);
+                if (huella.equals(almacen.huellaPanel(s.id()))) continue;
+                if (buzon.publicar(new Gson().toJson(r))) {
+                    almacen.huellaPanel(s.id(), huella);
+                    enviados++;
+                }
+            } catch (IOException | RuntimeException e) {
+                // se reintenta la próxima vez
+            }
+        }
+        return enviados;
     }
 
     /**

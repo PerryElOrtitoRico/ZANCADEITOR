@@ -42,6 +42,15 @@ class SincronizacionPanelTest {
             return true;
         }
 
+        final List<String> publicados = new ArrayList<>();
+
+        @Override
+        public boolean publicar(String json) {
+            if (!aceptar) return false;
+            publicados.add(json);
+            return true;
+        }
+
         @Override
         public String bajar(String nombre) {
             return aceptar ? contenidos.get(nombre) : null;
@@ -181,5 +190,68 @@ class SincronizacionPanelTest {
         assertEquals(List.of(), sync.bajarPlanes());
         assertNotNull(almacen);
         assertFalse(dir.resolve("planes").toFile().exists());
+    }
+
+    // ---------- publicarSalidas ----------
+
+    private static SalidaRegistro salida(String id, Integer fc, Boolean borrada, int segundos) {
+        return new SalidaRegistro(id, "s-7", "2026-11-03T08:15:00", segundos, 3930, fc, null, null, 4, null, "manual",
+                null, borrada);
+    }
+
+    private static RegistroArchivo registroDe(SalidaRegistro... salidas) {
+        return new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(salidas),
+                List.of(new com.running.registro.AnotacionSesion("s-7", 5, null, null)));
+    }
+
+    @Test
+    void publicarSalidas_mandaLoNuevoConElMismoContenidoQueLaPc() {
+        assertEquals(1, sync.publicarSalidas(registroDe(salida("a1", null, null, 1804)), plan(7, "P")));
+        assertEquals(1, buzon.publicados.size());
+        String json = buzon.publicados.get(0);
+        assertTrue(json.contains("\"idEnFuente\":\"run:a1\""), json);
+        assertTrue(json.contains("\"fuente\":\"running\""), json);
+        assertTrue(json.contains("\"dispositivo\":\"celu\""), json);
+        assertTrue(json.contains("Tirada larga \u00b7 3,93 km"), json);
+        assertTrue(json.contains("comoLlegue"), json);
+    }
+
+    @Test
+    void publicarSalidas_noReenviaLoIgual() {
+        RegistroArchivo r = registroDe(salida("a1", null, null, 1804));
+        assertEquals(1, sync.publicarSalidas(r, null));
+        assertEquals(0, sync.publicarSalidas(r, null));
+        assertEquals(1, buzon.publicados.size());
+    }
+
+    @Test
+    void publicarSalidas_reenviaLoCorregido() {
+        assertEquals(1, sync.publicarSalidas(registroDe(salida("a1", null, null, 1804)), null));
+        assertEquals(1, sync.publicarSalidas(registroDe(salida("a1", 150, null, 1804)), null));
+        assertEquals(2, buzon.publicados.size());
+        assertTrue(buzon.publicados.get(1).contains("FC 150"));
+    }
+
+    @Test
+    void publicarSalidas_mandaLaBorrada_yOmiteLaQueNoSirve() {
+        int n = sync.publicarSalidas(registroDe(salida("a1", null, true, 1804), salida("a2", null, null, 0)), null);
+        assertEquals(1, n);
+        assertTrue(buzon.publicados.get(0).contains("\"borrado\":true"));
+    }
+
+    @Test
+    void publicarSalidas_siFallaNoGuardaLaHuella_yDespuesLaManda() {
+        RegistroArchivo r = registroDe(salida("a1", null, null, 1804));
+        buzon.aceptar = false;
+        assertEquals(0, sync.publicarSalidas(r, null));
+        assertNull(almacen.huellaPanel("a1"));
+        buzon.aceptar = true;
+        assertEquals(1, sync.publicarSalidas(r, null));
+        assertNotNull(almacen.huellaPanel("a1"));
+    }
+
+    @Test
+    void publicarSalidas_conRegistroNulo_noHaceNada() {
+        assertEquals(0, sync.publicarSalidas(null, null));
     }
 }
