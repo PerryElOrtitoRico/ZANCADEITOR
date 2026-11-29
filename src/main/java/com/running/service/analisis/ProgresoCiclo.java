@@ -141,7 +141,7 @@ public final class ProgresoCiclo {
 
     /** «Contra el plan:» y una línea por vuelta; vacío si el detalle no trae vueltas. */
     private static String contraElPlan(DetalleTcx detalle, SesionPlan sesion, PlanArchivo archivo) {
-        List<String> lineas = VueltasContraPlan.lineas(detalle, sesion, archivo.zonasFc());
+        List<String> lineas = VueltasContraPlan.lineas(detalle, sesion, VueltasContraPlan.zonasConRitmo(archivo));
         return lineas.isEmpty() ? "" : "\nContra el plan:\n  " + String.join("\n  ", lineas);
     }
 

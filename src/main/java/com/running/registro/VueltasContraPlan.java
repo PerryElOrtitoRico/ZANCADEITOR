@@ -69,6 +69,40 @@ public final class VueltasContraPlan {
         return null;
     }
 
+    /**
+     * Las zonas del plan con su ritmo de referencia. Si las zonas ya traen {@code ritmoSegKm}, son esas; si no (el plan
+     * de la PC las manda sin ritmo), el ritmo de cada zona es el promedio del centro de los rangos de todos los bloques
+     * (y pausas) del plan que la usan. Así cada vuelta cae en la zona más cercana aunque la sesión no la pida.
+     */
+    public static List<ZonaPlan> zonasConRitmo(PlanArchivo plan) {
+        if (plan == null) return new ArrayList<>();
+        for (ZonaPlan z : plan.zonasFc()) {
+            if (z.ritmoSegKm() != null) return plan.zonasFc();
+        }
+        java.util.TreeMap<Integer, double[]> suma = new java.util.TreeMap<>();
+        for (SesionPlan s : plan.sesiones()) {
+            if (s.bloques() == null) continue;
+            for (BloquePlan b : s.bloques()) {
+                sumar(suma, b.zona(), b.ritmoMinSegKm(), b.ritmoMaxSegKm());
+                if (b.zonaPausa() != null && b.pausaRitmoMinSegKm() != null && b.pausaRitmoMaxSegKm() != null) {
+                    sumar(suma, b.zonaPausa(), b.pausaRitmoMinSegKm(), b.pausaRitmoMaxSegKm());
+                }
+            }
+        }
+        List<ZonaPlan> res = new ArrayList<>();
+        for (java.util.Map.Entry<Integer, double[]> e : suma.entrySet()) {
+            res.add(new ZonaPlan(e.getKey(), "Z" + e.getKey(), 0, null, (int) Math.round(e.getValue()[0] / e.getValue()[1])));
+        }
+        return res;
+    }
+
+    private static void sumar(java.util.Map<Integer, double[]> suma, int zona, int min, int max) {
+        if (min <= 0 || max <= 0) return;
+        double[] s = suma.computeIfAbsent(zona, k -> new double[2]);
+        s[0] += (min + max) / 2.0;
+        s[1]++;
+    }
+
     /** true si algún bloque de la sesión tiene esa zona como {@code zona()} o como {@code zonaPausa()}. */
     static boolean pedida(int zona, SesionPlan sesion) {
         if (sesion == null) return false;

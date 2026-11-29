@@ -393,7 +393,8 @@ public class InicioFragment extends Fragment {
         for (com.running.registro.SesionPlan sesion : plan.sesiones()) {
             if (!sesion.id().equals(salida.idPlan())) continue;
             java.util.List<String> lineas =
-                    com.running.registro.VueltasContraPlan.lineas(salida.detalle(), sesion, plan.zonasFc());
+                    com.running.registro.VueltasContraPlan.lineas(salida.detalle(), sesion,
+                            com.running.registro.VueltasContraPlan.zonasConRitmo(plan));
             if (!lineas.isEmpty()) texto += "\n\nContra el plan:\n" + String.join("\n", lineas);
             break;
         }

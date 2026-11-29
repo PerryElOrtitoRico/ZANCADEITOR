@@ -112,4 +112,23 @@ class VueltasContraPlanTest {
         assertEquals(List.of(), VueltasContraPlan.lineas(detalle(), sesion(), CON_RITMOS));
         assertEquals(List.of(), VueltasContraPlan.lineas(null, sesion(), CON_RITMOS));
     }
+
+    @Test
+    void zonasConRitmo_salenDeLosBloquesDelPlanYUnaVueltaPuedeSerNoPedida() {
+        SesionPlan rodaje = sesion(bloque(2, 350, 370));
+        SesionPlan series = new SesionPlan("s2", 1, 2, "CALIDAD", null, "SERIES", 1, 40, 7,
+                List.of(new BloquePlan(4, null, 1.0, 5, 1, 2.0, 280, 290, 400, 440)));
+        PlanArchivo plan = new PlanArchivo("running-plan", 2, 7L, "x", List.of(), SIN_RITMOS, List.of(rodaje, series));
+
+        List<ZonaPlan> zonas = VueltasContraPlan.zonasConRitmo(plan);
+
+        assertEquals(List.of(new ZonaPlan(1, "Z1", 0, null, 420), new ZonaPlan(2, "Z2", 0, null, 360),
+                new ZonaPlan(4, "Z4", 0, null, 285)), zonas);
+        // Una vuelta a 4:50 en el rodaje cae en Z4, que el rodaje no pedía
+        assertEquals(List.of("1. 1,00 km · 4:50/km · Z4 · no pedido"),
+                VueltasContraPlan.lineas(detalle(vuelta(290, 1000)), rodaje, zonas));
+        // Si las zonas ya traen ritmo, se usan esas
+        PlanArchivo conRitmos = new PlanArchivo("running-plan", 2, 7L, "x", List.of(), CON_RITMOS, List.of(rodaje));
+        assertEquals(CON_RITMOS, VueltasContraPlan.zonasConRitmo(conRitmos));
+    }
 }
