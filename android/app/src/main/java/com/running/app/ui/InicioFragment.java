@@ -405,6 +405,7 @@ public class InicioFragment extends Fragment {
             // Se relee el registro: es lo que hay en disco, no lo que había al dibujar la tabla
             App.almacen().guardarRegistro(plan.cicloId(),
                     GuardadoSalida.borrar(App.almacen().registro(plan.cicloId()), salida.id()));
+            SyncPanel.lanzar(requireActivity());
         } catch (IllegalArgumentException | IOException | RegistroIlegibleException e) {
             Dialogos.aviso(requireContext(), "No se pudo borrar", String.valueOf(e.getMessage()));
         }

@@ -45,6 +45,8 @@ public class ExportarFragment extends Fragment {
 
     private TextView info;
     private TextView carpetaRunnerUp;
+    private android.widget.EditText panelUrl;
+    private android.widget.EditText panelToken;
 
     private final ActivityResultLauncher<String> crearDocumento =
             registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), this::alElegirDestino);
@@ -61,6 +63,13 @@ public class ExportarFragment extends Fragment {
         v.findViewById(R.id.guardar_descargas).setOnClickListener(x -> guardarEnDescargas());
         carpetaRunnerUp = v.findViewById(R.id.carpeta_runnerup);
         v.findViewById(R.id.elegir_carpeta_runnerup).setOnClickListener(x -> elegirCarpeta.launch(null));
+        panelUrl = v.findViewById(R.id.panel_url);
+        panelToken = v.findViewById(R.id.panel_token);
+        panelUrl.setText(App.almacen().panelUrl());
+        // El token guardado nunca se vuelve a mostrar: queda el campo vacío y un aviso de que ya hay uno
+        panelToken.setHint(App.almacen().panelToken() == null ? "Token" : "Token guardado (dejalo vacío para conservarlo)");
+        v.findViewById(R.id.panel_probar).setOnClickListener(x -> probarPanel());
+        v.findViewById(R.id.panel_guardar).setOnClickListener(x -> guardarPanel());
         return v;
     }
 
@@ -106,6 +115,52 @@ public class ExportarFragment extends Fragment {
     private static String nombreCarpeta(Uri uri) {
         String id = DocumentsContract.getTreeDocumentId(uri);
         return id.substring(id.indexOf(':') + 1).isEmpty() ? id : id.substring(id.indexOf(':') + 1);
+    }
+
+    /** El token escrito o, si el campo está vacío, el guardado (null si no hay ninguno). */
+    private String tokenElegido() {
+        String escrito = panelToken.getText().toString().strip();
+        return escrito.isEmpty() ? App.almacen().panelToken() : escrito;
+    }
+
+    private void probarPanel() {
+        String url = panelUrl.getText().toString().strip();
+        String token = tokenElegido();
+        if (url.isEmpty() || token == null || token.isEmpty()) {
+            Dialogos.aviso(requireContext(), "Panel", "Escribí la dirección y el token.");
+            return;
+        }
+        android.content.Context ctx = requireContext();
+        new Thread(() -> {
+            String resultado;
+            try {
+                int estado = new com.running.app.red.BuzonPanel(url, token).probar(LocalDate.now().toString());
+                resultado = estado == 200 ? "Conectado." : estado == 401 ? "El Panel respondió, pero rechazó el token."
+                        : "El Panel respondió con el código " + estado + ".";
+            } catch (IOException | RuntimeException e) {
+                resultado = "No se pudo conectar: revisá la dirección. (" + e.getClass().getSimpleName() + ")";
+            }
+            final String texto = resultado;
+            if (isAdded()) requireActivity().runOnUiThread(() -> Dialogos.aviso(ctx, "Probar conexión", texto));
+        }).start();
+    }
+
+    private void guardarPanel() {
+        String url = panelUrl.getText().toString().strip();
+        String token = tokenElegido();
+        if (url.isEmpty() || token == null || token.isEmpty()) {
+            Dialogos.aviso(requireContext(), "Panel", "Escribí la dirección y el token.");
+            return;
+        }
+        try {
+            App.almacen().panel(url, token);
+            panelToken.setText("");
+            panelToken.setHint("Token guardado (dejalo vacío para conservarlo)");
+            Toast.makeText(requireContext(), "Conexión guardada", Toast.LENGTH_SHORT).show();
+            SyncPanel.lanzar(requireActivity());
+        } catch (IOException e) {
+            Dialogos.aviso(requireContext(), "No se pudo guardar", String.valueOf(e.getMessage()));
+        }
     }
 
     private static String nombre() {

@@ -193,8 +193,10 @@ public class Almacen {
         return r != null ? r : new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of());
     }
 
+    /** Guarda el registro y deja ese ciclo pendiente de subir al Panel (ver {@link #pendientesPanel()}). */
     public void guardarRegistro(long cicloId, RegistroArchivo registro) throws IOException {
         escribirAtomico(archivoRegistro(cicloId), JsonRunning.aJson(registro));
+        marcarPendientePanel(cicloId, true);
     }
 
     /** Borra el plan pero conserva su registro (lo hecho no se pierde); si era el activo, deja {@link #activo()} en null. */
@@ -290,6 +292,66 @@ public class Almacen {
         JsonArray a = new JsonArray();
         for (String c : todos) a.add(c);
         o.add("vistosRunnerUp", a);
+        guardarPreferencias(o);
+    }
+
+    // ---------- Panel ----------
+
+    /** Dirección del Panel; null si no está configurada. */
+    public String panelUrl() {
+        return texto(leerPreferencias(), "panelUrl");
+    }
+
+    /** Token del Panel; null si no está configurado. Nunca se muestra ni se escribe en un log. */
+    public String panelToken() {
+        return texto(leerPreferencias(), "panelToken");
+    }
+
+    public synchronized void panel(String url, String token) throws IOException {
+        JsonObject o = leerPreferencias();
+        o.addProperty("panelUrl", url);
+        o.addProperty("panelToken", token);
+        guardarPreferencias(o);
+    }
+
+    /** Ciclos con registro por subir al Panel (archivo {@code pendientes-panel.json}, aparte del registro). */
+    public synchronized Set<Long> pendientesPanel() {
+        Set<Long> res = new TreeSet<>();
+        Path p = raiz.resolve("pendientes-panel.json");
+        if (!Files.exists(p)) return res;
+        try {
+            for (JsonElement e : JsonParser.parseString(leerTexto(p)).getAsJsonArray()) res.add(e.getAsLong());
+        } catch (IOException | RuntimeException e) {
+            // ilegible: se trata como vacío (el próximo guardado lo vuelve a marcar)
+        }
+        return res;
+    }
+
+    public synchronized void marcarPendientePanel(long cicloId, boolean pendiente) throws IOException {
+        Set<Long> ciclos = pendientesPanel();
+        if (!(pendiente ? ciclos.add(cicloId) : ciclos.remove(cicloId))) return;
+        JsonArray a = new JsonArray();
+        for (Long c : ciclos) a.add(c);
+        escribirAtomico(raiz.resolve("pendientes-panel.json"), a.toString());
+    }
+
+    /** {@code actualizadoEn} del último plan bajado del Panel para ese ciclo; 0 si nunca se bajó. */
+    public long planBajado(long cicloId) {
+        JsonObject o = leerPreferencias();
+        try {
+            return o.has("planesBajados") ? o.getAsJsonObject("planesBajados").get(String.valueOf(cicloId)).getAsLong()
+                    : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    public synchronized void planBajado(long cicloId, long actualizadoEn) throws IOException {
+        JsonObject o = leerPreferencias();
+        JsonObject bajados = o.has("planesBajados") && o.get("planesBajados").isJsonObject()
+                ? o.getAsJsonObject("planesBajados") : new JsonObject();
+        bajados.addProperty(String.valueOf(cicloId), actualizadoEn);
+        o.add("planesBajados", bajados);
         guardarPreferencias(o);
     }
 

@@ -61,5 +61,56 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="En RunnerUp: Configuración → Cuentas → Archivo, formato TCX, y elegí esta misma carpeta. Al abrir la app te avisa de cada salida nueva." />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Conexión al Panel" />
+
+    <EditText
+        android:id="@+id/panel_url"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Dirección (http://…)"
+        android:importantForAutofill="no"
+        android:inputType="textUri" />
+
+    <EditText
+        android:id="@+id/panel_token"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="no"
+        android:inputType="textPassword" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/panel_probar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:text="Probar" />
+
+        <Button
+            android:id="@+id/panel_guardar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="Guardar" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Con el Panel conectado, el registro sube solo después de cada salida y el plan de la PC llega al abrir la app. Los botones de archivo siguen sirviendo de respaldo." />
 </LinearLayout>
 </ScrollView>

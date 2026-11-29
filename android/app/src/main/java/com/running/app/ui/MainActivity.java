@@ -92,6 +92,17 @@ public class MainActivity extends AppCompatActivity {
         getSupportFragmentManager().beginTransaction().replace(R.id.contenido, f).commit();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SyncPanel.lanzar(this);
+    }
+
+    /** Vuelve a armar la pestaña que se está viendo (por ejemplo cuando llegó un plan nuevo). */
+    void recargarPestana() {
+        mostrar(Math.max(0, pestanas.getSelectedTabPosition()));
+    }
+
     /** Muestra la pestaña Sesión (y la rearma si ya estaba ahí). */
     void irASesion() {
         if (pestanas.getSelectedTabPosition() == 0) {
