@@ -14,8 +14,6 @@ import panel.core.Registro;
 /** Convierte una salida hecha en un registro del panel. No lanza nunca. */
 public final class SalidaAPanel {
 
-    private static final String DETALLE = "{\"intervalos\":[]}";
-
     private SalidaAPanel() {}
 
     /** Exactamente uno de los dos es no nulo. */
@@ -55,7 +53,7 @@ public final class SalidaAPanel {
         Integer esfuerzo = s.comoTermine() != null && s.comoTermine() >= 1 && s.comoTermine() <= 5
                 ? s.comoTermine() : null;
         Registro registro = new Registro("esfuerzo", "running", "run:" + s.id(), "running", fecha, minutos,
-                resumen(s, sesion), detalle(anotacion), esfuerzo, null, null, dispositivo, ahoraMs, s.estaBorrada());
+                resumen(s, sesion), DetalleSalida.detalle(s, anotacion), esfuerzo, null, null, dispositivo, ahoraMs, s.estaBorrada());
         var errores = registro.errores();
         if (!errores.isEmpty()) return omitida(String.join("; ", errores));
         return new Resultado(registro, null);
@@ -67,11 +65,6 @@ public final class SalidaAPanel {
         return new Registro("resultado", "running", "ritmo:" + km + ":" + marca.idSalida(), "running", marca.fecha(),
                 null, "Mejor ritmo en " + km + " km: " + ritmo(marca.ritmoSegKm()) + " /km", null, null,
                 "ritmo:" + km, (double) marca.ritmoSegKm(), dispositivo, ahoraMs, false);
-    }
-
-    private static String detalle(AnotacionSesion anotacion) {
-        if (anotacion == null || anotacion.comoLlegue() == null) return DETALLE;
-        return "{\"intervalos\":[],\"comoLlegue\":" + anotacion.comoLlegue() + "}";
     }
 
     private static Resultado omitida(String motivo) {
@@ -91,8 +84,10 @@ public final class SalidaAPanel {
     private static String resumen(SalidaRegistro s, SesionPlan sesion) {
         String texto = tipo(sesion) + " · " + String.format(Locale.forLanguageTag("es-AR"), "%.2f", s.metros() / 1000.0)
                 + " km";
-        if (s.metros() <= 0) return texto;
-        return texto + " · ritmo " + ritmo((int) Math.round(s.segundos() * 1000.0 / s.metros())) + " /km";
+        if (s.metros() > 0) {
+            texto += " · ritmo " + ritmo((int) Math.round(s.segundos() * 1000.0 / s.metros())) + " /km";
+        }
+        return s.fcMedia() == null ? texto : texto + " · FC " + s.fcMedia();
     }
 
     private static String tipo(SesionPlan sesion) {
@@ -105,7 +100,7 @@ public final class SalidaAPanel {
     }
 
     private static String ritmo(int segundosPorKm) {
-        return segundosPorKm / 60 + ":" + String.format("%02d", segundosPorKm % 60);
+        return DetalleSalida.ritmo(segundosPorKm);
     }
 
     /** 5.0 pasa a «5» y 21.1 queda «21.1», como la métrica del contrato. */

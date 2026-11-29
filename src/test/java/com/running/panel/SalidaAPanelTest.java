@@ -40,7 +40,12 @@ class SalidaAPanelTest {
         assertEquals("2026-11-03", r.fecha());
         assertEquals(30, r.duracionMin());
         assertEquals(4, r.esfuerzo());
-        assertEquals("{\"intervalos\":[]}", r.detalleJson());
+        var d = com.google.gson.JsonParser.parseString(r.detalleJson()).getAsJsonObject();
+        assertEquals(0, d.getAsJsonArray("intervalos").size());
+        assertEquals(3.93, d.get("km").getAsDouble(), 0.0001);
+        assertEquals("7:39", d.get("ritmo").getAsString());
+        assertEquals("30:04", d.get("duracion").getAsString());
+        assertEquals(150, d.get("fcMedia").getAsInt());
         assertEquals("pc", r.dispositivo());
         assertEquals(AHORA, r.actualizadoEn());
         assertTrue(!r.borrado());
@@ -50,13 +55,13 @@ class SalidaAPanelTest {
     @Test
     void resumenCorrecto() {
         var r = SalidaAPanel.convertir(salida("a1", 3), sesion("TEMPO"), "pc", AHORA).registro();
-        assertEquals("Tempo · 3,93 km · ritmo 7:39 /km", r.resumen());
+        assertEquals("Tempo · 3,93 km · ritmo 7:39 /km · FC 150", r.resumen());
     }
 
     @Test
     void salidaExtra_tipoSalida() {
         var r = SalidaAPanel.convertir(salida("a1", 3), null, "pc", AHORA).registro();
-        assertEquals("Salida · 3,93 km · ritmo 7:39 /km", r.resumen());
+        assertEquals("Salida · 3,93 km · ritmo 7:39 /km · FC 150", r.resumen());
     }
 
     @Test
@@ -141,7 +146,8 @@ class SalidaAPanelTest {
     void anotacion_agregaComoLlegueAlDetalleYElEsfuerzoSigueSiendoComoTermine() {
         var r = SalidaAPanel.convertir(salida("a1", 4), sesion("TEMPO"), new AnotacionSesion("s1", 5, 2, "x"), "pc",
                 AHORA).registro();
-        assertEquals("{\"intervalos\":[],\"comoLlegue\":5}", r.detalleJson());
+        assertEquals(5, com.google.gson.JsonParser.parseString(r.detalleJson()).getAsJsonObject().get("comoLlegue")
+                .getAsInt());
         assertEquals(4, r.esfuerzo());
         assertEquals(List.of(), r.errores());
     }
@@ -150,6 +156,11 @@ class SalidaAPanelTest {
     void anotacionSinComoLlegue_dejaElDetalleIgual() {
         var r = SalidaAPanel.convertir(salida("a1", 4), sesion("TEMPO"), new AnotacionSesion("s1", null, 2, "x"), "pc",
                 AHORA).registro();
-        assertEquals("{\"intervalos\":[]}", r.detalleJson());
+        var d = com.google.gson.JsonParser.parseString(r.detalleJson()).getAsJsonObject();
+        assertEquals(0, d.getAsJsonArray("intervalos").size());
+        assertEquals(3.93, d.get("km").getAsDouble(), 0.0001);
+        assertEquals("7:39", d.get("ritmo").getAsString());
+        assertEquals("30:04", d.get("duracion").getAsString());
+        assertEquals(150, d.get("fcMedia").getAsInt());
     }
 }
