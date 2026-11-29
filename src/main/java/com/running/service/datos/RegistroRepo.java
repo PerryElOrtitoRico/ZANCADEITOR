@@ -85,12 +85,24 @@ public final class RegistroRepo {
      * importarlo volvería atrás correcciones y reviviría salidas borradas después.
      */
     public boolean esMasViejoQueElImportado(RegistroArchivo registro) throws SQLException {
-        if (registro.cicloId() == null || registro.exportado() == null) return false;
+        Integer c = compararConElImportado(registro);
+        return c != null && c < 0;
+    }
+
+    /** true si ya se importó exactamente este registro (misma fecha de exportación en su ciclo). */
+    public boolean yaImportado(RegistroArchivo registro) throws SQLException {
+        Integer c = compararConElImportado(registro);
+        return c != null && c == 0;
+    }
+
+    /** La fecha de exportación del registro contra la del más nuevo importado de su ciclo; null si no se puede comparar. */
+    private Integer compararConElImportado(RegistroArchivo registro) throws SQLException {
+        if (registro.cicloId() == null || registro.exportado() == null) return null;
         try (PreparedStatement ps = db.conexion().prepareStatement(
                 "SELECT exportado FROM registro_importado WHERE ciclo_id = ?")) {
             ps.setLong(1, registro.cicloId());
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && registro.exportado().compareTo(rs.getString(1)) < 0;
+                return rs.next() ? registro.exportado().compareTo(rs.getString(1)) : null;
             }
         }
     }

@@ -142,6 +142,40 @@ class IntercambioArchivosTest {
         }
     }
 
+    @Test
+    void importarDeTextos_importaLosNuevos_yBajaLosViejosYLosRotos(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            RegistroRepo repo = new RegistroRepo(db);
+            var salida = DatosPrueba.salida("a", null, "2026-11-03", 1800);
+            var nuevo = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
+                    com.running.registro.RegistroArchivo.VERSION, java.util.List.of(salida), java.util.List.of(), 7L,
+                    "2026-11-10T09:00:00");
+            var viejo = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
+                    com.running.registro.RegistroArchivo.VERSION, java.util.List.of(salida), java.util.List.of(), 7L,
+                    "2026-11-05T09:00:00");
+            var textos = new java.util.LinkedHashMap<String, String>();
+            textos.put("zancadeitor-registro-7", JsonRunning.aJson(nuevo));
+            // el mismo ciclo, exportado antes que el anterior: se saltea
+            textos.put("zancadeitor-registro-7b", JsonRunning.aJson(viejo));
+            textos.put("zancadeitor-registro-9", "esto no es json");
+
+            var res = IntercambioArchivos.importarDeTextos(textos, repo);
+
+            assertEquals(3, res.size());
+            assertEquals(1, res.get(0).importacion().total());
+            assertEquals(null, res.get(0).omitido());
+            assertTrue(res.get(1).omitido().contains("más viejo"), res.get(1).omitido());
+            assertEquals(null, res.get(1).importacion());
+            assertTrue(res.get(2).omitido().startsWith("no sirve"), res.get(2).omitido());
+            assertEquals(1, contar(db));
+
+            // otra vez lo mismo: ya estaba importado
+            var segunda = IntercambioArchivos.importarDeTextos(java.util.Map.of("zancadeitor-registro-7",
+                    textos.get("zancadeitor-registro-7")), repo);
+            assertEquals("ya estaba importado", segunda.get(0).omitido());
+        }
+    }
+
     private static int contar(Database db) throws Exception {
         try (var st = db.conexion().createStatement(); var rs = st.executeQuery("SELECT COUNT(*) FROM salida_hecha")) {
             rs.next();

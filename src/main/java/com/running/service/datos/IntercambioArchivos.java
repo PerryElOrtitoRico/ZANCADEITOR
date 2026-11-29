@@ -80,6 +80,14 @@ public final class IntercambioArchivos {
         }
     }
 
+    /** Prefijo de los registros que el celular sube al buzón del Panel: {@code zancadeitor-registro-<cicloId>}. */
+    public static final String PREFIJO_REGISTRO_BUZON = "zancadeitor-registro-";
+
+    /** Nombre del plan en el buzón del Panel: {@code zancadeitor-plan-<cicloId>}. */
+    public static String nombrePlanBuzon(long cicloId) {
+        return "zancadeitor-plan-" + cicloId;
+    }
+
     private IntercambioArchivos() {}
 
     /** Escribe el plan para el celular ({@code running-plan}). */
@@ -101,9 +109,53 @@ public final class IntercambioArchivos {
         } catch (IOException e) {
             throw new IllegalArgumentException("No se pudo leer el archivo " + origen + ".", e);
         }
+        return leerRegistro(texto);
+    }
+
+    /** Lee y valida el texto de un {@code running-registro} (por ejemplo el que bajó del Panel). */
+    public static RegistroArchivo leerRegistro(String texto) {
         RegistroArchivo registro = JsonRunning.registroDeJson(texto);
-        for (SalidaRegistro s : registro.salidas()) validar(s);
+        validar(registro);
         return registro;
+    }
+
+    /** Comprueba que cada salida del registro tenga id y una fecha de inicio válida. */
+    public static void validar(RegistroArchivo registro) {
+        for (SalidaRegistro s : registro.salidas()) validar(s);
+    }
+
+    /**
+     * Lo que pasó con un archivo traído del celular: {@code importacion} si se importó; si no, {@code omitido} dice por
+     * qué (exactamente uno de los dos es no nulo).
+     */
+    public record Traido(String nombre, Importacion importacion, String omitido) {}
+
+    /**
+     * Importa los registros ya bajados (nombre → JSON). Saltea, sin tocar nada, los que no sirven y los más viejos que el
+     * último importado de su ciclo. Un error de la base corta y se propaga.
+     */
+    public static List<Traido> importarDeTextos(java.util.Map<String, String> textos, RegistroRepo repo)
+            throws SQLException {
+        List<Traido> res = new ArrayList<>();
+        for (var e : textos.entrySet()) {
+            RegistroArchivo registro;
+            try {
+                registro = leerRegistro(e.getValue());
+            } catch (IllegalArgumentException ex) {
+                res.add(new Traido(e.getKey(), null, "no sirve: " + ex.getMessage()));
+                continue;
+            }
+            if (repo.esMasViejoQueElImportado(registro)) {
+                res.add(new Traido(e.getKey(), null, "es más viejo que el último importado"));
+                continue;
+            }
+            if (repo.yaImportado(registro)) {
+                res.add(new Traido(e.getKey(), null, "ya estaba importado"));
+                continue;
+            }
+            res.add(new Traido(e.getKey(), importarRegistro(registro, repo), null));
+        }
+        return res;
     }
 
     /** Agrega a la base un registro ya leído con {@link #leerRegistro}. */

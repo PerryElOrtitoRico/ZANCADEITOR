@@ -180,8 +180,11 @@ final class PlanPanel extends JPanel implements Recargable {
         botonPlanCelular.addActionListener(e -> planAlCelular());
         JButton importar = new JButton("Importar registro");
         importar.addActionListener(e -> importarRegistro());
+        JButton traer = new JButton("Traer del celular");
+        traer.addActionListener(e -> traerDelCelular(false));
         fila2.add(botonPlanCelular);
         fila2.add(importar);
+        fila2.add(traer);
         botonPdf.addActionListener(e -> planEnPdf());
         fila2.add(botonPdf);
         p.add(fila1);
@@ -239,7 +242,14 @@ final class PlanPanel extends JPanel implements Recargable {
     @Override
     public void recargar() {
         recargar(false);
+        if (!traidoAlAbrir) {
+            traidoAlAbrir = true;
+            traerDelCelular(true);
+        }
     }
+
+    /** Se mira el buzón del Panel solo la primera vez que se abre la pestaña; después, con el botón. */
+    private boolean traidoAlAbrir;
 
     /** Vuelve a leer los ciclos. Conserva el ciclo y la semana elegidos; la primera vez abre el último ciclo. */
     private void recargar(boolean primera) {
@@ -476,11 +486,79 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             Path destino = elegirArchivoParaGuardar("running-plan-c" + cicloId + ".json", "JSON", "json");
             if (destino == null) return;
-            IntercambioArchivos.exportarPlan(cicloId, plan, zonasDelPlan(corredorRepo.cargar()), destino);
+            var zonas = zonasDelPlan(corredorRepo.cargar());
+            IntercambioArchivos.exportarPlan(cicloId, plan, zonas, destino);
+            String enPanel = subirPlanAlPanel(zonas);
             estado.accept("Plan guardado en " + destino);
-            Avisos.info(this, "Plan al celular", "Listo. Pasá el archivo al celular:\n" + destino);
+            Avisos.info(this, "Plan al celular", "Listo. Pasá el archivo al celular:\n" + destino + enPanel);
         } catch (SQLException | RuntimeException e) {
             Avisos.error(this, "No se pudo guardar el plan", e);
+        }
+    }
+
+    /** Deja el plan en el buzón del Panel para que el celular lo baje solo; devuelve el texto para el aviso (vacío si no hay Panel). */
+    private String subirPlanAlPanel(java.util.List<com.running.model.Zona> zonas) {
+        try {
+            ConexionPanel conexion = panel.get();
+            if (conexion == null || !conexion.activo()) return "";
+            String json = com.running.registro.JsonRunning.aJson(ArmadorPlan.armar(cicloId, plan, zonas));
+            return conexion.subirArchivo(IntercambioArchivos.nombrePlanBuzon(cicloId), json)
+                    ? "\nTambién quedó en el Panel para el celular."
+                    : "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+        } catch (RuntimeException e) {
+            return "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+        }
+    }
+
+    /**
+     * Baja del Panel los registros que subió el celular y los importa (salteando los viejos y los ya importados). Con
+     * {@code silencioso} solo avisa en la barra de estado y solo si importó algo; si no, muestra el mismo mensaje que
+     * «Importar registro».
+     */
+    private void traerDelCelular(boolean silencioso) {
+        ConexionPanel conexion = panel.get();
+        if (conexion == null || !conexion.activo()) {
+            if (!silencioso) {
+                Avisos.info(this, "Traer del celular", "El Panel no está activo: configurá la conexión en el menú Panel.");
+            }
+            return;
+        }
+        new Thread(() -> {
+            var textos = new java.util.LinkedHashMap<String, String>();
+            try {
+                for (var f : conexion.listarArchivos(IntercambioArchivos.PREFIJO_REGISTRO_BUZON)) {
+                    conexion.bajarArchivo(f.nombre()).ifPresent(texto -> textos.put(f.nombre(), texto));
+                }
+            } catch (RuntimeException e) {
+                textos.clear();
+            }
+            javax.swing.SwingUtilities.invokeLater(() -> importarTraidos(textos, silencioso));
+        }, "traer-del-celular").start();
+    }
+
+    private void importarTraidos(java.util.Map<String, String> textos, boolean silencioso) {
+        try {
+            var traidos = IntercambioArchivos.importarDeTextos(textos, registroRepo);
+            var lineas = new java.util.ArrayList<String>();
+            boolean importo = false;
+            for (var t : traidos) {
+                if (t.importacion() != null) {
+                    importo = true;
+                    lineas.add(t.importacion().mensaje() + enviarAlPanel(t.importacion()));
+                } else if (!"ya estaba importado".equals(t.omitido())) {
+                    lineas.add(t.nombre() + ": " + t.omitido() + ".");
+                }
+            }
+            if (silencioso && !importo) return;
+            String aviso = lineas.isEmpty() ? "No hay registros nuevos del celular en el Panel." : String.join("\n", lineas);
+            estado.accept(aviso.replace('\n', ' '));
+            if (!silencioso) Avisos.info(this, "Traer del celular", aviso);
+            if (importo) {
+                analizar();
+                mostrarPlan(Math.max(0, tablaSemanas.getSelectedRow()));
+            }
+        } catch (SQLException | RuntimeException e) {
+            if (!silencioso) Avisos.error(this, "No se pudo importar lo del celular", e);
         }
     }
 
