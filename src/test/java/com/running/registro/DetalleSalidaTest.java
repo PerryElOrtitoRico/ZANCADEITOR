@@ -1,4 +1,4 @@
-package com.running.panel;
+package com.running.registro;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.running.registro.AnotacionSesion;
-import com.running.registro.SalidaRegistro;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
