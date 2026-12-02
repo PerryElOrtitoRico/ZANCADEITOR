@@ -17,4 +17,7 @@
     <color name="secundario">#636366</color>
     <color name="error">#D70015</color>
     <color name="sobre_error">#FFFFFF</color>
+
+    <!-- Fondo del ícono de la app (fijo: no cambia con el modo oscuro) -->
+    <color name="icono_fondo">#34C759</color>
 </resources>
