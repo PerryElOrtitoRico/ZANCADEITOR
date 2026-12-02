@@ -12,7 +12,7 @@ Pedido de Franco: dejar de usar RunnerUp y que el celular de ZANCADEITOR grabe l
 | Licencia | **Código propio**, tomando solo ideas de RunnerUp. La licencia no cambia. |
 | Voz | **Nada de «vas lento/rápido».** Los avisos son configurables: **cada cuánto** y **qué datos** dice (ritmo, velocidad, tiempo, distancia, etc.). |
 
-Rama: `feature/grabar-salidas` desde `feature/plan-que-se-adapta` (la cadena sigue sin mergear). Commits sin firma, sin push.
+Rama: `feature/grabar-salidas` desde `feature/interfaz-francos` (que sale de `feature/plan-que-se-adapta`; la cadena sigue sin mergear). Commits sin firma, sin push.
 
 ## Licencia y RunnerUp
 
