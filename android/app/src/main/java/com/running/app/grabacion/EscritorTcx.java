@@ -6,7 +6,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 
-/** Arma el TCX de una salida grabada: una vuelta por km con todos sus puntos, como lo lee {@code LectorTcx}. */
+/**
+ * Arma el TCX de una salida grabada: cada vuelta (por km o por paso de la guía) con todos sus puntos, como lo lee
+ * {@code LectorTcx}. Las pausas de la guía van con {@code Intensity} Resting.
+ */
 public final class EscritorTcx {
 
     private EscritorTcx() {}
@@ -30,7 +33,8 @@ public final class EscritorTcx {
                 x.append("<AverageHeartRateBpm><Value>").append(media).append("</Value></AverageHeartRateBpm>\n")
                         .append("<MaximumHeartRateBpm><Value>").append(v.fcMaxima()).append("</Value></MaximumHeartRateBpm>\n");
             }
-            x.append("<Intensity>Active</Intensity><TriggerMethod>Distance</TriggerMethod>\n<Track>\n");
+            x.append("<Intensity>").append(v.descanso() ? "Resting" : "Active").append("</Intensity><TriggerMethod>")
+                    .append(r.porKm() ? "Distance" : "Manual").append("</TriggerMethod>\n<Track>\n");
             for (Recorrido.Marca m : v.marcas()) {
                 PuntoGps p = m.punto();
                 x.append("<Trackpoint><Time>").append(hora(p.ms())).append("</Time>")

@@ -193,11 +193,12 @@ public class GrabacionService extends Service implements LocationListener {
     void empezar() {
         if (empezada) return;
         try {
-            diario.empezar(cicloId, idSesion);
+            diario.empezar(cicloId, idSesion, guia.porBloques());
         } catch (IOException e) {
             error = "No se puede escribir la grabación: " + e.getMessage();
             return;
         }
+        if (guia.porBloques()) recorrido.cortarPorBloques();
         empezada = true;
         hablar("Empezamos");
         evaluar(System.currentTimeMillis());
@@ -341,6 +342,11 @@ public class GrabacionService extends Service implements LocationListener {
         if (!empezada) return;
         double seg = recorrido.segundos(ahoraMs);
         String paso = guia.avanzar(seg, recorrido.metros());
+        if (paso != null && !recorrido.porKm()) {
+            boolean descanso = guia.enPausa();
+            recorrido.cortarVuelta(descanso);
+            anotar(() -> diario.vuelta(descanso));
+        }
         if (paso != null && config.cambioDeBloque()) hablar(paso);
         if (recorrido.pausado()) return;
         String aviso = avisos.avanzar(recorrido, seg, fc());

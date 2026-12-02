@@ -12,8 +12,9 @@ import java.util.Locale;
 
 /**
  * La grabación en curso escrita punto a punto en disco, para no perderla si Android cierra la app a mitad. Primera
- * línea {@code S,<ciclo>,<sesión o ->}; después {@code P,ms,lat,lon,altura,precisión,fc} (vacío lo que falta),
- * {@code PAUSA} y {@code SEGUIR}. Una línea cortada al final (la app murió escribiéndola) se ignora.
+ * línea {@code S,<ciclo>,<sesión o ->[,B]} (B: vueltas por bloque); después {@code P,ms,lat,lon,altura,precisión,fc}
+ * (vacío lo que falta), {@code PAUSA}, {@code SEGUIR} y {@code V,0|1} (vuelta cortada por la guía; 1 si la que sigue es
+ * descanso). Una línea cortada al final (la app murió escribiéndola) se ignora.
  */
 public final class DiarioGrabacion {
 
@@ -32,10 +33,10 @@ public final class DiarioGrabacion {
     }
 
     /** Empieza un diario nuevo (pisa el anterior). */
-    public void empezar(long cicloId, String idSesion) throws IOException {
+    public void empezar(long cicloId, String idSesion, boolean porBloques) throws IOException {
         cerrar();
         salida = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(archivo, false), StandardCharsets.UTF_8));
-        escribir("S," + cicloId + "," + (idSesion == null ? "-" : idSesion));
+        escribir("S," + cicloId + "," + (idSesion == null ? "-" : idSesion) + (porBloques ? ",B" : ""));
     }
 
     /** Sigue escribiendo en un diario existente (después de rearmarlo). */
@@ -49,6 +50,10 @@ public final class DiarioGrabacion {
         escribir(String.format(Locale.ROOT, "P,%d,%.7f,%.7f,%s,%.1f,%s", p.ms(), p.lat(), p.lon(),
                 p.altura() == null ? "" : String.format(Locale.ROOT, "%.1f", p.altura()), p.precision(),
                 p.fc() == null ? "" : p.fc().toString()));
+    }
+
+    public void vuelta(boolean descansoSiguiente) throws IOException {
+        escribir("V," + (descansoSiguiente ? 1 : 0));
     }
 
     public void pausa() throws IOException {
@@ -93,9 +98,12 @@ public final class DiarioGrabacion {
         for (String l : lineas) {
             String[] c = l.split(",", -1);
             try {
-                if (c[0].equals("S") && c.length == 3) {
+                if (c[0].equals("S") && (c.length == 3 || c.length == 4)) {
                     ciclo = Long.parseLong(c[1]);
                     sesion = c[2].equals("-") ? null : c[2];
+                    if (c.length == 4 && c[3].equals("B")) r.cortarPorBloques();
+                } else if (l.equals("V,0") || l.equals("V,1")) {
+                    r.cortarVuelta(l.equals("V,1"));
                 } else if (c[0].equals("P") && c.length == 7) {
                     r.agregar(new PuntoGps(Long.parseLong(c[1]), Double.parseDouble(c[2]), Double.parseDouble(c[3]),
                             c[4].isEmpty() ? null : Double.parseDouble(c[4]), Float.parseFloat(c[5]),

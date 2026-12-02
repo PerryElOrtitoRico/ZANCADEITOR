@@ -3,9 +3,12 @@ package com.running.app.grabacion;
 import static com.running.app.grabacion.RecorridoTest.punto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.running.registro.ActividadTcx;
 import com.running.registro.BloquePlan;
+import com.running.registro.LectorTcx;
 import com.running.registro.SesionPlan;
 import java.io.File;
 import java.nio.file.Files;
@@ -96,7 +99,7 @@ class GuiaYAvisosTest {
     void elDiarioSeRearma(@TempDir Path dir) throws Exception {
         File f = dir.resolve("grabacion.txt").toFile();
         DiarioGrabacion d = new DiarioGrabacion(f);
-        d.empezar(7, "c7-s1-d2");
+        d.empezar(7, "c7-s1-d2", false);
         Recorrido original = new Recorrido();
         for (int s = 0; s <= 200; s++) {
             PuntoGps p = punto(s, s * 3.0, s % 2 == 0 ? 150 : null);
@@ -132,5 +135,53 @@ class GuiaYAvisosTest {
         assertEquals(11, p.size());
         assertEquals(-34.6, p.get(0)[0], 1e-6);
         assertEquals(-58.4, p.get(0)[1], 1e-6);
+    }
+
+    @Test
+    void conBloquesCortaUnaVueltaPorPasoYLaLargaPorKm(@TempDir Path dir) throws Exception {
+        GuiaSesion g = new GuiaSesion(sesion());
+        assertTrue(g.porBloques());
+        SesionPlan s = sesion();
+        SesionPlan larga = new SesionPlan(s.id(), 1, 1, "LARGA", null, "LARGA", 1, 90, 15, List.of(
+                new BloquePlan(2, 30.0, null, 1, null, null, 370, 400, null, null),
+                new BloquePlan(2, 60.0, null, 1, null, null, 370, 400, null, null)));
+        assertFalse(new GuiaSesion(larga).porBloques());
+        assertFalse(new GuiaSesion(null).porBloques());
+
+        // Lo que hace el servicio: la guía avanza y, si cambia de paso, corta la vuelta (y lo anota en el diario)
+        File f = dir.resolve("grabacion.txt").toFile();
+        DiarioGrabacion d = new DiarioGrabacion(f);
+        d.empezar(7, s.id(), true);
+        Recorrido r = new Recorrido();
+        r.cortarPorBloques();
+        for (int t = 0; t <= 2000; t++) {
+            PuntoGps p = punto(t, t * 3.0, null);
+            if (r.agregar(p)) d.punto(p);
+            if (g.avanzar(r.segundos(), r.metros()) != null) {
+                r.cortarVuelta(g.enPausa());
+                d.vuelta(g.enPausa());
+            }
+        }
+        d.cerrar();
+        // 10 min, 1 km, pausa 2 min, 1 km, pausa, 1 km y lo que se corrió después de la sesión
+        List<Recorrido.Vuelta> v = r.vueltas();
+        assertEquals(7, v.size());
+        assertEquals(600, v.get(0).segundos(), 1);
+        assertEquals(1000, v.get(1).metros(), 3);
+        assertEquals(120, v.get(2).segundos(), 1);
+        assertTrue(v.get(2).descanso());
+        assertFalse(v.get(3).descanso());
+        assertTrue(v.get(4).descanso());
+        assertFalse(v.get(6).descanso());
+
+        ActividadTcx a = LectorTcx.leer(EscritorTcx.escribir(r));
+        assertEquals(7, a.detalle().vueltas().size());
+        assertEquals("Resting", a.detalle().vueltas().get(2).intensidad());
+        assertEquals("Active", a.detalle().vueltas().get(3).intensidad());
+
+        Recorrido rearmado = new DiarioGrabacion(f).leer().recorrido();
+        assertFalse(rearmado.porKm());
+        assertEquals(7, rearmado.vueltas().size());
+        assertTrue(rearmado.vueltas().get(4).descanso());
     }
 }

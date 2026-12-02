@@ -16,6 +16,7 @@ public final class GuiaSesion {
 
     private final List<Paso> pasos;
     private final int deTrabajo;
+    private final boolean porBloques;
     private int actual = -1;
     private double segInicio;
     private double mInicio;
@@ -26,6 +27,18 @@ public final class GuiaSesion {
         int n = 0;
         for (Paso p : pasos) if (!p.pausa()) n++;
         deTrabajo = n;
+        // La larga se mira por km; las que tienen bloques (intervalos, tempo, incrementos), por paso
+        porBloques = pasos.size() > 1 && !"LARGA".equals(sesion.tipo());
+    }
+
+    /** true si las vueltas se cortan en cada paso de la guía en vez de cada km. */
+    public boolean porBloques() {
+        return porBloques;
+    }
+
+    /** true si el paso en curso es una pausa (false antes de empezar o con la sesión completa). */
+    public boolean enPausa() {
+        return actual >= 0 && !completa && pasos.get(actual).pausa();
     }
 
     static List<Paso> expandir(SesionPlan sesion) {

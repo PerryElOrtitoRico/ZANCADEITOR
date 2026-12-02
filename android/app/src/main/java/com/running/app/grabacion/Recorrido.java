@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Lo grabado de una salida: los puntos aceptados con su distancia y tiempo en movimiento acumulados, las pausas y las
- * vueltas de 1 km. Los puntos imprecisos y los saltos imposibles se descartan; en pausa no se suma nada y, al seguir,
+ * vueltas (de 1 km, o una por paso de la guía si la sesión tiene bloques). Los puntos imprecisos y los saltos imposibles se descartan; en pausa no se suma nada y, al seguir,
  * el primer punto solo marca desde dónde se sigue.
  */
 public final class Recorrido {
@@ -20,8 +20,8 @@ public final class Recorrido {
     /** Un punto aceptado con lo acumulado hasta él. */
     public record Marca(PuntoGps punto, double metros, double segundos) {}
 
-    /** Una vuelta: sus puntos, desde el primero hasta el que cerró la vuelta. */
-    public record Vuelta(List<Marca> marcas, double segundos, double metros) {
+    /** Una vuelta: sus puntos, desde el primero hasta el que cerró la vuelta. {@code descanso}: fue una pausa de la guía. */
+    public record Vuelta(List<Marca> marcas, double segundos, double metros, boolean descanso) {
         public Integer fcMedia() {
             double suma = 0;
             int n = 0;
@@ -47,6 +47,10 @@ public final class Recorrido {
     private final List<Marca> marcas = new ArrayList<>();
     /** Índices de {@link #marcas} donde termina cada vuelta cerrada (incluido). */
     private final List<Integer> finesDeVuelta = new ArrayList<>();
+    /** Si cada vuelta cerrada fue de descanso (paralela a {@link #finesDeVuelta}). */
+    private final List<Boolean> descansos = new ArrayList<>();
+    private boolean porKm = true;
+    private boolean enDescanso;
     private PuntoGps ultimo;
     private double metros;
     private double segundos;
@@ -72,8 +76,33 @@ public final class Recorrido {
         ultimo = p;
         marcas.add(new Marca(p, metros, segundos));
         int cerradas = finesDeVuelta.size();
-        if (metros >= (cerradas + 1) * (double) METROS_VUELTA) finesDeVuelta.add(marcas.size() - 1);
+        if (porKm && metros >= (cerradas + 1) * (double) METROS_VUELTA) {
+            finesDeVuelta.add(marcas.size() - 1);
+            descansos.add(false);
+        }
         return true;
+    }
+
+    /** Las vueltas dejan de cortarse por km: las corta {@link #cortarVuelta} (la guía, al cambiar de paso). */
+    public void cortarPorBloques() {
+        porKm = false;
+    }
+
+    public boolean porKm() {
+        return porKm;
+    }
+
+    /**
+     * Cierra la vuelta en curso en el último punto, si tuvo tiempo en movimiento, y la que sigue es de descanso o no.
+     */
+    public void cortarVuelta(boolean descansoSiguiente) {
+        int fin = marcas.size() - 1;
+        double s0 = finesDeVuelta.isEmpty() ? 0 : marcas.get(finesDeVuelta.get(finesDeVuelta.size() - 1)).segundos();
+        if (fin >= 0 && marcas.get(fin).segundos() > s0) {
+            finesDeVuelta.add(fin);
+            descansos.add(enDescanso);
+        }
+        enDescanso = descansoSiguiente;
     }
 
     public void pausar() {
@@ -123,9 +152,11 @@ public final class Recorrido {
         int desde = 0;
         double m0 = 0;
         double s0 = 0;
-        for (int fin : finesDeVuelta) {
+        for (int i = 0; i < finesDeVuelta.size(); i++) {
+            int fin = finesDeVuelta.get(i);
             Marca f = marcas.get(fin);
-            res.add(new Vuelta(List.copyOf(marcas.subList(desde, fin + 1)), f.segundos() - s0, f.metros() - m0));
+            res.add(new Vuelta(List.copyOf(marcas.subList(desde, fin + 1)), f.segundos() - s0, f.metros() - m0,
+                    descansos.get(i)));
             desde = fin + 1;
             m0 = f.metros();
             s0 = f.segundos();
@@ -133,13 +164,14 @@ public final class Recorrido {
         if (desde < marcas.size()) {
             Marca f = marcas.get(marcas.size() - 1);
             if (f.segundos() - s0 > 0 || f.metros() - m0 > 0 || res.isEmpty()) {
-                res.add(new Vuelta(List.copyOf(marcas.subList(desde, marcas.size())), f.segundos() - s0, f.metros() - m0));
+                res.add(new Vuelta(List.copyOf(marcas.subList(desde, marcas.size())), f.segundos() - s0, f.metros() - m0,
+                        enDescanso));
             } else {
                 // Puntos sin avance después de la última vuelta (por ejemplo al seguir de una pausa): van a la anterior
                 Vuelta prev = res.remove(res.size() - 1);
                 List<Marca> todas = new ArrayList<>(prev.marcas());
                 todas.addAll(marcas.subList(desde, marcas.size()));
-                res.add(new Vuelta(List.copyOf(todas), prev.segundos(), prev.metros()));
+                res.add(new Vuelta(List.copyOf(todas), prev.segundos(), prev.metros(), prev.descanso()));
             }
         }
         return res;
