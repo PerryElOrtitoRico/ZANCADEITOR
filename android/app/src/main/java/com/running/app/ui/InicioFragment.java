@@ -341,7 +341,7 @@ public class InicioFragment extends Fragment {
         return a == null ? null : a.comoLlegue();
     }
 
-    /** Tabla Fecha | Distancia | Tiempo | Ritmo | FC | Empecé | Terminé con las salidas ya anotadas del plan. */
+    /** Tabla Fecha | Dist. | Tiempo | Ritmo | FC | Inicio | Fin con las salidas ya anotadas del plan. */
     private void dibujarTabla(PlanArchivo plan) {
         tabla.removeAllViews();
         List<SalidaRegistro> salidas;
@@ -357,12 +357,15 @@ public class InicioFragment extends Fragment {
         salidas.sort(Comparator.comparing(SalidaRegistro::inicio));
         tituloTabla.setText("Sesiones anotadas: " + salidas.size()
                 + (salidas.isEmpty() ? "" : " (tocá una para corregirla o borrarla)"));
-        tabla.addView(fila(true, "Fecha", "Distancia", "Tiempo", "Ritmo", "FC", "Empecé", "Terminé"));
+        tabla.addView(fila(true, "Fecha", "Dist.", "Tiempo", "Ritmo", "FC", "Inicio", "Fin"));
         for (SalidaRegistro s : salidas) {
             TableRow f = fila(false, TextosSesion.fechaCorta(s.inicio()), TextosSesion.km(s.metros()),
                     TextosSesion.tiempo(s.segundos()), TextosSesion.ritmo(s.segundos(), s.metros()),
                     s.fcMedia() == null ? "—" : String.valueOf(s.fcMedia()), EscalasSesion.corto(llegada(registro, s)),
                     EscalasSesion.corto(s.comoTermine()));
+            // Fila alternada pareja: el fondo va en la fila entera, no en cada celda
+            if (tabla.getChildCount() % 2 == 0) f.setBackgroundResource(R.color.fila_alternada);
+            f.setMinimumHeight(dp(48));
             f.setOnClickListener(x -> elegirAccion(plan, s));
             tabla.addView(f);
         }
@@ -422,11 +425,13 @@ public class InicioFragment extends Fragment {
             c.setText(t);
             c.setGravity(Gravity.CENTER);
             c.setTextSize(13);
-            c.setPadding(dp(4), dp(8), dp(4), dp(8));
-            c.setTextColor(requireContext().getColor(R.color.texto));
-            c.setBackgroundResource(encabezado ? R.drawable.celda_encabezado : R.drawable.celda);
+            // Un renglón: si no entra, la tabla se desplaza en horizontal en vez de cortar palabras
+            c.setSingleLine(true);
+            c.setPadding(dp(8), dp(10), dp(8), dp(10));
+            c.setTextColor(requireContext().getColor(encabezado ? R.color.secundario : R.color.texto));
             if (encabezado) c.setTypeface(c.getTypeface(), android.graphics.Typeface.BOLD);
-            fila.addView(c, new TableRow.LayoutParams(0, TableRow.LayoutParams.WRAP_CONTENT, 1f));
+            fila.addView(c, new TableRow.LayoutParams(TableRow.LayoutParams.WRAP_CONTENT,
+                    TableRow.LayoutParams.MATCH_PARENT));
         }
         return fila;
     }
