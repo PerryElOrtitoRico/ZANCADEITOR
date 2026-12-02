@@ -59,6 +59,8 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
     implementation 'com.google.code.gson:gson:2.10.1'
+    // Mapa del recorrido de las salidas grabadas (OpenStreetMap, Apache 2.0)
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'

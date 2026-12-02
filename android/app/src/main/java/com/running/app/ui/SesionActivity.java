@@ -101,6 +101,15 @@ public class SesionActivity extends AppCompatActivity {
         comoEmpece.setAdapter(adaptador(EscalasSesion.textosLlegada("Sin anotar")));
         comoTermine.setAdapter(adaptador(EscalasSesion.textosFinal("Sin anotar")));
         findViewById(R.id.cargar_mi_fitness).setOnClickListener(v -> selector.launch(new String[]{"*/*"}));
+        findViewById(R.id.grabar_sesion).setOnClickListener(v -> {
+            guardarAnotacion();
+            Long activo = App.almacen().activo();
+            if (activo == null || activo != plan.cicloId()) {
+                Dialogos.aviso(this, "Plan no activo", "Activá este plan en Planes para grabar sus sesiones.");
+                return;
+            }
+            startActivity(new Intent(this, GrabarActivity.class).putExtra(GrabarActivity.EXTRA_SESION, sesion.id()));
+        });
 
         RegistroArchivo registro = registro();
         if (registro == null) {

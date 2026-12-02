@@ -88,6 +88,14 @@
                 android:text="Abrir sesión" />
 
             <Button
+                android:id="@+id/grabar_salida"
+                style="@style/Running.Boton.Principal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Grabar salida libre" />
+
+            <Button
                 android:id="@+id/cargar_tcx"
                 style="@style/Running.Boton.Principal"
                 android:layout_width="match_parent"

@@ -54,6 +54,10 @@ public class ExportarFragment extends Fragment {
     private final ActivityResultLauncher<Uri> elegirCarpeta =
             registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::alElegirCarpeta);
 
+    private AjustesGrabacion ajustesGrabacion;
+    private final ActivityResultLauncher<String[]> permisosBanda = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(), r -> ajustesGrabacion.alResponderPermisos());
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup contenedor, @Nullable Bundle estado) {
@@ -70,6 +74,10 @@ public class ExportarFragment extends Fragment {
         panelToken.setHint(App.almacen().panelToken() == null ? "Token" : "Token guardado (dejalo vacío para conservarlo)");
         v.findViewById(R.id.panel_probar).setOnClickListener(x -> probarPanel());
         v.findViewById(R.id.panel_guardar).setOnClickListener(x -> guardarPanel());
+        ajustesGrabacion = new AjustesGrabacion(this, v.findViewById(R.id.resumen_voz), v.findViewById(R.id.banda_fc),
+                permisosBanda);
+        v.findViewById(R.id.configurar_voz).setOnClickListener(x -> ajustesGrabacion.configurarVoz());
+        v.findViewById(R.id.buscar_banda).setOnClickListener(x -> ajustesGrabacion.buscarBanda());
         return v;
     }
 
@@ -78,6 +86,7 @@ public class ExportarFragment extends Fragment {
         super.onResume();
         String carpeta = App.almacen().carpetaRunnerUp();
         carpetaRunnerUp.setText(carpeta == null ? "Sin elegir" : nombreCarpeta(Uri.parse(carpeta)));
+        ajustesGrabacion.mostrar();
         PlanArchivo plan = planActivo();
         if (plan == null) {
             info.setText("Cargá un plan en la pestaña Planes");

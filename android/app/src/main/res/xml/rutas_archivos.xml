@@ -2,4 +2,6 @@
 <!-- Carpeta temporal donde se arma el registro para compartirlo -->
 <paths>
     <cache-path name="exportados" path="exportados/" />
+    <!-- TCX grabados por la app: para cargarlos y compartirlos -->
+    <files-path name="grabaciones" path="grabaciones/" />
 </paths>

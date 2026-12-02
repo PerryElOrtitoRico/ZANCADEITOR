@@ -108,6 +108,8 @@ public class InicioFragment extends Fragment {
             if (posicion < dias.size()) sesionSel = dias.get(posicion).id();
         }));
         v.findViewById(R.id.abrir_sesion).setOnClickListener(x -> abrirSesion());
+        v.findViewById(R.id.grabar_salida).setOnClickListener(x -> startActivity(
+                new Intent(requireContext(), GrabarActivity.class)));
         v.findViewById(R.id.cargar_tcx).setOnClickListener(x -> selector.launch(new String[]{"*/*"}));
         v.findViewById(R.id.cargar_a_mano).setOnClickListener(x -> startActivity(
                 new Intent(requireContext(), CargarSalidaActivity.class).putExtra(CargarSalidaActivity.EXTRA_MANUAL, true)));
@@ -148,7 +150,43 @@ public class InicioFragment extends Fragment {
     public void onResume() {
         super.onResume();
         recargar();
+        revisarGrabacion();
         revisarRunnerUp();
+    }
+
+    private boolean preguntandoGrabacion;
+
+    /** Si quedó una grabación a medias (Android cerró la app), ofrece seguirla, terminarla o descartarla. */
+    private void revisarGrabacion() {
+        com.running.app.grabacion.DiarioGrabacion diario =
+                new com.running.app.grabacion.DiarioGrabacion(App.almacen().archivoDiario());
+        if (preguntandoGrabacion || GrabacionService.actual() != null || !diario.existe()) return;
+        preguntandoGrabacion = true;
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Grabación sin terminar")
+                .setMessage("La app se cerró mientras grababas una salida. Lo grabado hasta ese momento está guardado.")
+                .setPositiveButton("Seguir grabando", (d, w) -> startActivity(new Intent(requireContext(),
+                        GrabarActivity.class).putExtra(GrabarActivity.EXTRA_RECUPERAR, true)))
+                .setNegativeButton("Terminar y cargar", (d, w) -> terminarGrabacion(diario))
+                .setNeutralButton("Descartar", (d, w) -> Dialogos.confirmar(requireContext(),
+                        "Se borra todo lo grabado de esa salida.", "Descartar", diario::borrar))
+                .setOnDismissListener(d -> preguntandoGrabacion = false)
+                .setCancelable(false).show();
+    }
+
+    private void terminarGrabacion(com.running.app.grabacion.DiarioGrabacion diario) {
+        try {
+            com.running.app.grabacion.DiarioGrabacion.Rearmado r = diario.leer();
+            if (r.recorrido().marcas().isEmpty()) {
+                diario.borrar();
+                Dialogos.aviso(requireContext(), "No se grabó nada", "La grabación no tenía ningún punto.");
+                return;
+            }
+            java.io.File tcx = Grabaciones.guardarTcx(r.recorrido());
+            diario.borrar();
+            startActivity(Grabaciones.cargar(requireContext(), tcx, r.idSesion()));
+        } catch (java.io.IOException | RuntimeException e) {
+            Dialogos.aviso(requireContext(), "No se pudo terminar la grabación", String.valueOf(e.getMessage()));
+        }
     }
 
     private boolean revisandoRunnerUp;
@@ -380,8 +418,16 @@ public class InicioFragment extends Fragment {
                 .setItems(acciones, (d, elegida) -> {
                     int cual = conDetalle ? elegida - 1 : elegida;
                     if (cual < 0) {
-                        new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(titulo)
-                                .setMessage(detalleConPlan(plan, salida)).setPositiveButton("Cerrar", null).show();
+                        java.io.File tcx = Grabaciones.de(salida);
+                        androidx.appcompat.app.AlertDialog.Builder b = new androidx.appcompat.app.AlertDialog.Builder(
+                                requireContext()).setTitle(titulo).setMessage(detalleConPlan(plan, salida))
+                                .setPositiveButton("Cerrar", null);
+                        if (tcx != null) {
+                            b.setNeutralButton("Ver recorrido", (x, y) -> startActivity(new Intent(requireContext(),
+                                    RecorridoActivity.class).putExtra(RecorridoActivity.EXTRA_ARCHIVO, tcx.getAbsolutePath())));
+                            b.setNegativeButton("Compartir TCX", (x, y) -> Grabaciones.compartir(requireContext(), tcx));
+                        }
+                        b.show();
                     } else if (cual == 0) {
                         startActivity(new Intent(requireContext(), CargarSalidaActivity.class)
                                 .putExtra(CargarSalidaActivity.EXTRA_CORREGIR, salida.id()));

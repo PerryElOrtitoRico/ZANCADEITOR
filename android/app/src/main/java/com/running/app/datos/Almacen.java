@@ -267,6 +267,65 @@ public class Almacen {
         guardarPreferencias(o);
     }
 
+    // ---------- grabación ----------
+
+    /** Carpeta de los TCX grabados por la app ({@code files/grabaciones}); la crea si no existe. */
+    public java.io.File carpetaGrabaciones() {
+        java.io.File f = raiz.resolve("grabaciones").toFile();
+        //noinspection ResultOfMethodCallIgnored
+        f.mkdirs();
+        return f;
+    }
+
+    /** El diario de la grabación en curso ({@code files/grabacion-en-curso.txt}). */
+    public java.io.File archivoDiario() {
+        return raiz.resolve("grabacion-en-curso.txt").toFile();
+    }
+
+    /** Qué dice la voz al grabar; la de por defecto si no se configuró o no se puede leer. */
+    public com.running.app.grabacion.ConfigVoz configVoz() {
+        JsonObject o = leerPreferencias();
+        try {
+            if (o.has("configVoz")) {
+                com.running.app.grabacion.ConfigVoz c = GSON.fromJson(o.get("configVoz"),
+                        com.running.app.grabacion.ConfigVoz.class);
+                if (c != null) return c;
+            }
+        } catch (RuntimeException ignorada) {
+            // configuración rota: vale la de por defecto
+        }
+        return com.running.app.grabacion.ConfigVoz.porDefecto();
+    }
+
+    public synchronized void configVoz(com.running.app.grabacion.ConfigVoz config) throws IOException {
+        JsonObject o = leerPreferencias();
+        o.add("configVoz", GSON.toJsonTree(config));
+        guardarPreferencias(o);
+    }
+
+    /** Dirección Bluetooth de la banda de FC elegida; null si no hay. */
+    public String bandaFc() {
+        return texto(leerPreferencias(), "bandaFc");
+    }
+
+    /** Nombre de la banda (para mostrar); null si no hay. */
+    public String nombreBandaFc() {
+        return texto(leerPreferencias(), "nombreBandaFc");
+    }
+
+    /** Guarda la banda; con {@code direccion} null la olvida. */
+    public synchronized void bandaFc(String direccion, String nombre) throws IOException {
+        JsonObject o = leerPreferencias();
+        if (direccion == null) {
+            o.remove("bandaFc");
+            o.remove("nombreBandaFc");
+        } else {
+            o.addProperty("bandaFc", direccion);
+            o.addProperty("nombreBandaFc", nombre);
+        }
+        guardarPreferencias(o);
+    }
+
     // ---------- RunnerUp ----------
 
     /** URI (texto) de la carpeta de RunnerUp elegida; null si no hay. */

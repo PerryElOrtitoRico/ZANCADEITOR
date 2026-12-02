@@ -42,6 +42,52 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
+        android:text="Avisos de voz al grabar" />
+
+    <TextView
+        android:id="@+id/resumen_voz"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/texto" />
+
+    <Button
+        android:id="@+id/configurar_voz"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Configurar avisos" />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Banda de FC" />
+
+    <TextView
+        android:id="@+id/banda_fc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/texto" />
+
+    <Button
+        android:id="@+id/buscar_banda"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Buscar banda" />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Una banda de pecho Bluetooth (con el estándar de FC). Prendela (ponétela) antes de buscar. Al grabar se conecta sola." />
+
+    <TextView
+        style="@style/Running.Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
         android:text="Carpeta de RunnerUp" />
 
     <TextView

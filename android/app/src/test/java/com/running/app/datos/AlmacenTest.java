@@ -199,4 +199,18 @@ class AlmacenTest {
         assertEquals("content://carpeta", otra.carpetaRunnerUp());
         assertEquals(java.util.Set.of("a.tcx|1", "b.tcx|2", "c.tcx|3"), otra.vistosRunnerUp());
     }
+
+    @Test
+    void configDeVozYBanda() throws Exception {
+        Almacen a = new Almacen(dir);
+        assertEquals(com.running.app.grabacion.ConfigVoz.porDefecto(), a.configVoz());
+        var c = new com.running.app.grabacion.ConfigVoz(null, 5,
+                java.util.List.of(com.running.app.grabacion.ConfigVoz.Dato.FC), false);
+        a.configVoz(c);
+        assertEquals(c, new Almacen(dir).configVoz());
+        a.bandaFc("AA:BB:CC:DD:EE:FF", "Banda");
+        assertEquals("AA:BB:CC:DD:EE:FF", new Almacen(dir).bandaFc());
+        a.bandaFc(null, null);
+        assertNull(new Almacen(dir).bandaFc());
+    }
 }

@@ -99,6 +99,14 @@
                 android:textSize="16sp" />
 
             <Button
+                android:id="@+id/grabar_sesion"
+                style="@style/Running.Boton.Principal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Grabar esta sesión" />
+
+            <Button
                 android:id="@+id/cargar_mi_fitness"
                 style="@style/Running.Boton.Principal"
                 android:layout_width="match_parent"
