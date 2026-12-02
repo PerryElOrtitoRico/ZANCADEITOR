@@ -127,7 +127,7 @@ final class CorredorPanel extends JPanel {
         JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         fila.add(new JLabel("FCU (opcional, solo como dato; lpm):"));
         fila.add(campoFcu);
-        avisoFcu.setForeground(Estilo.GRIS);
+        avisoFcu.setForeground(Estilo.gris());
         fila.add(avisoFcu);
         campoFcu.addActionListener(e -> aplicarFcu());
         campoFcu.addFocusListener(new java.awt.event.FocusAdapter() {
@@ -210,7 +210,7 @@ final class CorredorPanel extends JPanel {
         fila.add(new JLabel("Perfil de velocidad:"));
         comboPerfil.setSelectedIndex(perfil == PerfilVelocidad.SPEEDSTER ? 0 : 1);
         fila.add(comboPerfil);
-        origenRitmos.setForeground(Estilo.GRIS);
+        origenRitmos.setForeground(Estilo.gris());
         fila.add(origenRitmos);
         botonPdf.addActionListener(e -> cargarPdf());
         comboPerfil.addActionListener(e -> {
@@ -452,7 +452,7 @@ final class CorredorPanel extends JPanel {
 
     private static JLabel nota(String texto) {
         JLabel l = new JLabel(texto);
-        l.setForeground(Estilo.GRIS);
+        l.setForeground(Estilo.gris());
         l.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         return l;
     }

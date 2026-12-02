@@ -1,5 +1,6 @@
 package com.running.ui;
 
+import com.francos.ui.TemaFrancOS;
 import com.running.service.analisis.Marca;
 import com.running.service.calculo.EntradaCorredor;
 import java.awt.BasicStroke;
@@ -17,6 +18,7 @@ import java.util.Map;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.Axis;
 import org.jfree.chart.axis.CategoryLabelPositions;
 import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -32,14 +34,22 @@ import org.jfree.data.time.Day;
 import org.jfree.data.time.TimeSeries;
 import org.jfree.data.time.TimeSeriesCollection;
 
-/** Gráficos de JFreeChart con el estilo del programa: fondo blanco, grilla gris y series en grises. */
+/**
+ * Gráficos de JFreeChart con el tema de FrancOS, en claro u oscuro: fondo del contenido, líneas finas, la última
+ * serie (lo hecho) en verde y las anteriores en grises.
+ */
 final class Graficos {
 
-    /** Series en grises: el color queda para los discos y el foco, no para los datos. */
-    private static final Color[] GRISES = {new Color(0x8a8a8a), new Color(0x3a3a3a), new Color(0xc2c2c2),
-            new Color(0x5c5c5c), new Color(0xa3a3a3)};
-
     private Graficos() {}
+
+    /** Color de la serie {@code i} de {@code n}: la última en verde, las otras en grises que se alternan. */
+    static Color serie(int i, int n) {
+        if (i == n - 1) return Estilo.acento();
+        Color g = Estilo.gris();
+        Color f = Estilo.contenido();
+        return i % 2 == 0 ? g : new Color((g.getRed() + f.getRed()) / 2, (g.getGreen() + f.getGreen()) / 2,
+                (g.getBlue() + f.getBlue()) / 2);
+    }
 
     /** Barras agrupadas: una serie por entrada de {@code series}, con un valor por categoría. */
     static ChartPanel barras(String titulo, String ejeY, List<String> categorias, Map<String, double[]> series) {
@@ -108,13 +118,14 @@ final class Graficos {
         XYLineAndShapeRenderer r = (XYLineAndShapeRenderer) plot.getRenderer();
         r.setDefaultShapesVisible(true);
         for (int i = 0; i < series.size(); i++) {
-            r.setSeriesPaint(i, GRISES[i % GRISES.length]);
-            r.setSeriesStroke(i, new BasicStroke(1.6f));
+            r.setSeriesPaint(i, serie(i, series.size()));
+            r.setSeriesStroke(i, new BasicStroke(2f));
         }
-        plot.setBackgroundPaint(Estilo.PANEL);
-        plot.setDomainGridlinePaint(Estilo.GRILLA);
-        plot.setRangeGridlinePaint(Estilo.GRILLA);
-        plot.setOutlinePaint(Estilo.BORDE);
+        plot.setBackgroundPaint(Estilo.contenido());
+        plot.setDomainGridlinePaint(Estilo.linea());
+        plot.setRangeGridlinePaint(Estilo.linea());
+        plot.setOutlineVisible(false);
+        ejes(plot.getDomainAxis(), plot.getRangeAxis());
         base(chart);
         return panel(chart);
     }
@@ -131,22 +142,36 @@ final class Graficos {
     }
 
     private static void estilo(JFreeChart chart, CategoryPlot plot, boolean etiquetasInclinadas) {
-        plot.setBackgroundPaint(Estilo.PANEL);
-        plot.setRangeGridlinePaint(Estilo.GRILLA);
-        plot.setOutlinePaint(Estilo.BORDE);
-        for (int i = 0; i < plot.getDataset().getRowCount(); i++) {
-            plot.getRenderer().setSeriesPaint(i, GRISES[i % GRISES.length]);
-        }
+        plot.setBackgroundPaint(Estilo.contenido());
+        plot.setRangeGridlinePaint(Estilo.linea());
+        plot.setOutlineVisible(false);
+        int n = plot.getDataset().getRowCount();
+        for (int i = 0; i < n; i++) plot.getRenderer().setSeriesPaint(i, serie(i, n));
+        ejes(plot.getDomainAxis(), plot.getRangeAxis());
         if (etiquetasInclinadas) plot.getDomainAxis().setCategoryLabelPositions(CategoryLabelPositions.UP_45);
         base(chart);
     }
 
+    /** Rótulos y marcas de los ejes en los colores del tema (los de JFreeChart no se leen en oscuro). */
+    private static void ejes(Axis... ejes) {
+        for (Axis a : ejes) {
+            a.setLabelPaint(Estilo.gris());
+            a.setLabelFont(TemaFrancOS.letra(11f, Font.PLAIN));
+            a.setTickLabelPaint(Estilo.gris());
+            a.setTickLabelFont(TemaFrancOS.letra(11f, Font.PLAIN));
+            a.setAxisLinePaint(Estilo.linea());
+            a.setTickMarkPaint(Estilo.linea());
+        }
+    }
+
     private static void base(JFreeChart chart) {
-        chart.setBackgroundPaint(Estilo.PANEL);
-        chart.getTitle().setFont(chart.getTitle().getFont().deriveFont(Font.BOLD, 13f));
-        chart.getTitle().setPaint(Estilo.TEXTO);
+        chart.setBackgroundPaint(Estilo.contenido());
+        chart.getTitle().setFont(TemaFrancOS.letra(12.5f, Font.BOLD));
+        chart.getTitle().setPaint(Estilo.texto());
         if (chart.getLegend() != null) {
-            chart.getLegend().setBackgroundPaint(Estilo.PANEL);
+            chart.getLegend().setBackgroundPaint(Estilo.contenido());
+            chart.getLegend().setItemPaint(Estilo.texto());
+            chart.getLegend().setItemFont(TemaFrancOS.letra(11f, Font.PLAIN));
             chart.getLegend().setFrame(org.jfree.chart.block.BlockBorder.NONE);
         }
     }

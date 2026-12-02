@@ -1,5 +1,7 @@
 package com.running.ui;
 
+import com.francos.ui.EstadoVacio;
+import com.francos.ui.Recuadro;
 import com.running.model.Corredor;
 import com.running.model.PlanGenerado;
 import com.running.model.SemanaPlan;
@@ -15,6 +17,7 @@ import com.running.service.datos.CicloRepo;
 import com.running.service.datos.CorredorRepo;
 import com.running.service.datos.RegistroRepo;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.sql.SQLException;
@@ -62,13 +65,19 @@ final class ProgresoPanel extends JPanel implements Recargable {
     private final TablaEditable tablaMarcas = TablaDatos.crear(COLUMNAS_MARCAS, filasMarcas);
     private boolean actualizando;
 
-    ProgresoPanel(CicloRepo ciclos, CorredorRepo corredorRepo, RegistroRepo registroRepo, Consumer<String> estado) {
-        super(new BorderLayout(0, 8));
+    ProgresoPanel(CicloRepo ciclos, CorredorRepo corredorRepo, RegistroRepo registroRepo, Consumer<String> estado,
+                  Runnable irAPlan) {
+        super(new CardLayout());
         this.ciclos = ciclos;
         this.corredorRepo = corredorRepo;
         this.registroRepo = registroRepo;
         this.estado = estado;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel datos = new JPanel(new BorderLayout(0, 8));
+        datos.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        add(datos, "datos");
+        add(new EstadoVacio("Todavía no hay ciclos",
+                "Acá vas a ver lo que corriste contra lo planeado: cumplimiento, volumen, balance y marcas. "
+                        + "Empezá generando un plan.", "Generar un plan", irAPlan), "vacio");
 
         JPanel marcas = new JPanel(new BorderLayout(0, 8));
         marcas.add(panelMarcas, BorderLayout.CENTER);
@@ -92,12 +101,12 @@ final class ProgresoPanel extends JPanel implements Recargable {
         JPanel selector = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         selector.add(new JLabel("Ciclo:"));
         selector.add(comboCiclo);
-        mensaje.setForeground(Estilo.GRIS);
+        mensaje.setForeground(Estilo.gris());
         selector.add(mensaje);
         arriba.add(selector, BorderLayout.NORTH);
         arriba.add(tarjetas, BorderLayout.CENTER);
-        add(arriba, BorderLayout.NORTH);
-        add(split, BorderLayout.CENTER);
+        datos.add(arriba, BorderLayout.NORTH);
+        datos.add(split, BorderLayout.CENTER);
 
         comboCiclo.addActionListener(e -> {
             if (!actualizando) mostrar();
@@ -144,8 +153,9 @@ final class ProgresoPanel extends JPanel implements Recargable {
 
     private void mostrar() {
         OpcionCiclo o = (OpcionCiclo) comboCiclo.getSelectedItem();
+        ((CardLayout) getLayout()).show(this, o == null ? "vacio" : "datos");
         if (o == null) {
-            limpiar("Todavía no hay ciclos. Generá uno en la pestaña Plan.");
+            limpiar(" ");
             return;
         }
         PlanGenerado plan;
@@ -165,7 +175,7 @@ final class ProgresoPanel extends JPanel implements Recargable {
             return;
         }
         mensaje.setText(datos.totales().salidas() == 0
-                ? "Todavía no hay salidas hechas en este ciclo. Importalas desde la pestaña Plan." : " ");
+                ? "Todavía no hay salidas hechas en este ciclo. Traelas del celular desde Plan." : " ");
         dibujarTarjetas(datos.totales());
         dibujarGraficos(plan, datos);
         llenarTablas(plan, datos, corredor);
@@ -191,17 +201,12 @@ final class ProgresoPanel extends JPanel implements Recargable {
         }
     }
 
-    private static JPanel tarjeta(String titulo, String valor) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setBackground(Estilo.PANEL);
-        p.setBorder(BorderFactory.createCompoundBorder(Estilo.bordeFino(), BorderFactory.createEmptyBorder(6, 10, 6, 10)));
-        JLabel t = new JLabel(titulo);
-        t.setForeground(Estilo.GRIS);
-        JLabel v = new JLabel(valor);
-        v.setFont(v.getFont().deriveFont(java.awt.Font.BOLD, v.getFont().getSize2D() + 3));
-        p.add(t, BorderLayout.NORTH);
-        p.add(v, BorderLayout.CENTER);
-        return p;
+    /** Recuadro con el número grande y la unidad en gris («42,0» «km»): se corta en el primer espacio. */
+    private static Recuadro tarjeta(String titulo, String valor) {
+        Recuadro r = new Recuadro(titulo);
+        int espacio = valor.indexOf(' ');
+        r.setValor(espacio < 0 ? valor : valor.substring(0, espacio), espacio < 0 ? null : valor.substring(espacio + 1));
+        return r;
     }
 
     // ---- gráficos y tablas ---------------------------------------------------------------------------------

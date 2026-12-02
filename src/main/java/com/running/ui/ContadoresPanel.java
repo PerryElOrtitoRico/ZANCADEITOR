@@ -25,11 +25,11 @@ final class ContadoresPanel extends JPanel {
         JLabel titulo = new JLabel("Resumen");
         titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD));
         titulo.setOpaque(true);
-        titulo.setBackground(Estilo.CABECERA);
+        titulo.setBackground(Estilo.contenido());
         titulo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Estilo.BORDE), BorderFactory.createEmptyBorder(5, 8, 5, 8)));
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Estilo.linea()), BorderFactory.createEmptyBorder(5, 8, 5, 8)));
         add(titulo, BorderLayout.NORTH);
-        filas.setBackground(Estilo.PANEL);
+        filas.setBackground(Estilo.contenido());
         filas.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         add(filas, BorderLayout.CENTER);
         vaciar();
@@ -78,7 +78,7 @@ final class ContadoresPanel extends JPanel {
         c.anchor = GridBagConstraints.WEST;
         c.insets = new Insets(2, 0, 2, 12);
         JLabel e = new JLabel(etiqueta);
-        e.setForeground(Estilo.GRIS);
+        e.setForeground(Estilo.gris());
         filas.add(e, c);
         c.weightx = 1;
         c.insets = new Insets(2, 0, 2, 0);

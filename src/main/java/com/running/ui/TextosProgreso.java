@@ -20,4 +20,10 @@ final class TextosProgreso {
         return f.salidas() + (f.salidas() == 1 ? " salida" : " salidas") + " · " + Textos.duracion(f.minutos())
                 + " · " + String.format(Locale.ROOT, "%.1f km", f.km()).replace('.', ',');
     }
+
+    /** La píldora de la barra: los registros que todavía no llegaron al Panel; null si no hay nada esperando. */
+    static String avisoPanel(boolean activo, int pendientes) {
+        if (!activo || pendientes <= 0) return null;
+        return pendientes == 1 ? "1 envío esperando al Panel" : pendientes + " envíos esperando al Panel";
+    }
 }

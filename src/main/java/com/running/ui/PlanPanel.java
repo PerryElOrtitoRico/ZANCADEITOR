@@ -180,11 +180,8 @@ final class PlanPanel extends JPanel implements Recargable {
         botonPlanCelular.addActionListener(e -> planAlCelular());
         JButton importar = new JButton("Importar registro");
         importar.addActionListener(e -> importarRegistro());
-        JButton traer = new JButton("Traer del celular");
-        traer.addActionListener(e -> traerDelCelular(false));
         fila2.add(botonPlanCelular);
         fila2.add(importar);
-        fila2.add(traer);
         botonPdf.addActionListener(e -> planEnPdf());
         fila2.add(botonPdf);
         p.add(fila1);
@@ -200,7 +197,7 @@ final class PlanPanel extends JPanel implements Recargable {
         avisos.setLineWrap(true);
         avisos.setWrapStyleWord(true);
         avisos.setOpaque(false);
-        avisos.setForeground(Estilo.GRIS);
+        avisos.setForeground(Estilo.gris());
         JScrollPane spAvisos = new JScrollPane(avisos);
         spAvisos.setBorder(BorderFactory.createTitledBorder(Estilo.bordeFino(), "Avisos"));
         derecha.add(spAvisos, BorderLayout.CENTER);
@@ -222,7 +219,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private static JPanel par(String titulo, Component campo) {
         JPanel p = new JPanel(new BorderLayout(0, 3));
         JLabel l = new JLabel(titulo);
-        l.setForeground(Estilo.GRIS);
+        l.setForeground(Estilo.gris());
         p.add(l, BorderLayout.NORTH);
         p.add(campo, BorderLayout.CENTER);
         return p;
@@ -558,6 +555,11 @@ final class PlanPanel extends JPanel implements Recargable {
      * {@code silencioso} solo avisa en la barra de estado y solo si importó algo; si no, muestra el mismo mensaje que
      * «Importar registro».
      */
+    /** Acción principal de la ventana (botón verde de la barra de herramientas). */
+    void traerDelCelular() {
+        traerDelCelular(false);
+    }
+
     private void traerDelCelular(boolean silencioso) {
         ConexionPanel conexion = panel.get();
         if (conexion == null || !conexion.activo()) {

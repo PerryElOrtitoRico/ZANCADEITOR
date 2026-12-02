@@ -1,5 +1,7 @@
 package com.running.ui;
 
+import com.francos.ui.MarcaEstado;
+import com.francos.ui.TemaFrancOS;
 import com.running.model.SemanaPlan;
 import com.running.registro.AnotacionSesion;
 import com.running.registro.EscalaFinal;
@@ -11,6 +13,7 @@ import com.running.service.analisis.ProgresoCiclo;
 import com.running.service.calculo.EntradaPlan;
 import com.running.service.calculo.Textos;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -24,6 +27,8 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 
 /** La grilla de una semana: un día por fila, con la salida planeada y lo hecho. Editar una salida abre el editor. */
 final class SemanaTabla extends JPanel {
@@ -72,6 +77,17 @@ final class SemanaTabla extends JPanel {
         tabla.getColumnModel().getColumn(4).setPreferredWidth(90);
         tabla.getColumnModel().getColumn(5).setPreferredWidth(230);
         tabla.getColumnModel().getColumn(6).setPreferredWidth(100);
+        // Estado por forma: ✓ si ya hay algo hecho ese día, ○ si falta (los días no tienen fecha fija: no hay salteados)
+        tabla.getColumnModel().getColumn(0).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foco, int f, int c) {
+                super.getTableCellRendererComponent(t, v, sel, foco, f, c);
+                boolean hecho = f < filas.size() && filas.get(f).hecho() != null;
+                setIcon(MarcaEstado.icono(hecho ? MarcaEstado.Estado.HECHO : MarcaEstado.Estado.PENDIENTE));
+                getAccessibleContext().setAccessibleDescription(hecho ? "hecho" : "pendiente");
+                return this;
+            }
+        });
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBoton());
         tabla.addMouseListener(new MouseAdapter() {
             @Override
@@ -84,10 +100,10 @@ final class SemanaTabla extends JPanel {
         verDetalle.setEnabled(false);
         verDetalle.addActionListener(e -> mostrarDetalle());
 
-        titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD));
+        titulo.setFont(TemaFrancOS.letra(14f, java.awt.Font.BOLD));
         JPanel arriba = new JPanel(new BorderLayout());
         arriba.add(titulo, BorderLayout.WEST);
-        balance.setForeground(Estilo.GRIS);
+        balance.setForeground(Estilo.gris());
         arriba.add(balance, BorderLayout.EAST);
         add(arriba, BorderLayout.NORTH);
         JScrollPane sp = new JScrollPane(tabla);
@@ -99,7 +115,7 @@ final class SemanaTabla extends JPanel {
         abajo.add(javax.swing.Box.createHorizontalStrut(6));
         abajo.add(verDetalle);
         JLabel nota = new JLabel("   Cambia el tipo y el nivel de la salida; la planilla y el balance de la semana se recalculan.");
-        nota.setForeground(Estilo.GRIS);
+        nota.setForeground(Estilo.gris());
         abajo.add(nota);
         add(abajo, BorderLayout.SOUTH);
         setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));

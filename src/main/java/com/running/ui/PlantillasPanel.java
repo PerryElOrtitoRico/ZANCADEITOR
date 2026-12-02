@@ -56,7 +56,7 @@ final class PlantillasPanel extends JPanel {
         this.estado = estado;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        aviso.setForeground(Estilo.GRIS);
+        aviso.setForeground(Estilo.gris());
         add(aviso, BorderLayout.NORTH);
         pestanas.setBorder(Estilo.bordeFino());
         add(pestanas, BorderLayout.CENTER);
@@ -409,7 +409,7 @@ final class PlantillasPanel extends JPanel {
 
         JLabel nota = new JLabel("Solo lectura: es la hoja Tipos. Cada zona se corre al ritmo de McMillan de la pestaña "
                 + "«Zona → ritmo».");
-        nota.setForeground(Estilo.GRIS);
+        nota.setForeground(Estilo.gris());
         nota.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JPanel p = new JPanel(new BorderLayout());
         p.add(nota, BorderLayout.NORTH);

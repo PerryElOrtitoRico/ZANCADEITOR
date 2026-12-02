@@ -85,7 +85,7 @@ final class EditorSalidaDialog extends JDialog {
         getRootPane().setDefaultButton(guardar);
 
         JLabel nota = new JLabel("La teoría de la semana no cambia; la planilla y el balance sí.");
-        nota.setForeground(Estilo.GRIS);
+        nota.setForeground(Estilo.gris());
         nota.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
         JPanel centro = new JPanel(new BorderLayout());
         centro.add(form, BorderLayout.CENTER);
@@ -130,7 +130,7 @@ final class EditorSalidaDialog extends JDialog {
         c.anchor = GridBagConstraints.NORTHWEST;
         c.insets = new Insets(3, 0, 3, 12);
         JLabel l = new JLabel(etiqueta);
-        l.setForeground(Estilo.GRIS);
+        l.setForeground(Estilo.gris());
         p.add(l, c);
         c.gridx = 1;
         c.weightx = 1;

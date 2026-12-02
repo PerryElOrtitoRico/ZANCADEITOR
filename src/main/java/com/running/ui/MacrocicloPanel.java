@@ -1,9 +1,11 @@
 package com.running.ui;
 
+import com.francos.ui.EstadoVacio;
 import com.running.model.PlanGenerado;
 import com.running.service.calculo.CalendarioAnual;
 import com.running.service.datos.CicloRepo;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.FlowLayout;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -41,24 +43,29 @@ final class MacrocicloPanel extends JPanel implements Recargable {
     private Map<Long, PlanGenerado> planes = Map.of();
     private boolean actualizando;
 
-    MacrocicloPanel(CicloRepo ciclos, Consumer<String> estado) {
-        super(new BorderLayout(0, 8));
+    MacrocicloPanel(CicloRepo ciclos, Consumer<String> estado, Runnable irAPlan) {
+        super(new CardLayout());
         this.ciclos = ciclos;
         this.estado = estado;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel datos = new JPanel(new BorderLayout(0, 8));
+        datos.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        add(datos, "datos");
+        add(new EstadoVacio("Todavía no hay ciclos",
+                "El macrociclo muestra tus ciclos del año mes a mes, con su fase, su carrera y el volumen de cada "
+                        + "semana. Aparece cuando generes el primero.", "Generar un plan", irAPlan), "vacio");
 
         String[] columnas = new String[13];
         columnas[0] = "Ciclo";
         System.arraycopy(MESES, 0, columnas, 1, 12);
         tabla = TablaDatos.crear(columnas, filas);
-        tabla.setRowHeight(38); // cada celda lleva dos líneas (fase y carrera)
+        tabla.setRowHeight(44); // cada celda lleva dos líneas (fase y carrera) en Inter
         tabla.getColumnModel().getColumn(0).setPreferredWidth(190);
         for (int i = 1; i <= 12; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(72);
 
         JPanel arriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         arriba.add(new JLabel("Año:"));
         arriba.add(comboAnio);
-        mensaje.setForeground(Estilo.GRIS);
+        mensaje.setForeground(Estilo.gris());
         arriba.add(mensaje);
         comboAnio.addActionListener(e -> {
             if (!actualizando) mostrarAnio();
@@ -71,8 +78,8 @@ final class MacrocicloPanel extends JPanel implements Recargable {
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, sp, zonaGrafico);
         split.setResizeWeight(0.3);
         split.setBorder(null);
-        add(arriba, BorderLayout.NORTH);
-        add(split, BorderLayout.CENTER);
+        datos.add(arriba, BorderLayout.NORTH);
+        datos.add(split, BorderLayout.CENTER);
         recargar();
     }
 
@@ -117,8 +124,9 @@ final class MacrocicloPanel extends JPanel implements Recargable {
         filas.clear();
         zonaGrafico.removeAll();
         Integer anio = (Integer) comboAnio.getSelectedItem();
+        ((CardLayout) getLayout()).show(this, anio == null && planes.isEmpty() ? "vacio" : "datos");
         if (anio == null) {
-            mensaje.setText("Todavía no hay ciclos. Generá uno en la pestaña Plan.");
+            mensaje.setText(planes.isEmpty() ? " " : "Ningún ciclo tiene semanas con fecha.");
             tabla.refrescar();
             zonaGrafico.revalidate();
             zonaGrafico.repaint();
