@@ -242,6 +242,7 @@ final class PlanPanel extends JPanel implements Recargable {
     @Override
     public void recargar() {
         recargar(false);
+        proponerAjuste();
         if (!traidoAlAbrir) {
             traidoAlAbrir = true;
             traerDelCelular(true);
@@ -479,6 +480,48 @@ final class PlanPanel extends JPanel implements Recargable {
         }
     }
 
+    /** Un aviso de ajuste a la vez: traer del celular puede terminar mientras el primero está abierto. */
+    private boolean proponiendo;
+
+    /**
+     * Si la última semana terminada pide ajustar el volumen de la siguiente y todavía no se decidió, lo propone. Al
+     * aplicar, guarda, refresca y deja el plan nuevo en el Panel para el celular.
+     */
+    private void proponerAjuste() {
+        if (plan == null || progreso == null || proponiendo) return;
+        proponiendo = true;
+        try {
+            Corredor corredor = corredorRepo.cargar();
+            if (corredor.ritmos() == null) return; // sin ritmos no se puede armar ninguna salida
+            var propuesta = com.running.service.analisis.AjusteSemana.proponer(plan, progreso, anotaciones,
+                    java.time.LocalDate.now(), tablasRepo.cargar(), ritmos(corredor), corredor.perfil());
+            if (propuesta.isEmpty() || ciclos.ajusteDecidido(cicloId, propuesta.get().semanaObjetivo())) return;
+            var p = propuesta.get();
+            Object[] opciones = {"Aplicar", "Dejar igual"};
+            int elegida = JOptionPane.showOptionDialog(this, com.running.service.analisis.AjusteSemana.texto(p),
+                    "Ajustar la semana " + p.semanaObjetivo(), JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.QUESTION_MESSAGE, null, opciones, opciones[0]);
+            if (elegida == JOptionPane.CLOSED_OPTION) return; // sin elegir: se vuelve a proponer la próxima vez
+            boolean aplicar = elegida == 0;
+            ciclos.guardarAjuste(cicloId, p.semanaObjetivo(), aplicar, p.cambios());
+            if (!aplicar) {
+                estado.accept("Semana " + p.semanaObjetivo() + ": quedó como estaba.");
+                return;
+            }
+            int fila = Math.max(0, tablaSemanas.getSelectedRow());
+            for (SesionGenerada s : p.cambios()) plan = EditorPlan.reemplazar(plan, s);
+            analizar();
+            mostrarPlan(fila);
+            String enPanel = subirPlanAlPanel(zonasDelPlan(corredor));
+            estado.accept(("Semana " + p.semanaObjetivo() + " ajustada a "
+                    + Math.round(p.kmDespues()) + " km." + enPanel).replace('\n', ' '));
+        } catch (SQLException | RuntimeException e) {
+            Avisos.error(this, "No se pudo ajustar la semana", e);
+        } finally {
+            proponiendo = false;
+        }
+    }
+
     // ---- archivos ------------------------------------------------------------------------------------------
 
     private void planAlCelular() {
@@ -556,6 +599,7 @@ final class PlanPanel extends JPanel implements Recargable {
             if (importo) {
                 analizar();
                 mostrarPlan(Math.max(0, tablaSemanas.getSelectedRow()));
+                proponerAjuste();
             }
         } catch (SQLException | RuntimeException e) {
             if (!silencioso) Avisos.error(this, "No se pudo importar lo del celular", e);
@@ -595,6 +639,7 @@ final class PlanPanel extends JPanel implements Recargable {
             Avisos.info(this, "Importar registro", aviso);
             analizar();
             mostrarPlan(Math.max(0, tablaSemanas.getSelectedRow()));
+            proponerAjuste();
         } catch (SQLException | RuntimeException e) {
             Avisos.error(this, "No se pudo importar el registro", e);
         }

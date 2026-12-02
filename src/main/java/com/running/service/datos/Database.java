@@ -59,6 +59,9 @@ public final class Database implements AutoCloseable {
             "CREATE TABLE IF NOT EXISTS marca (km REAL PRIMARY KEY, ritmo_seg_km INTEGER NOT NULL)",
             // Fecha y hora de exportación del registro más nuevo importado de cada ciclo del celular
             "CREATE TABLE IF NOT EXISTS registro_importado (ciclo_id INTEGER PRIMARY KEY, exportado TEXT NOT NULL)",
+            // Semanas del plan para las que ya se decidió el ajuste de volumen (aplicado = 1) o se dejó igual (0)
+            "CREATE TABLE IF NOT EXISTS ajuste_semana (ciclo_id INTEGER NOT NULL, semana INTEGER NOT NULL,"
+                    + " aplicado INTEGER NOT NULL, PRIMARY KEY (ciclo_id, semana))",
     };
 
     private final Connection conexion;

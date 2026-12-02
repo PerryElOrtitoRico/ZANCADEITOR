@@ -116,6 +116,44 @@ class CicloRepoTest {
     }
 
     @Test
+    void guardarAjuste(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        SesionGenerada original = plan.semanas().get(1).sesiones().get(1);
+        Salida nueva = com.running.service.calculo.MenuSalidas.armar(TipoSalida.FUNDACION, 1,
+                com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
+                com.running.model.PerfilVelocidad.SPEEDSTER);
+        SesionGenerada editada = new SesionGenerada(original.id(), original.dia(), nueva);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            CicloRepo repo = new CicloRepo(db);
+            repo.guardar(plan);
+            assertFalse(repo.ajusteDecidido(7, 2));
+            // Dejar igual: queda decidida sin tocar las salidas
+            repo.guardarAjuste(7, 3, false, List.of());
+            assertTrue(repo.ajusteDecidido(7, 3));
+            assertEquals(plan, repo.cargar(7).orElseThrow());
+
+            repo.guardarAjuste(7, 2, true, List.of(editada));
+            assertTrue(repo.ajusteDecidido(7, 2));
+            PlanGenerado leido = repo.cargar(7).orElseThrow();
+            assertEquals(editada, leido.semanas().get(1).sesiones().get(1));
+            double km = leido.semanas().get(1).sesiones().stream().mapToDouble(s -> s.salida().km()).sum();
+            assertEquals(km, leido.semanas().get(1).planillaKm(), 1e-9);
+
+            // Si un cambio falla, no queda nada guardado (ni la decisión)
+            SesionGenerada ajena = new SesionGenerada("c7-s9-d9", original.dia(), nueva);
+            assertThrows(IllegalArgumentException.class, () -> repo.guardarAjuste(7, 4, true, List.of(ajena)));
+            assertFalse(repo.ajusteDecidido(7, 4));
+
+            // Volver a generar o borrar el ciclo olvida las decisiones
+            repo.guardar(plan);
+            assertFalse(repo.ajusteDecidido(7, 2));
+            repo.guardarAjuste(7, 2, false, List.of());
+            repo.borrar(7);
+            assertFalse(repo.ajusteDecidido(7, 2));
+        }
+    }
+
+    @Test
     void borrar(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
             CicloRepo repo = new CicloRepo(db);

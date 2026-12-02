@@ -32,6 +32,16 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 - El plan son solo esas semanas de esa fase, desde el lunes de inicio. No agrega otras fases ni hay fecha de carrera.
 - Al cargar una salida en el celular, se asigna sola al primer día pendiente de su semana.
 
+### El plan se adapta
+
+Al traer o importar el registro del celular (y al abrir la pestaña **Plan**), la PC mira la última semana terminada y, si hace falta, propone ajustar el volumen de la siguiente con **Aplicar** o **Dejar igual**:
+
+- **Hiciste poco** (menos del 80 % de los km): la semana siguiente baja hasta lo que hiciste + 10 %, entre el 70 % y el 100 % de lo planeado.
+- **Terminaste o llegaste cansado/destruido** (o mal descansado) en 2 sesiones o más: −15 %. Si pasa junto con lo anterior, gana el ajuste más grande.
+- **Te quedó corto** (95 % o más de los km y todas las sesiones anotadas terminadas «Bien» o «Con energía»): +5 %, nunca en Taper.
+
+Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad queda igual. Cada semana se propone una sola vez (cerrar el aviso sin elegir la vuelve a proponer). Al aplicar, si el Panel está activo, el plan nuevo queda en el buzón y el celular lo baja solo.
+
 ## Requisitos
 
 - OpenJDK 21 y Maven 3.9.

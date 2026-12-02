@@ -100,46 +100,84 @@ public final class CicloRepo {
      */
     public void guardarEdicion(long cicloId, SesionGenerada sesion) throws SQLException {
         db.transaccion(c -> {
-            int semana;
-            int orden;
-            try (PreparedStatement ps = c.prepareStatement("SELECT semana, orden FROM salida_plan WHERE id = ? AND ciclo_id = ?")) {
-                ps.setString(1, sesion.id());
-                ps.setLong(2, cicloId);
+            editar(c, cicloId, sesion);
+            return null;
+        });
+    }
+
+    /** true si para esa semana del ciclo ya se aplicó o se dejó igual un ajuste de volumen. */
+    public boolean ajusteDecidido(long cicloId, int semana) throws SQLException {
+        return db.transaccion(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM ajuste_semana WHERE ciclo_id = ? AND semana = ?")) {
+                ps.setLong(1, cicloId);
+                ps.setInt(2, semana);
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next()) {
-                        throw new IllegalArgumentException("El ciclo " + cicloId + " no tiene la salida " + sesion.id());
-                    }
-                    semana = rs.getInt(1);
-                    orden = rs.getInt(2);
+                    return rs.next();
                 }
             }
-            borrarSalida(c, sesion.id());
-            insertarSalida(c, cicloId, semana, orden, sesion);
-            try (PreparedStatement ps = c.prepareStatement("UPDATE semana SET planilla_km = ?, balance_baja = ?"
-                    + " WHERE ciclo_id = ? AND numero = ?")) {
-                double km;
-                double minutos;
-                double baja;
-                try (PreparedStatement suma = c.prepareStatement("SELECT COALESCE(SUM(km), 0), COALESCE(SUM(minutos), 0),"
-                        + " COALESCE(SUM(minutos_baja), 0) FROM salida_plan WHERE ciclo_id = ? AND semana = ?"
-                        + " AND rol <> 'CARRERA'")) {
-                    suma.setLong(1, cicloId);
-                    suma.setInt(2, semana);
-                    try (ResultSet rs = suma.executeQuery()) {
-                        rs.next();
-                        km = rs.getDouble(1);
-                        minutos = rs.getDouble(2);
-                        baja = rs.getDouble(3);
-                    }
-                }
-                ps.setDouble(1, km);
-                ps.setDouble(2, minutos > 0 ? baja / minutos : 0);
-                ps.setLong(3, cicloId);
-                ps.setInt(4, semana);
+        });
+    }
+
+    /**
+     * Deja decidido el ajuste de esa semana y, si se aplica, guarda los cambios (como {@link #guardarEdicion}), todo
+     * junto.
+     */
+    public void guardarAjuste(long cicloId, int semana, boolean aplicado, List<SesionGenerada> cambios)
+            throws SQLException {
+        db.transaccion(c -> {
+            if (aplicado) {
+                for (SesionGenerada s : cambios) editar(c, cicloId, s);
+            }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT OR REPLACE INTO ajuste_semana (ciclo_id, semana, aplicado) VALUES (?, ?, ?)")) {
+                ps.setLong(1, cicloId);
+                ps.setInt(2, semana);
+                ps.setInt(3, aplicado ? 1 : 0);
                 ps.executeUpdate();
             }
             return null;
         });
+    }
+
+    private static void editar(Connection c, long cicloId, SesionGenerada sesion) throws SQLException {
+        int semana;
+        int orden;
+        try (PreparedStatement ps = c.prepareStatement("SELECT semana, orden FROM salida_plan WHERE id = ? AND ciclo_id = ?")) {
+            ps.setString(1, sesion.id());
+            ps.setLong(2, cicloId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalArgumentException("El ciclo " + cicloId + " no tiene la salida " + sesion.id());
+                }
+                semana = rs.getInt(1);
+                orden = rs.getInt(2);
+            }
+        }
+        borrarSalida(c, sesion.id());
+        insertarSalida(c, cicloId, semana, orden, sesion);
+        try (PreparedStatement ps = c.prepareStatement("UPDATE semana SET planilla_km = ?, balance_baja = ?"
+                + " WHERE ciclo_id = ? AND numero = ?")) {
+            double km;
+            double minutos;
+            double baja;
+            try (PreparedStatement suma = c.prepareStatement("SELECT COALESCE(SUM(km), 0), COALESCE(SUM(minutos), 0),"
+                    + " COALESCE(SUM(minutos_baja), 0) FROM salida_plan WHERE ciclo_id = ? AND semana = ?"
+                    + " AND rol <> 'CARRERA'")) {
+                suma.setLong(1, cicloId);
+                suma.setInt(2, semana);
+                try (ResultSet rs = suma.executeQuery()) {
+                    rs.next();
+                    km = rs.getDouble(1);
+                    minutos = rs.getDouble(2);
+                    baja = rs.getDouble(3);
+                }
+            }
+            ps.setDouble(1, km);
+            ps.setDouble(2, minutos > 0 ? baja / minutos : 0);
+            ps.setLong(3, cicloId);
+            ps.setInt(4, semana);
+            ps.executeUpdate();
+        }
     }
 
     public Optional<PlanGenerado> cargar(long cicloId) throws SQLException {
@@ -228,7 +266,7 @@ public final class CicloRepo {
             ps.setLong(1, id);
             ps.executeUpdate();
         }
-        for (String tabla : new String[]{"salida_plan", "semana"}) {
+        for (String tabla : new String[]{"salida_plan", "semana", "ajuste_semana"}) {
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + tabla + " WHERE ciclo_id = ?")) {
                 ps.setLong(1, id);
                 ps.executeUpdate();
