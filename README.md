@@ -4,6 +4,8 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
 
 ## Qué tiene
 
+La ventana usa la interfaz común de FrancOS (módulo `francos-ui` del PANEL): barra lateral con las secciones, barra de arriba con el botón verde **Traer del celular** y una píldora ámbar cuando hay registros esperando para llegar al Panel, y modo claro u oscuro según el sistema. Sin ciclos todavía, Progreso y Macrociclo explican qué muestran y llevan a Plan.
+
 - **Corredor:** tus ritmos de McMillan (del PDF o corregidos a mano), el perfil de velocidad (Speedster o Endurance Monster), la FCU como dato opcional y tus marcas.
 - **Plantillas:** las tablas del método, editables y con el botón **Restaurar valores originales**:
   - **Volumen:** km por semana = multiplicador × km de la distancia objetivo, por distancia, nivel y fase.
@@ -14,7 +16,7 @@ Programa de escritorio (Java, Swing) que genera planes de running para **5K, 10K
   - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
   - **Menú de salidas:** los 9 tipos de la hoja *Tipos* (solo lectura; se generan con `herramientas/tipos_a_json.py`).
 - **Macrociclo:** el calendario de ciclos y el volumen por semana.
-- **Plan:** genera la programación, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, e **Importar registro**.
+- **Plan:** genera la programación, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, **Importar registro** y **Traer del celular** (botón verde de arriba).
 - **Progreso:** cumplimiento en km, volumen, balance (estimado) y evolución de marcas.
 
 ## Ritmos de McMillan
@@ -34,7 +36,7 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 
 ### El plan se adapta
 
-Al traer o importar el registro del celular (y al abrir la pestaña **Plan**), la PC mira la última semana terminada y, si hace falta, propone ajustar el volumen de la siguiente con **Aplicar** o **Dejar igual**:
+Al traer o importar el registro del celular (y al abrir la sección **Plan**), la PC mira la última semana terminada y, si hace falta, propone ajustar el volumen de la siguiente con **Aplicar** o **Dejar igual**:
 
 - **Hiciste poco** (menos del 80 % de los km): la semana siguiente baja hasta lo que hiciste + 10 %, entre el 70 % y el 100 % de lo planeado.
 - **Terminaste o llegaste cansado/destruido** (o mal descansado) en 2 sesiones o más: −15 %. Si pasa junto con lo anterior, gana el ajuste más grande.
@@ -50,6 +52,7 @@ Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad
   ```bash
   mvn -q -pl sync-core -am install -DskipTests
   ```
+- También `panel:francos-ui:1.0.0-SNAPSHOT` (el tema común de FrancOS; trae FlatLaf y la letra Inter). Mientras no esté en `main`, vive en la rama `feature/interfaz-francos` del PANEL; desde esa carpeta y esa rama: `mvn -q -pl francos-ui -am install -DskipTests`.
 - Para la app del celular: el SDK de Android y un celular con depuración USB (ver más abajo).
 
 ## Compilar, ejecutar y testear
@@ -81,7 +84,7 @@ flowchart LR
     F -.->|opcional| H[Panel]
 ```
 
-1. En la PC, pestaña **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
+1. En la PC, sección **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
 2. En el celular, cargá el plan con **Planes → Cargar plan**, o abrí el archivo desde **Compartir** o **Abrir con**.
 3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
    Si una salida quedó mal, tocala en la tabla **Sesiones anotadas**: podés **corregirla** (se actualiza la misma salida, no se crea otra) o **borrarla**. Una salida borrada deja de verse en la app pero viaja en el registro marcada como borrada, y la PC la elimina al importar (y avisa al panel, si está activo).
