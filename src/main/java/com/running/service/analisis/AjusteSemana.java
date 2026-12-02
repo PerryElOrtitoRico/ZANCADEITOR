@@ -21,7 +21,7 @@ import java.util.Optional;
 /**
  * Propone ajustar el volumen de la semana siguiente a la última terminada según lo que pasó en ella: si se hizo poco,
  * si se terminó destruido o si quedó corta. Solo cambia el nivel de los rodajes y la larga que todavía no se hicieron;
- * la calidad queda igual. Ver docs/plan-plan-que-se-adapta.md.
+ * la calidad queda igual. Ver docs/superpowers/plans/2026-12-01-plan-que-se-adapta.md.
  */
 public final class AjusteSemana {
 
