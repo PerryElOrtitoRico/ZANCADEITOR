@@ -93,6 +93,21 @@ flowchart LR
 
 La fecha de cada salida cargada desde un TCX está en la hora local de la PC o del celular: el `Id` del TCX viene en UTC y se convierte al leerlo.
 
+### Grabar la salida con el celular
+
+La app graba la salida sola, sin RunnerUp ni Mi Fitness: GPS del celular (sin servicios de Google), con la pantalla apagada.
+
+- **Abrir sesión → Grabar esta sesión**: graba con la guía de esa sesión. **Inicio → Grabar salida libre**: sin guía.
+- La primera vez pide la ubicación precisa, las notificaciones y (si hay banda) el Bluetooth, y ofrece sacar la app del ahorro de batería: conviene hacerlo, si no Android puede cortar la grabación.
+- Esperá «GPS listo» y tocá **Empezar**. La pantalla muestra tiempo, distancia, ritmo actual (últimos 30 s), de la vuelta y medio, la FC y el bloque que toca. **Pausa/Seguir** a mano y **Terminar**, que abre **Cargar salida** con la sesión elegida, igual que un TCX.
+- Las vueltas son de 1 km. El TCX completo (con el recorrido) queda **solo en el celular**; a la PC y al Panel va lo de siempre: resumen y vueltas.
+- **Avisos de voz** (Exportar → Avisos de voz al grabar): cada cuántos km y/o minutos, qué datos dice (tiempo, distancia, ritmos, velocidad, FC) y si dice cada bloque de la sesión. Mientras habla baja la música.
+- **Ver detalle** de una salida grabada: **Ver recorrido** (mapa de OpenStreetMap, necesita internet la primera vez que se ve cada zona) y **Compartir TCX**.
+- **Banda de FC** (Exportar → Banda de FC): cualquier banda de pecho Bluetooth con el estándar de FC. Se busca una vez y al grabar se conecta sola.
+- Si Android cierra la app a mitad, lo grabado no se pierde: al volver a Inicio ofrece **Seguir grabando**, **Terminar y cargar** o **Descartar**.
+
+La carpeta de RunnerUp y su aviso siguen funcionando, por si querés usar las dos un tiempo.
+
 ### El balance real es estimado
 
 El TCX que exporta Mi Fitness trae solo el **resumen** de la actividad (una vuelta con tiempo, distancia, frecuencia cardíaca media, calorías y pasos), no el detalle punto a punto. Por eso el reparto real entre tiempo suave e intenso no se puede medir: el programa lo **estima** con el balance planificado del día vinculado, y en pantalla aparece siempre como «estimado».

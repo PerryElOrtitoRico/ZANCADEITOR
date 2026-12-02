@@ -117,6 +117,24 @@ public class GrabacionService extends Service implements LocationListener {
             if (estado != TextToSpeech.SUCCESS || voz == null) return;
             int r = voz.setLanguage(new Locale("es", "AR"));
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) voz.setLanguage(new Locale("es"));
+            voz.setAudioAttributes(ATRIBUTOS_VOZ);
+            // Baja la música mientras habla y la devuelve al terminar
+            voz.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                @Override
+                public void onStart(String id) {
+                }
+
+                @Override
+                public void onDone(String id) {
+                    if (voz != null && !voz.isSpeaking()) soltarAudio();
+                }
+
+                @Override
+                @SuppressWarnings("deprecation")
+                public void onError(String id) {
+                    soltarAudio();
+                }
+            });
             vozLista = true;
         });
     }
@@ -329,8 +347,27 @@ public class GrabacionService extends Service implements LocationListener {
         if (aviso != null) hablar(aviso);
     }
 
+    private static final android.media.AudioAttributes ATRIBUTOS_VOZ = new android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build();
+    private android.media.AudioFocusRequest focoAudio;
+
     private void hablar(String texto) {
-        if (vozLista) voz.speak(texto, TextToSpeech.QUEUE_ADD, null, "z" + System.nanoTime());
+        if (!vozLista) return;
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (am != null) {
+            if (focoAudio == null) {
+                focoAudio = new android.media.AudioFocusRequest.Builder(
+                        android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(ATRIBUTOS_VOZ).build();
+            }
+            am.requestAudioFocus(focoAudio);
+        }
+        voz.speak(texto, TextToSpeech.QUEUE_ADD, null, "z" + System.nanoTime());
+    }
+
+    private void soltarAudio() {
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (am != null && focoAudio != null) am.abandonAudioFocusRequest(focoAudio);
     }
 
     private interface Escritura {
