@@ -86,9 +86,9 @@ flowchart LR
 
 1. En la PC, sección **Plan → Plan al celular**: guarda un `.json` (`running-plan-c<ciclo>.json`). Pasalo al celular.
 2. En el celular, cargá el plan con **Planes → Cargar plan**, o abrí el archivo desde **Compartir** o **Abrir con**.
-3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, pestaña **Sesión**: tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
+3. Salí a correr y exportá la actividad de **Mi Fitness** como `.tcx`. En la app, sección **Sesión** (barra de abajo): tocá **Cargar archivo (TCX)** (no hace falta abrir antes la sesión) y elegí el archivo; la app propone el primer día pendiente de esa semana. También podés cargar la salida con **Cargar a mano**. **Abrir sesión** sirve para ver los bloques de un día antes de salir. Un `.tcx` que llega por **Compartir** o **Abrir con** también lo reconoce la app.
    Si una salida quedó mal, tocala en la tabla **Sesiones anotadas**: podés **corregirla** (se actualiza la misma salida, no se crea otra) o **borrarla**. Una salida borrada deja de verse en la app pero viaja en el registro marcada como borrada, y la PC la elimina al importar (y avisa al panel, si está activo).
-4. En la pestaña **Exportar**: **Compartir registro** o **Guardar en Descargas** (`running-registro-AAAA-MM-DD.json`). Pasá ese archivo a la PC.
+4. En la sección **Exportar**: **Compartir registro** o **Guardar en Descargas** (`running-registro-AAAA-MM-DD.json`). Pasá ese archivo a la PC.
 5. En la PC, **Plan → Importar registro**, y mirá **Progreso**. Importar el mismo registro dos veces no duplica nada. Si el archivo se exportó antes que el último que importaste de ese ciclo, la PC pregunta antes de importarlo: un registro viejo volvería atrás las correcciones y haría reaparecer las salidas borradas después.
 
 La fecha de cada salida cargada desde un TCX está en la hora local de la PC o del celular: el `Id` del TCX viene en UTC y se convierte al leerlo.
