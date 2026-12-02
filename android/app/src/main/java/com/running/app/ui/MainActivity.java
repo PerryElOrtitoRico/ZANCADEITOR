@@ -11,7 +11,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.tabs.TabLayout;
+import androidx.activity.EdgeToEdge;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.running.app.App;
 import com.running.app.R;
 import com.running.app.logica.TipoArchivo;
@@ -21,7 +22,7 @@ import com.running.registro.PlanArchivo;
 import java.io.IOException;
 
 /**
- * Inicio de ZANCADEITOR: pestañas Sesión · Planes · Exportar y el interruptor de modo oscuro en el menú. También recibe el
+ * Inicio de ZANCADEITOR: secciones Sesión · Planes · Exportar en la barra de navegación de abajo, y el interruptor de modo oscuro en el menú. También recibe el
  * plan que llega por el menú Compartir o "Abrir con" de Android, sin mirar el nombre ni el tipo del archivo (decide el
  * campo "formato").
  */
@@ -29,39 +30,42 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String ESTADO_PESTANA = "pestana";
 
-    private TabLayout pestanas;
+    /** Las secciones de la barra de navegación, en orden (la posición es la que se guarda al rotar). */
+    private static final int[] SECCIONES = {R.id.seccion_sesion, R.id.seccion_planes, R.id.seccion_exportar};
+
+    private BottomNavigationView secciones;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         setSupportActionBar((Toolbar) findViewById(R.id.barra));
 
-        pestanas = findViewById(R.id.pestanas);
-        pestanas.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                mostrar(tab.getPosition());
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-            }
+        secciones = findViewById(R.id.secciones);
+        Bordes.abajo(findViewById(R.id.contenido), secciones);
+        secciones.setOnItemSelectedListener(item -> {
+            mostrar(posicion(item.getItemId()));
+            return true;
         });
-        pestanas.addTab(pestanas.newTab().setText("Sesión"));
-        pestanas.addTab(pestanas.newTab().setText("Planes"));
-        pestanas.addTab(pestanas.newTab().setText("Exportar"));
+        // Tocar la sección en la que ya se está no la rearma (como antes con las pestañas)
+        secciones.setOnItemReselectedListener(item -> { });
 
-        if (savedInstanceState != null) {
-            TabLayout.Tab tab = pestanas.getTabAt(savedInstanceState.getInt(ESTADO_PESTANA, 0));
-            if (tab != null) tab.select();
-        } else {
-            manejarIntent(getIntent());
+        int inicial = savedInstanceState == null ? 0 : savedInstanceState.getInt(ESTADO_PESTANA, 0);
+        secciones.setSelectedItemId(SECCIONES[inicial]);
+        if (inicial == 0) mostrar(0); // elegir la que ya está elegida no avisa al listener
+        if (savedInstanceState == null) manejarIntent(getIntent());
+    }
+
+    private static int posicion(int itemId) {
+        for (int i = 0; i < SECCIONES.length; i++) {
+            if (SECCIONES[i] == itemId) return i;
         }
+        return 0;
+    }
+
+    private int elegida() {
+        return posicion(secciones.getSelectedItemId());
     }
 
     @Override
@@ -74,7 +78,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putInt(ESTADO_PESTANA, pestanas.getSelectedTabPosition());
+        outState.putInt(ESTADO_PESTANA, elegida());
     }
 
     private void mostrar(int posicion) {
@@ -100,16 +104,15 @@ public class MainActivity extends AppCompatActivity {
 
     /** Vuelve a armar la pestaña que se está viendo (por ejemplo cuando llegó un plan nuevo). */
     void recargarPestana() {
-        mostrar(Math.max(0, pestanas.getSelectedTabPosition()));
+        mostrar(elegida());
     }
 
     /** Muestra la pestaña Sesión (y la rearma si ya estaba ahí). */
     void irASesion() {
-        if (pestanas.getSelectedTabPosition() == 0) {
+        if (elegida() == 0) {
             mostrar(0);
         } else {
-            TabLayout.Tab tab = pestanas.getTabAt(0);
-            if (tab != null) tab.select();
+            secciones.setSelectedItemId(SECCIONES[0]);
         }
     }
 

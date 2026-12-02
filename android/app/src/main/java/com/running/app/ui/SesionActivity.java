@@ -65,6 +65,7 @@ public class SesionActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        androidx.activity.EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         plan = App.almacen().plan(getIntent().getLongExtra(EXTRA_PLAN, -1));
         String id = getIntent().getStringExtra(EXTRA_SESION);
@@ -78,6 +79,7 @@ public class SesionActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_sesion);
+        Bordes.abajo(findViewById(R.id.desplazable), null);
         Toolbar barra = findViewById(R.id.barra_sesion);
         barra.setNavigationOnClickListener(v -> finish());
         barra.setTitle(TextosSesion.titulo(sesion));

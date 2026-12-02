@@ -1,6 +1,8 @@
 package com.running.app.logica;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.running.registro.PlanArchivo;
@@ -65,6 +67,13 @@ class SesionesTest {
         assertEquals("c1-s1-d2", Sesiones.sesionInicial(semana1, registro("c1-s1-d1")).id());
         assertEquals("c1-s1-d3", Sesiones.sesionInicial(semana1, registro("c1-s1-d1", "c1-s1-d2", "c1-s1-d3")).id());
         assertNull(Sesiones.sesionInicial(List.of(), registro()));
+    }
+
+    @Test
+    void hechaSoloConUnaSalidaDeEsaSesion() {
+        List<SesionPlan> semana1 = Sesiones.deSemana(plan(), 1);
+        assertTrue(Sesiones.hecha(semana1.get(0), registro("c1-s1-d1")));
+        assertFalse(Sesiones.hecha(semana1.get(1), registro("c1-s1-d1")));
     }
 
     @Test

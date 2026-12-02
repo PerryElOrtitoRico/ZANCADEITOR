@@ -301,14 +301,16 @@ public class InicioFragment extends Fragment {
     /** Los días de la semana elegida; elige el primero pendiente la primera vez, y después el que ya estaba. */
     private void armarDias(PlanArchivo plan) {
         dias = Sesiones.deSemana(plan, semanaSel);
+        RegistroArchivo registro = registroDe(plan);
         List<String> textos = new ArrayList<>();
         int indice = -1;
         for (int i = 0; i < dias.size(); i++) {
-            textos.add(TextosSesion.lineaDia(dias.get(i)));
+            // Estado por forma: ✓ hecho, ○ pendiente
+            textos.add((Sesiones.hecha(dias.get(i), registro) ? "✓ " : "○ ") + TextosSesion.lineaDia(dias.get(i)));
             if (dias.get(i).id().equals(sesionSel)) indice = i;
         }
         if (indice < 0 && !dias.isEmpty()) {
-            SesionPlan inicial = Sesiones.sesionInicial(dias, registroDe(plan));
+            SesionPlan inicial = Sesiones.sesionInicial(dias, registro);
             indice = dias.indexOf(inicial);
         }
         sesionSel = indice < 0 ? null : dias.get(indice).id();

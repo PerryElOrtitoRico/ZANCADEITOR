@@ -89,6 +89,7 @@
 
             <Button
                 android:id="@+id/cargar_tcx"
+                style="@style/Running.Boton.Principal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

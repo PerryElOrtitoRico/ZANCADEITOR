@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de FrancOS (Paleta de PANEL/francos-ui), modo oscuro: sobre el verde va letra negra. -->
 <resources>
-    <!-- Grises de FlatLaf Darcula -->
-    <color name="fondo">#2B2D30</color>
-    <color name="barra">#3C3F41</color>
-    <color name="campo">#46494B</color>
-    <color name="borde">#5E6060</color>
-    <color name="texto">#DCDCDC</color>
-    <color name="secundario">#A9A9A9</color>
-    <color name="foco">#4A88F0</color>
-    <color name="error">#EF5350</color>
+    <color name="acento">#30DB5B</color>
+    <color name="sobre_acento">#000000</color>
+    <color name="acento_vivo">#30D158</color>
+
+    <color name="fondo">#1E1E1E</color>
+    <color name="barra">#2A2A2C</color>
+    <color name="campo">#1E1E1E</color>
+    <color name="fila_alternada">#232325</color>
+    <color name="borde">#3A3A3C</color>
+    <color name="elegida">#3D3D40</color>
+    <color name="texto">#F5F5F7</color>
+    <color name="secundario">#98989D</color>
+    <color name="error">#FF6961</color>
+    <color name="sobre_error">#000000</color>
 </resources>

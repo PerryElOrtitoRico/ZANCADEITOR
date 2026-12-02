@@ -1,46 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Barra superior de ZANCADEITOR: el nombre y los cuatro discos del ícono (lo único con color) -->
-<androidx.appcompat.widget.Toolbar xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Barra superior de ZANCADEITOR (top app bar de Material 3); el AppBarLayout deja lugar a la barra de estado -->
+<com.google.android.material.appbar.AppBarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/barra"
     android:layout_width="match_parent"
-    android:layout_height="?attr/actionBarSize"
-    android:background="@drawable/fondo_barra"
-    android:elevation="0dp"
-    app:contentInsetStart="16dp"
-    app:title="ZANCADEITOR"
-    app:titleTextAppearance="@style/Running.TituloBarra">
+    android:layout_height="wrap_content"
+    android:fitsSystemWindows="true">
 
-    <LinearLayout
-        android:id="@+id/discos"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <View
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:background="@drawable/disco_rojo" />
-
-        <View
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/disco_amarillo" />
-
-        <View
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/disco_azul" />
-
-        <View
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_marginStart="6dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/disco_verde" />
-    </LinearLayout>
-</androidx.appcompat.widget.Toolbar>
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/barra"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:title="ZANCADEITOR" />
+</com.google.android.material.appbar.AppBarLayout>

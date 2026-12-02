@@ -50,13 +50,17 @@ public final class Sesiones {
     public static SesionPlan sesionInicial(List<SesionPlan> delaSemana, RegistroArchivo registro) {
         if (delaSemana.isEmpty()) return null;
         for (SesionPlan s : delaSemana) {
-            boolean hecha = false;
-            for (SalidaRegistro x : registro.salidas()) {
-                if (!x.estaBorrada() && s.id().equals(x.idPlan())) hecha = true;
-            }
-            if (!hecha) return s;
+            if (!hecha(s, registro)) return s;
         }
         return delaSemana.get(delaSemana.size() - 1);
+    }
+
+    /** Si la sesión ya tiene una salida anotada (no borrada). */
+    public static boolean hecha(SesionPlan sesion, RegistroArchivo registro) {
+        for (SalidaRegistro x : registro.salidas()) {
+            if (!x.estaBorrada() && sesion.id().equals(x.idPlan())) return true;
+        }
+        return false;
     }
 
     /** El lunes ISO de la primera semana del plan; "" si no tiene semanas. */

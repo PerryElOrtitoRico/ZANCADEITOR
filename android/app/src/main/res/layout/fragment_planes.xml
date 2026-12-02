@@ -12,6 +12,7 @@
 
         <Button
             android:id="@+id/cargar_archivo"
+            style="@style/Running.Boton.Principal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Cargar plan" />

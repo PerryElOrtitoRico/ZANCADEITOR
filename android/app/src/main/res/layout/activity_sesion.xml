@@ -6,16 +6,22 @@
     android:orientation="vertical">
 
     <!-- Barra: flecha atrás, "Semana N · Tipo" y el día con la fecha -->
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/barra_sesion"
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/fondo_barra"
-        app:navigationIcon="@drawable/ic_atras"
-        app:subtitleTextAppearance="@style/Running.SubtituloBarra"
-        app:titleTextAppearance="@style/Running.TituloBarra" />
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/barra_sesion"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_atras"
+            app:navigationContentDescription="Volver"
+            app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
+    </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
+        android:id="@+id/desplazable"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -94,6 +100,7 @@
 
             <Button
                 android:id="@+id/cargar_mi_fitness"
+                style="@style/Running.Boton.Principal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

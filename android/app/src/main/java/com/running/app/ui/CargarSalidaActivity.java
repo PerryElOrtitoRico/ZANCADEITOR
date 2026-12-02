@@ -71,6 +71,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        androidx.activity.EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         Long activo = App.almacen().activo();
         plan = activo == null ? null : App.almacen().plan(activo);
@@ -110,6 +111,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_cargar_salida);
+        Bordes.abajo(findViewById(R.id.desplazable), null);
         Toolbar barra = findViewById(R.id.barra_cargar);
         barra.setNavigationOnClickListener(v -> finish());
         elegirSesion = findViewById(R.id.elegir_sesion);
