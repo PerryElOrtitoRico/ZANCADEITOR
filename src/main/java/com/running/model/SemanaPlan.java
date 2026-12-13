@@ -8,4 +8,4 @@ import java.util.List;
  * salidas (sin la carrera); {@code balanceBaja}, la fracción estimada del tiempo en Z1 y Z2 (0 sin minutos).
  */
 public record SemanaPlan(Semana semana, double teoriaKm, double planillaKm, double balanceBaja,
-                         List<SesionGenerada> sesiones) {}
+                         List<SesionGenerada> sesiones, TipoSemana tipo) {}

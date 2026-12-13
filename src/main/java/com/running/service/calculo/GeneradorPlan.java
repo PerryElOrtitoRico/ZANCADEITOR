@@ -9,6 +9,7 @@ import com.running.model.Salida;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
+import com.running.model.TipoSemana;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -87,7 +88,7 @@ public final class GeneradorPlan {
                 minutos += x.salida().minutos();
                 baja += x.salida().minutosBaja();
             }
-            semanas.add(new SemanaPlan(s, teoria(s.fase()), km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones)));
+            semanas.add(new SemanaPlan(s, teoria(s.fase()), km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones), TipoSemana.SUBIDA));
         }
         return new PlanGenerado(p, List.copyOf(semanas), List.copyOf(avisos));
     }

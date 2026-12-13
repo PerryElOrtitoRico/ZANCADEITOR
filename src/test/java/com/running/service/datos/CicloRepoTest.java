@@ -9,7 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.running.model.Bloque;
 import com.running.model.PlanGenerado;
 import com.running.model.Salida;
+import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
+import com.running.model.TipoSemana;
 import com.running.model.TipoSalida;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,6 +36,29 @@ class CicloRepoTest {
             assertEquals(plan.parametros().inicio(), lista.get(0).inicio());
             assertEquals(plan.semanas().size(), lista.get(0).semanas());
             assertTrue(repo.cargar(99).isEmpty());
+        }
+    }
+
+    @Test
+    void guardaYLeeElTipoDeSemana(@TempDir Path dir) throws Exception {
+        PlanGenerado base = DatosPrueba.plan(7, 1);
+        TipoSemana[] tipos = {TipoSemana.SUBIDA, TipoSemana.SUBIDA, TipoSemana.DESCARGA};
+        List<SemanaPlan> semanas = new java.util.ArrayList<>();
+        for (int i = 0; i < tipos.length; i++) {
+            SemanaPlan s = base.semanas().get(i);
+            semanas.add(new SemanaPlan(s.semana(), s.teoriaKm(), s.planillaKm(), s.balanceBaja(), s.sesiones(), tipos[i]));
+        }
+        PlanGenerado plan = new PlanGenerado(base.parametros(), semanas, base.avisos());
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+        }
+        try (Database db = DatosPrueba.abrir(dir)) {
+            assertEquals(plan, new CicloRepo(db).cargar(7).orElseThrow());
+            // una base de antes de la columna lee SUBIDA
+            db.conexion().createStatement().execute("ALTER TABLE semana DROP COLUMN tipo");
+        }
+        try (Database db = DatosPrueba.abrir(dir)) {
+            assertEquals(TipoSemana.SUBIDA, new CicloRepo(db).cargar(7).orElseThrow().semanas().get(2).tipo());
         }
     }
 

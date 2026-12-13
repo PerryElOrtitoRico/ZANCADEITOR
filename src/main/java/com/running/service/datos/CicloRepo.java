@@ -14,6 +14,7 @@ import com.running.model.Salida;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
 import com.running.model.TipoSalida;
+import com.running.model.TipoSemana;
 import com.running.service.calculo.DiaPlan;
 import com.running.service.calculo.Semana;
 import java.lang.reflect.Type;
@@ -197,14 +198,14 @@ public final class CicloRepo {
         }
         List<SemanaPlan> semanas = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT numero, lunes, fase, semana_carrera, teoria_km,"
-                + " planilla_km, balance_baja FROM semana WHERE ciclo_id = ? ORDER BY numero")) {
+                + " planilla_km, balance_baja, tipo FROM semana WHERE ciclo_id = ? ORDER BY numero")) {
             ps.setLong(1, cicloId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int numero = rs.getInt(1);
                     Semana semana = new Semana(numero, LocalDate.parse(rs.getString(2)), Fase.valueOf(rs.getString(3)));
                     semanas.add(new SemanaPlan(semana, rs.getDouble(5), rs.getDouble(6), rs.getDouble(7),
-                            sesiones(c, cicloId, numero)));
+                            sesiones(c, cicloId, numero), TipoSemana.valueOf(rs.getString(8))));
                 }
             }
         }
@@ -290,7 +291,7 @@ public final class CicloRepo {
 
     private static void insertarSemana(Connection c, long id, SemanaPlan s) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT INTO semana (ciclo_id, numero, lunes, fase, semana_carrera,"
-                + " teoria_km, planilla_km, balance_baja) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + " teoria_km, planilla_km, balance_baja, tipo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setLong(1, id);
             ps.setInt(2, s.semana().numero());
             ps.setString(3, s.semana().lunes().toString());
@@ -299,6 +300,7 @@ public final class CicloRepo {
             ps.setDouble(6, s.teoriaKm());
             ps.setDouble(7, s.planillaKm());
             ps.setDouble(8, s.balanceBaja());
+            ps.setString(9, s.tipo().name());
             ps.executeUpdate();
         }
     }

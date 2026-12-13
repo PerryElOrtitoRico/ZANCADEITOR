@@ -35,7 +35,8 @@ public final class Database implements AutoCloseable {
                     + " avisos_json TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS semana (ciclo_id INTEGER NOT NULL, numero INTEGER NOT NULL, lunes TEXT NOT NULL,"
                     + " fase TEXT NOT NULL, semana_carrera INTEGER NOT NULL, teoria_km REAL NOT NULL,"
-                    + " planilla_km REAL NOT NULL, balance_baja REAL NOT NULL, PRIMARY KEY (ciclo_id, numero))",
+                    + " planilla_km REAL NOT NULL, balance_baja REAL NOT NULL,"
+                    + " tipo TEXT NOT NULL DEFAULT 'SUBIDA', PRIMARY KEY (ciclo_id, numero))",
             // fecha solo en la carrera; dia es el número de día (0 en la carrera)
             "CREATE TABLE IF NOT EXISTS salida_plan (id TEXT PRIMARY KEY, ciclo_id INTEGER NOT NULL,"
                     + " semana INTEGER NOT NULL, orden INTEGER NOT NULL, dia INTEGER NOT NULL, rol TEXT NOT NULL,"
@@ -109,6 +110,7 @@ public final class Database implements AutoCloseable {
                 long ultimoCiclo = Migracion.aVersion2(absoluto, c);
                 for (String sql : ESQUEMA) st.execute(sql);
                 agregarColumna(st, "salida_hecha", "detalle", "TEXT");
+                agregarColumna(st, "semana", "tipo", "TEXT NOT NULL DEFAULT 'SUBIDA'");
                 if (ultimoCiclo > 0) {
                     st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
                     st.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('ciclo', " + ultimoCiclo + ")");

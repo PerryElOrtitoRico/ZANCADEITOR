@@ -78,6 +78,6 @@ public final class EditorPlan {
             baja += x.minutosBaja();
         }
         return new SemanaPlan(semana.semana(), semana.teoriaKm(), km, minutos > 0 ? baja / minutos : 0,
-                List.copyOf(sesiones));
+                List.copyOf(sesiones), semana.tipo());
     }
 }
