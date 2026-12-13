@@ -111,10 +111,10 @@ class GeneradorPlanTest {
 
     @Test
     void mediaPicoAlternaLargas() {
-        // Solo las 3 subidas: la semana 4 es de descarga y con el 80 % del volumen el Final rápido no entra en el 35 %
-        List<TipoSalida> tipos = generar(MEDIA, 2, 4, new BloquePrograma(PICO, 3)).semanas().stream()
+        List<TipoSalida> tipos = generar(MEDIA, 2, 4, new BloquePrograma(PICO, 4)).semanas().stream()
                 .map(s -> larga(s).salida().tipo()).toList();
-        assertEquals(List.of(TipoSalida.LARGA, LARGA_FINAL_RAPIDO, TipoSalida.LARGA), tipos);
+        // La semana 4 es de descarga: con el 80 % del volumen el Final rápido no entra en el 35 %
+        assertEquals(List.of(TipoSalida.LARGA, LARGA_FINAL_RAPIDO, TipoSalida.LARGA, TipoSalida.LARGA), tipos);
     }
 
     @Test
@@ -149,11 +149,15 @@ class GeneradorPlanTest {
 
     @Test
     void calidadSubeDeANivelDentroDeLaFase() {
-        PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(PICO, 5));
-        // La semana 4 es de descarga: se compara la 1 con la 3, las dos de subida.
+        PlanGenerado plan = generar(MARATON, 3, 5, new BloquePrograma(PICO, 5));
+        // S S S D S; las semanas 1 y 5 abren con Tempo. Sube más que los 2 niveles que puede mover el balance: es la
+        // progresión y no el ajuste.
         SesionGenerada s1 = plan.semanas().get(0).sesiones().get(0);
-        SesionGenerada s3 = plan.semanas().get(2).sesiones().get(0);
-        assertTrue(s3.salida().nivel() >= s1.salida().nivel());
+        SesionGenerada s5 = plan.semanas().get(4).sesiones().get(0);
+        assertEquals(DESCARGA, plan.semanas().get(3).tipo());
+        assertEquals(TEMPO, s1.salida().tipo());
+        assertEquals(TEMPO, s5.salida().tipo());
+        assertTrue(s5.salida().nivel() > s1.salida().nivel() + 2, s1.salida().nivel() + " → " + s5.salida().nivel());
         assertNotEquals(plan.semanas().get(0).sesiones().get(0).salida().tipo(),
                 plan.semanas().get(1).sesiones().get(0).salida().tipo());
     }
