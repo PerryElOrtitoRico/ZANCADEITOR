@@ -27,8 +27,8 @@ public final class GuiaSesion {
         int n = 0;
         for (Paso p : pasos) if (!p.pausa()) n++;
         deTrabajo = n;
-        // La larga se mira por km; las que tienen bloques (intervalos, tempo, incrementos), por paso
-        porBloques = pasos.size() > 1 && !"LARGA".equals(sesion.tipo());
+        // Las suaves (recuperación, fundación, larga) se miran por km; las de calidad con bloques, por paso
+        porBloques = pasos.size() > 1 && !List.of("RECUPERACION", "FUNDACION", "LARGA").contains(sesion.tipo());
     }
 
     /** true si las vueltas se cortan en cada paso de la guía en vez de cada km. */

@@ -17,6 +17,7 @@ import com.running.panel.EnvioRegistro;
 import com.running.registro.AnotacionSesion;
 import com.running.registro.PlanArchivo;
 import com.running.registro.SalidaRegistro;
+import com.running.service.analisis.HistoriaVolumen;
 import com.running.service.analisis.ProgresoCiclo;
 import com.running.service.analisis.ResumenSemana;
 import com.running.service.calculo.ArmadorPlan;
@@ -419,7 +420,8 @@ final class PlanPanel extends JPanel implements Recargable {
                     (Integer) comboNivel.getSelectedItem(), (Integer) comboDias.getSelectedItem(), inicio,
                     List.of(new BloquePrograma((Fase) comboFase.getSelectedItem(), (Integer) spinnerSemanas.getValue())), corredor);
             long id = existente != null ? existente : ciclos.siguienteId();
-            PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, corredor.ritmos(), corredor.perfil());
+            PlanGenerado nuevo = GeneradorPlan.generar(id, p, tablas, corredor.ritmos(), corredor.perfil(),
+                    HistoriaVolumen.cuenta(registroRepo.listarEntre(inicio.minusWeeks(8), inicio), inicio, tablas.escalon().semanasSubida()));
 
             if (existente != null) {
                 int hechas = registroRepo.listar(existente).size();

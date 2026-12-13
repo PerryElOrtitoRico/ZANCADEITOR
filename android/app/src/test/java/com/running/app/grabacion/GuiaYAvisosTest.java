@@ -138,6 +138,22 @@ class GuiaYAvisosTest {
     }
 
     @Test
+    void lasSuavesSeGrabanPorKm() {
+        SesionPlan s = sesion();
+        SesionPlan fundacion = new SesionPlan(s.id(), 1, 1, "RODAJE", null, "FUNDACION", 1, 40, 6, List.of(
+                new BloquePlan(2, 5.0, null, 1, null, null, 370, 400, null, null),
+                new BloquePlan(2, 30.0, null, 1, null, null, 370, 400, null, null),
+                new BloquePlan(2, 5.0, null, 1, null, null, 370, 400, null, null)));
+        SesionPlan recuperacion = new SesionPlan(s.id(), 1, 1, "RODAJE", null, "RECUPERACION", 1, 40, 6, List.of(
+                new BloquePlan(2, 20.0, null, 1, null, null, 370, 400, null, null),
+                new BloquePlan(2, 20.0, null, 1, null, null, 370, 400, null, null)));
+        SesionPlan cortas = new SesionPlan(s.id(), 1, 1, "CALIDAD", null, "SERIES_CORTAS", 1, 40, 6, s.bloques());
+        assertFalse(new GuiaSesion(fundacion).porBloques());
+        assertFalse(new GuiaSesion(recuperacion).porBloques());
+        assertTrue(new GuiaSesion(cortas).porBloques());
+    }
+
+    @Test
     void conBloquesCortaUnaVueltaPorPasoYLaLargaPorKm(@TempDir Path dir) throws Exception {
         GuiaSesion g = new GuiaSesion(sesion());
         assertTrue(g.porBloques());

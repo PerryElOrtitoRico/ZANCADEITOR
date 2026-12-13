@@ -44,6 +44,22 @@ Al traer o importar el registro del celular (y al abrir la sección **Plan**), l
 
 Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad queda igual. Cada semana se propone una sola vez (cerrar el aviso sin elegir la vuelve a proponer). Al aplicar, si el Panel está activo, el plan nuevo queda en el buzón y el celular lo baja solo.
 
+### Cómo progresa el volumen
+
+El volumen sube en escalones (reglas editables en Plantillas, pestaña «Escalón»):
+
+- **Rampa 3+1**: 3 semanas que suben y una de descarga. La primera semana del ciclo arranca al **85 %** del volumen de la tabla; la descarga baja al **80 %** y no sube la calidad.
+- **La cuenta sale de lo que corriste**: al generar, el plan mira las 8 semanas anteriores al lunes de inicio (lo registrado). Si ya venías subiendo, sigue la rampa desde ahí en vez de arrancar de cero.
+- **Con 2 y 3 días** las calidades se reparten por **pares de semanas** según el balance, y el aumento de volumen se lo lleva la **larga** (con tope en minutos).
+- **El ajuste semanal** (sección anterior) repite el escalón y corre la rampa en vez de multiplicar el volumen.
+
+```mermaid
+flowchart LR
+    H[Salidas de las 8 semanas previas] --> C[Cuenta inicial]
+    C --> R[Rampa 3+1: 85 % ... descarga 80 %]
+    R --> P[Plan: larga y pares de semanas con 2-3 días]
+```
+
 ## Requisitos
 
 - OpenJDK 21 y Maven 3.9.
