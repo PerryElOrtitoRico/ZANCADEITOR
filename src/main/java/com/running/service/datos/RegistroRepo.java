@@ -150,11 +150,12 @@ public final class RegistroRepo {
         }
     }
 
+    private static final String COLUMNAS = "SELECT id, id_plan, inicio, segundos, metros, fc_media, calorias, pasos,"
+            + " como_termine, nota, origen, id_actividad, detalle FROM salida_hecha";
+
     /** Las salidas del ciclo, por fecha: las vinculadas a su plan, y las sin ciclo cuya fecha cae en él. */
     public List<SalidaRegistro> listar(long cicloId) throws SQLException {
-        List<SalidaRegistro> lista = new ArrayList<>();
-        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT id, id_plan, inicio, segundos, metros,"
-                + " fc_media, calorias, pasos, como_termine, nota, origen, id_actividad, detalle FROM salida_hecha"
+        try (PreparedStatement ps = db.conexion().prepareStatement(COLUMNAS
                 + " WHERE ciclo_id = ? OR (ciclo_id IS NULL AND substr(inicio, 1, 10) BETWEEN"
                 + " (SELECT MIN(lunes) FROM semana WHERE ciclo_id = ?)"
                 + " AND (SELECT date(MAX(lunes), '+6 days') FROM semana WHERE ciclo_id = ?))"
@@ -162,13 +163,29 @@ public final class RegistroRepo {
             ps.setLong(1, cicloId);
             ps.setLong(2, cicloId);
             ps.setLong(3, cicloId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(new SalidaRegistro(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
-                            rs.getInt(5), CicloRepo.enteroONulo(rs, 6), CicloRepo.enteroONulo(rs, 7),
-                            CicloRepo.enteroONulo(rs, 8), CicloRepo.enteroONulo(rs, 9), rs.getString(10),
-                            rs.getString(11), rs.getString(12), null, JsonRunning.detalleDeJson(rs.getString(13))));
-                }
+            return leer(ps);
+        }
+    }
+
+    /** Todas las salidas con fecha en [desde, hastaExclusivo), tengan ciclo o no (para la historia previa a un ciclo). */
+    public List<SalidaRegistro> listarEntre(java.time.LocalDate desde, java.time.LocalDate hastaExclusivo)
+            throws SQLException {
+        try (PreparedStatement ps = db.conexion().prepareStatement(COLUMNAS
+                + " WHERE substr(inicio, 1, 10) >= ? AND substr(inicio, 1, 10) < ? ORDER BY inicio, id")) {
+            ps.setString(1, desde.toString());
+            ps.setString(2, hastaExclusivo.toString());
+            return leer(ps);
+        }
+    }
+
+    private static List<SalidaRegistro> leer(PreparedStatement ps) throws SQLException {
+        List<SalidaRegistro> lista = new ArrayList<>();
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new SalidaRegistro(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
+                        rs.getInt(5), CicloRepo.enteroONulo(rs, 6), CicloRepo.enteroONulo(rs, 7),
+                        CicloRepo.enteroONulo(rs, 8), CicloRepo.enteroONulo(rs, 9), rs.getString(10),
+                        rs.getString(11), rs.getString(12), null, JsonRunning.detalleDeJson(rs.getString(13))));
             }
         }
         return List.copyOf(lista);

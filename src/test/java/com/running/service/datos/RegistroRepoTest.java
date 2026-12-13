@@ -283,4 +283,24 @@ class RegistroRepoTest {
             }
         }
     }
+
+    @Test
+    void listarEntreIncluyeExtras(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String idPlan = idPrimeraSesion(plan);
+        java.time.LocalDate lunes = plan.semanas().get(0).semana().lunes();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(DatosPrueba.registro(DatosPrueba.salida("con", idPlan, lunes.toString(), 1800),
+                    DatosPrueba.salida("extra", null, lunes.plusDays(1).toString(), 1200),
+                    DatosPrueba.salida("sinCiclo", null, "2001-01-05", 1200),
+                    DatosPrueba.salida("fuera", null, lunes.plusDays(30).toString(), 1200)));
+            List<SalidaRegistro> r = repo.listarEntre(lunes, lunes.plusDays(7));
+            assertEquals(List.of("con", "extra"), r.stream().map(SalidaRegistro::id).toList());
+            // El límite superior es exclusivo y entran las que no tienen ciclo
+            assertEquals(List.of("sinCiclo"), repo.listarEntre(java.time.LocalDate.parse("2001-01-05"),
+                    java.time.LocalDate.parse("2001-01-06")).stream().map(SalidaRegistro::id).toList());
+        }
+    }
 }
