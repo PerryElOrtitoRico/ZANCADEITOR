@@ -16,6 +16,7 @@ public final class ValidadorTablas {
         List<String> errores = new java.util.ArrayList<>();
         multiplicadores(t, errores);
         larga(t, errores);
+        escalon(t, errores);
         rangos(t, errores);
         calidad(t, errores);
         ritmoZona(t, errores);
@@ -45,6 +46,19 @@ public final class ValidadorTablas {
         ReglaLarga l = t.larga();
         if (l == null || !(l.minFraccion() > 0 && l.minFraccion() <= l.maxFraccion() && l.maxFraccion() < 1)) {
             errores.add("La fracción de la larga tiene que estar entre 0 y 1, con el mínimo menor o igual que el máximo.");
+        }
+    }
+
+    private static void escalon(Tablas t, List<String> errores) {
+        ReglaEscalon e = t.escalon();
+        if (e == null || !(e.arranque() > 0 && e.arranque() <= 1)) {
+            errores.add("El arranque del escalón tiene que ser mayor que 0 y menor o igual que 1.");
+        }
+        if (e == null || !(e.descarga() > 0 && e.descarga() < 1)) {
+            errores.add("La descarga del escalón tiene que ser mayor que 0 y menor que 1.");
+        }
+        if (e == null || e.semanasSubida() < 1 || e.semanasSubida() > 6) {
+            errores.add("Las semanas de subida del escalón tienen que ser de 1 a 6.");
         }
     }
 

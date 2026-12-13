@@ -28,7 +28,7 @@ public final class TablasRepo {
             if (!rs.next()) return Tablas.originales();
             try {
                 Tablas t = GSON.fromJson(rs.getString(1), Tablas.class);
-                if (t != null) return t;
+                if (t != null) return Tablas.completar(t);
             } catch (JsonParseException e) {
                 // cae al mensaje de abajo
             }

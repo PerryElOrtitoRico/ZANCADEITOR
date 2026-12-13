@@ -9,6 +9,7 @@ import com.running.service.calculo.CalidadFase;
 import com.running.service.calculo.Multiplicadores;
 import com.running.service.calculo.NivelSalida;
 import com.running.service.calculo.Rango;
+import com.running.service.calculo.ReglaEscalon;
 import com.running.service.calculo.ReglaLarga;
 import com.running.service.calculo.RitmoZona;
 import com.running.service.calculo.Textos;
@@ -153,6 +154,7 @@ final class PlantillasPanel extends JPanel {
         pestanas.removeAll();
         pestanas.addTab("Volumen", envolver(tablaMultiplicadores()));
         pestanas.addTab("Larga", envolver(tablaLarga()));
+        pestanas.addTab("Escalón", envolver(tablaEscalon()));
         pestanas.addTab("Balance", envolver(tablaBalance()));
         pestanas.addTab("Calidad", envolver(tablaCalidad()));
         pestanas.addTab("Zona → ritmo", envolver(tablaRitmoZona()));
@@ -226,7 +228,7 @@ final class PlantillasPanel extends JPanel {
     /** Fracciones de la larga y, por distancia, sus topes. */
     private TablaEditable tablaLarga() {
         return new TablaEditable(new String[]{"Distancia", "Larga mín. (fracción)", "Larga máx. (fracción)",
-                "Tope (km)", "Tope (min)"}, new TablaEditable.Celdas() {
+                "Tope (km)", "Tope (min)", "Tope 2–3 días (min)"}, new TablaEditable.Celdas() {
             @Override
             public int filas() {
                 return Distancia.values().length;
@@ -241,7 +243,8 @@ final class PlantillasPanel extends JPanel {
                     case 1 -> texto(l.minFraccion());
                     case 2 -> texto(l.maxFraccion());
                     case 3 -> l.topeKm().containsKey(dist) ? texto(l.topeKm().get(dist)) : "";
-                    default -> l.topeMinutos().containsKey(dist) ? texto(l.topeMinutos().get(dist)) : "";
+                    case 4 -> l.topeMinutos().containsKey(dist) ? texto(l.topeMinutos().get(dist)) : "";
+                    default -> l.topeMinutosPocosDias().containsKey(dist) ? texto(l.topeMinutosPocosDias().get(dist)) : "";
                 };
             }
 
@@ -254,22 +257,66 @@ final class PlantillasPanel extends JPanel {
             public String escribir(int f, int c, String valor) {
                 Distancia dist = Distancia.values()[f];
                 ReglaLarga l = t.larga();
-                Double v = valor.isBlank() && (c == 3 || c == 4) ? null : leerNumero(valor);
-                if (v == null && !(c == 3 || c == 4)) return NUMERO_INVALIDO;
+                Double v = valor.isBlank() && c >= 3 ? null : leerNumero(valor);
+                if (v == null && c < 3) return NUMERO_INVALIDO;
                 java.util.Map<Distancia, Double> topeKm = new java.util.EnumMap<>(Distancia.class);
                 topeKm.putAll(l.topeKm());
                 java.util.Map<Distancia, Double> topeMin = new java.util.EnumMap<>(Distancia.class);
                 topeMin.putAll(l.topeMinutos());
+                java.util.Map<Distancia, Double> topePocos = new java.util.EnumMap<>(Distancia.class);
+                topePocos.putAll(l.topeMinutosPocosDias());
                 double min = l.minFraccion();
                 double max = l.maxFraccion();
                 switch (c) {
                     case 1 -> min = v;
                     case 2 -> max = v;
                     case 3 -> { if (v == null) topeKm.remove(dist); else topeKm.put(dist, v); }
-                    default -> { if (v == null) topeMin.remove(dist); else topeMin.put(dist, v); }
+                    case 4 -> { if (v == null) topeMin.remove(dist); else topeMin.put(dist, v); }
+                    default -> { if (v == null) topePocos.remove(dist); else topePocos.put(dist, v); }
                 }
-                t = new Tablas(t.multiplicadores(), new ReglaLarga(min, max, topeKm, topeMin), t.balance(),
-                        t.calidad(), t.ritmoZona(), t.menu());
+                t = new Tablas(t.multiplicadores(), new ReglaLarga(min, max, topeKm, topeMin, topePocos), t.balance(),
+                        t.calidad(), t.ritmoZona(), t.menu(), t.escalon());
+                return null;
+            }
+        }, this::cambio);
+    }
+
+    /** Arranque, descarga y semanas de subida del volumen escalonado. */
+    private TablaEditable tablaEscalon() {
+        return new TablaEditable(new String[]{"Parámetro", "Valor"}, new TablaEditable.Celdas() {
+            @Override
+            public int filas() {
+                return 3;
+            }
+
+            @Override
+            public Object leer(int f, int c) {
+                ReglaEscalon e = t.escalon();
+                if (c == 0) {
+                    return switch (f) {
+                        case 0 -> "Arranque (fracción del volumen objetivo)";
+                        case 1 -> "Descarga (fracción de la semana anterior)";
+                        default -> "Semanas de subida entre descargas";
+                    };
+                }
+                return f == 0 ? texto(e.arranque()) : f == 1 ? texto(e.descarga()) : String.valueOf(e.semanasSubida());
+            }
+
+            @Override
+            public boolean editable(int f, int c) {
+                return c == 1;
+            }
+
+            @Override
+            public String escribir(int f, int c, String valor) {
+                Double v = leerNumero(valor);
+                if (v == null) return NUMERO_INVALIDO;
+                ReglaEscalon e = t.escalon();
+                if (f == 2 && v != Math.rint(v)) return "Las semanas tienen que ser un número entero.";
+                ReglaEscalon nuevo = f == 0 ? new ReglaEscalon(v, e.descarga(), e.semanasSubida())
+                        : f == 1 ? new ReglaEscalon(e.arranque(), v, e.semanasSubida())
+                        : new ReglaEscalon(e.arranque(), e.descarga(), v.intValue());
+                t = new Tablas(t.multiplicadores(), t.larga(), t.balance(), t.calidad(), t.ritmoZona(), t.menu(), nuevo);
                 return null;
             }
         }, this::cambio);

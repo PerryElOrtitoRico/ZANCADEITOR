@@ -22,6 +22,7 @@ import java.util.Map;
  * @param calidad         salidas de calidad por fase y grupo de distancias
  * @param ritmoZona       ritmo de McMillan de cada zona
  * @param menu            niveles de cada tipo de salida, con sus bloques (la hoja Tipos)
+ * @param escalon         parámetros del volumen escalonado
  */
 public record Tablas(
         Map<Distancia, Map<Integer, Multiplicadores>> multiplicadores,
@@ -29,7 +30,8 @@ public record Tablas(
         Map<Fase, Rango> balance,
         List<CalidadFase> calidad,
         List<RitmoZona> ritmoZona,
-        Map<TipoSalida, List<NivelSalida>> menu) {
+        Map<TipoSalida, List<NivelSalida>> menu,
+        ReglaEscalon escalon) {
 
     /** 5K y 10K comparten reglas de calidad; media y maratón, otras. */
     public enum GrupoDistancia {
@@ -52,6 +54,18 @@ public record Tablas(
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Rellena con los valores originales lo que falte en unas tablas guardadas antes de que existiera. */
+    public static Tablas completar(Tablas g) {
+        Tablas o = originales();
+        ReglaLarga l = g.larga();
+        if (l != null && l.topeMinutosPocosDias() == null) {
+            l = new ReglaLarga(l.minFraccion(), l.maxFraccion(), l.topeKm(), l.topeMinutos(),
+                    o.larga().topeMinutosPocosDias());
+        }
+        return new Tablas(g.multiplicadores(), l, g.balance(), g.calidad(), g.ritmoZona(), g.menu(),
+                g.escalon() == null ? o.escalon() : g.escalon());
     }
 
     /** Las calidades de una fase para la distancia; vacía si no hay regla. */

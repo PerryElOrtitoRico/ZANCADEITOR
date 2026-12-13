@@ -77,6 +77,11 @@
     },
     "topeMinutos": {
       "MEDIA": 135
+    },
+    "topeMinutosPocosDias": {
+      "K5": 75,
+      "K10": 90,
+      "MEDIA": 135
     }
   },
   "balance": {
@@ -447,6 +452,66 @@
             "zona": 2,
             "repeticiones": 1,
             "minutos": 50
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      },
+      {
+        "nivel": 10,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 55
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      },
+      {
+        "nivel": 11,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 60
+          },
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          }
+        ]
+      },
+      {
+        "nivel": 12,
+        "bloques": [
+          {
+            "zona": 1,
+            "repeticiones": 1,
+            "minutos": 5
+          },
+          {
+            "zona": 2,
+            "repeticiones": 1,
+            "minutos": 65
           },
           {
             "zona": 1,
@@ -2036,5 +2101,10 @@
         ]
       }
     ]
+  },
+  "escalon": {
+    "arranque": 0.85,
+    "descarga": 0.8,
+    "semanasSubida": 3
   }
 }

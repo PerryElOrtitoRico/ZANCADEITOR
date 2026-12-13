@@ -49,9 +49,9 @@ class GeneradorPlanTest {
         // Con 3 días, en 5K y 10K no hay larga: el tercer día es un rodaje
         assertEquals(List.of(CALIDAD, RODAJE, RODAJE), roles(s));
         assertEquals(List.of(1, 2, 3), s.sesiones().stream().map(x -> x.dia().numero()).toList());
-        // Cada rodaje necesitaría 9,6 km, pero el Fundación más largo de la hoja es el 9 (60 min)
+        // Cada rodaje necesitaría 9,6 km, pero con los niveles 10 a 12 de Fundación el que más se acerca es el 11 (65 min)
         assertEquals(List.of(FUNDACION, FUNDACION), s.sesiones().subList(1, 3).stream().map(x -> x.salida().tipo()).toList());
-        assertEquals(List.of(9, 9), s.sesiones().subList(1, 3).stream().map(x -> x.salida().nivel()).toList());
+        assertEquals(List.of(11, 11), s.sesiones().subList(1, 3).stream().map(x -> x.salida().nivel()).toList());
     }
 
     @Test

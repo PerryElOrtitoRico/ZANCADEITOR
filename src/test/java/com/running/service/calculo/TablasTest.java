@@ -20,7 +20,7 @@ class TablasTest {
     void menuTieneLosNueveTiposDeLaHoja() {
         Map<TipoSalida, Integer> conteos = new EnumMap<>(TipoSalida.class);
         t.menu().forEach((k, v) -> conteos.put(k, v.size()));
-        assertEquals(Map.of(RECUPERACION, 9, FUNDACION, 9, LARGA, 15, LARGA_FINAL_RAPIDO, 6, FINAL_RAPIDO, 10,
+        assertEquals(Map.of(RECUPERACION, 9, FUNDACION, 12, LARGA, 15, LARGA_FINAL_RAPIDO, 6, FINAL_RAPIDO, 10,
                 TEMPO, 10, CRUCERO, 5, SERIES_CORTAS, 8, SERIES_LARGAS, 10), conteos);
     }
 
@@ -42,6 +42,16 @@ class TablasTest {
         assertEquals(2.0, t.multiplicadores().get(Distancia.MARATON).get(3).pico());
         assertEquals(4.0, t.multiplicadores().get(Distancia.K10).get(1).de(Fase.BASE));
         assertEquals(1.0, t.multiplicadores().get(Distancia.MEDIA).get(1).de(Fase.TAPER));
+    }
+
+    @Test
+    void originalesTraenEscalonYTopes() {
+        assertEquals(new ReglaEscalon(0.85, 0.80, 3), t.escalon());
+        assertEquals(Map.of(Distancia.K5, 75.0, Distancia.K10, 90.0, Distancia.MEDIA, 135.0),
+                t.larga().topeMinutosPocosDias());
+        List<NivelSalida> fundacion = t.menu().get(FUNDACION);
+        assertEquals(12, fundacion.get(fundacion.size() - 1).nivel());
+        assertEquals(75.0, fundacion.get(11).bloques().stream().mapToDouble(Bloque::minutos).sum());
     }
 
     @Test
