@@ -58,6 +58,10 @@ public final class GeneradorPlan {
     /** Km teóricos de la semana que se está armando (para recalcular los rodajes de relleno). */
     private double teoriaSemana;
     private final Map<Fase, Integer> semanasPorFase = new EnumMap<>(Fase.class);
+    /** Tipo de la semana que se está armando (subida, descarga o taper). */
+    private TipoSemana tipoSemana = TipoSemana.SUBIDA;
+    /** Km por día de la primera semana de subida de la fase: de ahí sale el nivel de arranque de la calidad. */
+    private double porDiaArranque;
 
     private GeneradorPlan(Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
         this.p = p;
@@ -67,19 +71,39 @@ public final class GeneradorPlan {
     }
 
     public static PlanGenerado generar(long cicloId, Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
-        return new GeneradorPlan(p, t, r, perfil).generar(cicloId);
+        return generar(cicloId, p, t, r, perfil, Escalon.CuentaInicial.NINGUNA);
     }
 
-    private PlanGenerado generar(long cicloId) {
+    /** {@code cuenta}: subidas seguidas y km de la semana anterior al inicio, para saber dónde cae la primera descarga. */
+    public static PlanGenerado generar(long cicloId, Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil,
+                                       Escalon.CuentaInicial cuenta) {
+        return new GeneradorPlan(p, t, r, perfil).generar(cicloId, cuenta);
+    }
+
+    private PlanGenerado generar(long cicloId, Escalon.CuentaInicial cuenta) {
         ResultadoCiclo ciclo = Programa.armar(p);
         List<String> avisos = new ArrayList<>(ciclo.avisos());
         if (r.cargado() != null && ChronoUnit.DAYS.between(r.cargado(), p.inicio()) > DIAS_RITMOS_VIEJOS) {
             avisos.add("Tus ritmos de McMillan tienen más de 8 semanas: conviene actualizarlos.");
         }
+        List<Semana> lista = ciclo.semanas();
+        List<TipoSemana> tipos = Escalon.tipos(lista, t.escalon().semanasSubida(), cuenta.subidasSeguidas());
+        double[] volumen = Escalon.volumenes(lista, tipos, this::teoria, t.escalon(), cuenta.kmSemanaAnterior());
+        if (!tipos.isEmpty() && tipos.get(0) == TipoSemana.DESCARGA) {
+            avisos.add("Semana 1: es de descarga porque venías de " + cuenta.subidasSeguidas() + " semanas subiendo.");
+        }
         List<SemanaPlan> semanas = new ArrayList<>();
-        for (Semana s : ciclo.semanas()) {
+        for (int i = 0; i < lista.size(); i++) {
+            Semana s = lista.get(i);
             int indiceFase = semanasPorFase.merge(s.fase(), 1, Integer::sum) - 1;
-            List<SesionGenerada> sesiones = semanaNormal(cicloId, s, indiceFase, avisos);
+            if (indiceFase == 0) {
+                // El nivel de la calidad sale de la primera semana de subida de la fase (o de la última, si no hay)
+                int a = i;
+                while (tipos.get(a) != TipoSemana.SUBIDA && a + 1 < lista.size() && lista.get(a + 1).fase() == s.fase()) a++;
+                porDiaArranque = porDia(lista.get(a), volumen[a], a - i);
+            }
+            tipoSemana = tipos.get(i);
+            List<SesionGenerada> sesiones = semanaNormal(cicloId, s, volumen[i], indiceFase, avisos);
             double km = 0;
             double minutos = 0;
             double baja = 0;
@@ -88,7 +112,7 @@ public final class GeneradorPlan {
                 minutos += x.salida().minutos();
                 baja += x.salida().minutosBaja();
             }
-            semanas.add(new SemanaPlan(s, teoria(s.fase()), km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones), TipoSemana.SUBIDA));
+            semanas.add(new SemanaPlan(s, volumen[i], km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones), tipoSemana));
         }
         return new PlanGenerado(p, List.copyOf(semanas), List.copyOf(avisos));
     }
@@ -97,12 +121,20 @@ public final class GeneradorPlan {
         return t.multiplicadores().get(p.distancia()).get(p.nivel()).de(f) * Tablas.km(p.distancia());
     }
 
-    private List<SesionGenerada> semanaNormal(long cicloId, Semana s, int indiceFase, List<String> avisos) {
-        double teoria = teoria(s.fase());
+    /** Con 3 días, en 5K y 10K la larga (30-35 %) casi no se distingue de un día normal: el tercer día es un rodaje. */
+    private boolean sinLarga() {
+        return p.dias() == 3 && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.CORTA;
+    }
+
+    /** Km de cada día que no es la larga, en una semana de {@code teoria} km. */
+    private double porDia(Semana s, double teoria, int indiceFase) {
+        Casillero larga = sinLarga() ? null : larga(s, teoria, indiceFase);
+        return Math.max(0, teoria - (larga == null ? 0 : km(larga))) / (p.dias() - (larga == null ? 0 : 1));
+    }
+
+    private List<SesionGenerada> semanaNormal(long cicloId, Semana s, double teoria, int indiceFase, List<String> avisos) {
         teoriaSemana = teoria;
-        // Con 3 días, en 5K y 10K la larga (30-35 %) casi no se distingue de un día normal: el tercer día es un rodaje
-        boolean sinLarga = p.dias() == 3 && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.CORTA;
-        Casillero larga = sinLarga ? null : larga(s, teoria, indiceFase);
+        Casillero larga = sinLarga() ? null : larga(s, teoria, indiceFase);
         double largaKm = larga == null ? 0 : km(larga);
         int calidades = p.dias() >= 4 ? 2 : 1;
         int rodajes = p.dias() - calidades - (larga == null ? 0 : 1);
@@ -194,22 +226,36 @@ public final class GeneradorPlan {
     }
 
     /**
-     * Nivel de una calidad: el tope es el más cercano a los km del día; arranca a la mitad del tope y sube uno por
-     * semana dentro de la misma fase, sin pasarlo.
+     * Nivel de una calidad. Arranque: la mitad del nivel más cercano a los km del día de la primera subida de la fase.
+     * BASE: fijo en el arranque. PICO: sube uno cada vez que el tipo aparece en una subida, hasta el último del menú.
+     * En la descarga, uno menos sin avanzar. TAPER: arranca a la mitad del tope por km del día y sube sin pasarlo.
      */
     private int nivelCalidad(TipoSalida tipo, Fase fase, double km) {
         int nivel = nivelCalidadSinGuardar(tipo, fase, km);
-        progresos.put(tipo, new Progreso(fase, nivel));
+        guardarProgreso(tipo, fase, nivel);
         return nivel;
+    }
+
+    /** La descarga no avanza la progresión. */
+    private void guardarProgreso(TipoSalida tipo, Fase fase, int nivel) {
+        if (tipoSemana != TipoSemana.DESCARGA) progresos.put(tipo, new Progreso(fase, nivel));
     }
 
     /** El nivel que le tocaría a una calidad, sin avanzar su progresión. */
     private int nivelCalidadSinGuardar(TipoSalida tipo, Fase fase, double km) {
-        int tope = MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil);
         Progreso pr = progresos.get(tipo);
         boolean sigue = pr != null && pr.fase() == fase;
-        int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
-        return Math.max(1, Math.min(tope, base + 1));
+        if (fase == Fase.TAPER) {
+            int tope = MenuSalidas.nivelMasCercanoKm(tipo, km, t, r, perfil);
+            int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
+            return Math.max(1, Math.min(tope, base + 1));
+        }
+        int arranque = Math.max(1, (MenuSalidas.nivelMasCercanoKm(tipo, porDiaArranque, t, r, perfil) + 1) / 2);
+        int actual = fase == Fase.PICO && sigue ? pr.nivel() : arranque;
+        if (tipoSemana == TipoSemana.DESCARGA) return Math.max(1, actual - 1);
+        if (fase == Fase.BASE || !sigue) return arranque;
+        int ultimo = t.menu().get(tipo).stream().mapToInt(NivelSalida::nivel).max().orElse(actual);
+        return Math.min(ultimo, actual + 1);
     }
 
     /**
@@ -240,7 +286,7 @@ public final class GeneradorPlan {
             c.tipo = mejorTipo;
             c.nivel = mejorNivel;
             c.nivelBase = mejorNivel;
-            if (mejorTipo != original) progresos.put(mejorTipo, new Progreso(fase, mejorNivel));
+            if (mejorTipo != original) guardarProgreso(mejorTipo, fase, mejorNivel);
         }
     }
 

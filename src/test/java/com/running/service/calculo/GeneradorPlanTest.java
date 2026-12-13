@@ -4,6 +4,8 @@ import static com.running.model.Distancia.*;
 import static com.running.model.Fase.*;
 import static com.running.model.PerfilVelocidad.SPEEDSTER;
 import static com.running.model.TipoSalida.*;
+import static com.running.model.TipoSemana.DESCARGA;
+import static com.running.model.TipoSemana.SUBIDA;
 import static com.running.service.calculo.RolDia.CALIDAD;
 import static com.running.service.calculo.RolDia.PREVIA_CARRERA;
 import static com.running.service.calculo.RolDia.RODAJE;
@@ -109,9 +111,10 @@ class GeneradorPlanTest {
 
     @Test
     void mediaPicoAlternaLargas() {
-        List<TipoSalida> tipos = generar(MEDIA, 2, 4, new BloquePrograma(PICO, 4)).semanas().stream()
+        // Solo las 3 subidas: la semana 4 es de descarga y con el 80 % del volumen el Final rápido no entra en el 35 %
+        List<TipoSalida> tipos = generar(MEDIA, 2, 4, new BloquePrograma(PICO, 3)).semanas().stream()
                 .map(s -> larga(s).salida().tipo()).toList();
-        assertEquals(List.of(TipoSalida.LARGA, LARGA_FINAL_RAPIDO, TipoSalida.LARGA, LARGA_FINAL_RAPIDO), tipos);
+        assertEquals(List.of(TipoSalida.LARGA, LARGA_FINAL_RAPIDO, TipoSalida.LARGA), tipos);
     }
 
     @Test
@@ -147,13 +150,54 @@ class GeneradorPlanTest {
     @Test
     void calidadSubeDeANivelDentroDeLaFase() {
         PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(PICO, 5));
-        // Pico de 5K alterna Intervalos largos, cortos y tempo: las semanas 1 y 4 son del mismo tipo.
+        // La semana 4 es de descarga: se compara la 1 con la 3, las dos de subida.
         SesionGenerada s1 = plan.semanas().get(0).sesiones().get(0);
-        SesionGenerada s4 = plan.semanas().get(3).sesiones().get(0);
-        assertEquals(s1.salida().tipo(), s4.salida().tipo());
-        assertTrue(s4.salida().nivel() >= s1.salida().nivel());
+        SesionGenerada s3 = plan.semanas().get(2).sesiones().get(0);
+        assertTrue(s3.salida().nivel() >= s1.salida().nivel());
         assertNotEquals(plan.semanas().get(0).sesiones().get(0).salida().tipo(),
                 plan.semanas().get(1).sesiones().get(0).salida().tipo());
+    }
+
+    private static int nivelCalidad(SemanaPlan s) {
+        return s.sesiones().stream().filter(x -> x.dia().rol() == CALIDAD).findFirst().orElseThrow().salida().nivel();
+    }
+
+    @Test
+    void cincoKNivel1BaseCuatroTieneRampa() {
+        PlanGenerado plan = generar(K5, 1, 3, new BloquePrograma(BASE, 4));
+        assertEquals(List.of(17.0, 18.5, 20.0, 16.0), plan.semanas().stream().map(SemanaPlan::teoriaKm)
+                .map(km -> Math.round(km * 10) / 10.0).toList());
+        assertEquals(List.of(SUBIDA, SUBIDA, SUBIDA, DESCARGA), plan.semanas().stream().map(SemanaPlan::tipo).toList());
+        // En la BASE la calidad no progresa: sin avisos de balance, el nivel es el mismo en las subidas
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
+        int n1 = nivelCalidad(plan.semanas().get(0));
+        assertEquals(n1, nivelCalidad(plan.semanas().get(1)));
+        assertEquals(n1, nivelCalidad(plan.semanas().get(2)));
+        assertTrue(nivelCalidad(plan.semanas().get(3)) <= n1);
+    }
+
+    @Test
+    void picoSubeLaCalidadYBajaEnLaDescarga() {
+        PlanGenerado plan = generar(K5, 3, 4, new BloquePrograma(PICO, 4));
+        List<SemanaPlan> ss = plan.semanas();
+        assertTrue(nivelCalidad(ss.get(0)) <= nivelCalidad(ss.get(1)), "1 → 2");
+        assertTrue(nivelCalidad(ss.get(1)) <= nivelCalidad(ss.get(2)), "2 → 3");
+        assertEquals(DESCARGA, ss.get(3).tipo());
+        assertTrue(nivelCalidad(ss.get(3)) < nivelCalidad(ss.get(2)), "la descarga baja la calidad");
+        double techo = t.multiplicadores().get(K5).get(3).de(PICO) * Tablas.km(K5);
+        for (int i = 0; i < 3; i++) assertEquals(techo, ss.get(i).teoriaKm(), 1e-9);
+    }
+
+    @Test
+    void cuentaHeredadaEmpiezaConDescarga() {
+        PlanGenerado plan = GeneradorPlan.generar(7, new Parametros(K5, 1, 3, INICIO,
+                List.of(new BloquePrograma(BASE, 4))), t, RitmosPrueba.ejemplo(), SPEEDSTER,
+                new Escalon.CuentaInicial(3, 19));
+        SemanaPlan s1 = plan.semanas().get(0);
+        assertEquals(DESCARGA, s1.tipo());
+        assertEquals(15.2, s1.teoriaKm(), 1e-9);
+        assertTrue(plan.avisos().contains("Semana 1: es de descarga porque venías de 3 semanas subiendo."),
+                plan.avisos().toString());
     }
 
     @Test
