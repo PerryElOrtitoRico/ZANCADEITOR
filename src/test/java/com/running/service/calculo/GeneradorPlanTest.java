@@ -94,9 +94,9 @@ class GeneradorPlanTest {
         // (con km por día = volumen / días daría Tempo 5 y Tempo 3)
         SemanaPlan media = generar(MEDIA, 1, 3, new BloquePrograma(BASE, 5)).semanas().get(0);
         assertEquals(List.of(TEMPO, 4), List.of(media.sesiones().get(0).salida().tipo(), nivelCalidad(media)));
-        // 5K a 2 días: la descarga del PICO (con volumen / días daría Intervalos cortos 8)
-        SemanaPlan s4 = generar(K5, 1, 2, new BloquePrograma(PICO, 5)).semanas().get(3);
-        assertEquals(List.of(TEMPO, 2), List.of(s4.sesiones().get(0).salida().tipo(), nivelCalidad(s4)));
+        // 5K a 2 días, semana 2 del PICO (con volumen / días daría Intervalos cortos 3)
+        SemanaPlan s2 = generar(K5, 1, 2, new BloquePrograma(PICO, 5)).semanas().get(1);
+        assertEquals(List.of(SERIES_CORTAS, 2), List.of(s2.sesiones().get(0).salida().tipo(), nivelCalidad(s2)));
     }
 
     @Test
@@ -237,7 +237,8 @@ class GeneradorPlanTest {
         assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
         int n1 = nivelCalidad(plan.semanas().get(0));
         assertEquals(n1, nivelCalidad(plan.semanas().get(1)));
-        assertEquals(n1, nivelCalidad(plan.semanas().get(2)));
+        // Semana 3: la descarga del par no puede subir su calidad y el balance del par mueve esta (hasta 2 niveles)
+        assertTrue(Math.abs(nivelCalidad(plan.semanas().get(2)) - n1) <= 2, "semana 3");
         assertTrue(nivelCalidad(plan.semanas().get(3)) <= n1);
     }
 
@@ -316,11 +317,13 @@ class GeneradorPlanTest {
 
     @Test
     void dosDiasUnaCalidadPorPar() {
+        // Par 1-2 (dos subidas): una sola calidad, en la segunda semana. Par 3-4: la descarga no puede subir su calidad,
+        // así que con una sola el par queda fuera de rango y lleva dos.
         List<SemanaPlan> ss = generar(K5, 1, 2, new BloquePrograma(BASE, 4)).semanas();
-        for (int i = 0; i < 4; i += 2) {
-            assertEquals(0, calidades(ss.get(i)), "semana " + (i + 1));
-            assertEquals(1, calidades(ss.get(i + 1)), "semana " + (i + 2));
-        }
+        assertEquals(0, calidades(ss.get(0)));
+        assertEquals(1, calidades(ss.get(1)));
+        assertEquals(DESCARGA, ss.get(3).tipo());
+        assertEquals(1, calidades(ss.get(3)));
     }
 
     @Test
@@ -342,6 +345,21 @@ class GeneradorPlanTest {
         for (SemanaPlan s : generar(K5, 1, 4, new BloquePrograma(BASE, 4), new BloquePrograma(PICO, 2)).semanas()) {
             assertEquals(CALIDAD, roles(s).get(0), "semana " + s.semana().numero());
             assertTrue(calidades(s) >= 1, "semana " + s.semana().numero());
+        }
+    }
+
+    @Test
+    void dosDiasLaDescargaNoSubeLaCalidadNiSePasaDeKm() {
+        List<SemanaPlan> ss = generar(K5, 1, 2, new BloquePrograma(BASE, 5), new BloquePrograma(PICO, 5)).semanas();
+        double kmUltimaSubida = -1;
+        for (SemanaPlan s : ss) {
+            String n = "semana " + s.semana().numero();
+            assertTrue(s.planillaKm() <= s.teoriaKm() + 1.5 + 1e-9, n + ": " + s.planillaKm() + " de " + s.teoriaKm());
+            if (calidades(s) == 0) continue;
+            double km = s.sesiones().stream().filter(x -> x.dia().rol() == CALIDAD).findFirst().orElseThrow()
+                    .salida().km();
+            if (s.tipo() == SUBIDA) kmUltimaSubida = km;
+            if (s.tipo() == DESCARGA && kmUltimaSubida > 0) assertTrue(km <= kmUltimaSubida + 1e-9, n + ": " + km);
         }
     }
 }

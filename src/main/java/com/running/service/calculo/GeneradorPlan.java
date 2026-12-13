@@ -27,6 +27,8 @@ public final class GeneradorPlan {
     /** Niveles que el ajuste de balance puede mover la calidad respecto de su progresión. */
     private static final int MARGEN_BALANCE = 2;
     private static final int DIAS_RITMOS_VIEJOS = 56;
+    /** Km que una semana con 2 o 3 días puede pasarse de su volumen cuando el balance sube la calidad. */
+    private static final double MARGEN_KM = 1.5;
 
     /** Último nivel de un tipo de calidad dentro de una fase, para subirlo de a uno. */
     private record Progreso(Fase fase, int nivel) {}
@@ -41,6 +43,11 @@ public final class GeneradorPlan {
         boolean relleno;
         /** Niveles que se corre un rodaje de relleno respecto del de los km justos (-1, 0 o 1). */
         int ajuste;
+        /**
+         * Larga sin rodajes en su semana (2 días): se recalcula como relleno cuando la calidad baja, sin quedar por
+         * debajo de esta (la de la calidad nominal; la larga es lo último que se recorta).
+         */
+        Casillero largaMinima;
         /** Semana de la ventana a la que pertenece (0 o 1). */
         int semana;
         /** Km por día y tipo de su semana (para el nivel de una calidad). */
@@ -84,7 +91,7 @@ public final class GeneradorPlan {
     /** Una semana de la ventana que se está armando. */
     private record SemanaVentana(int indice, Semana s, double teoria, int indiceFase, TipoSemana tipo) {}
 
-    /** Lo que cambia al armar una ventana, para probar candidatos y volver atrás. */
+    /** Lo que cambia al armar una ventana, para probar candidatos y volver atrás: todo campo que toque armarCon va acá. */
     private record Estado(Map<TipoSalida, Progreso> progresos, double largaAnterior, double vAnterior,
                           double ultimaLargaSubida, double rodajeRef, int calidadesTramo) {}
 
@@ -186,7 +193,7 @@ public final class GeneradorPlan {
     /** Referencia del tramo: la primera subida, con su calidad de arranque; el resto se reparte entre sus suaves. */
     private void referenciaLarga(Fase fase, double v, int indiceFase) {
         List<TipoSalida> tipos = t.calidad(fase, p.distancia());
-        TipoSalida tipo = tipos.get(indiceFase % tipos.size());
+        TipoSalida tipo = tipos.get(calidadesTramo % tipos.size());
         int nivel = nivelArranque(tipo);
         vRef = v;
         rodajeRef = Math.max(0, v - armar(tipo, nivel).km()) / (p.dias() - 1);
@@ -351,6 +358,7 @@ public final class GeneradorPlan {
                 larga = larga(sv.s(), teoria, sv.indiceFase());
             }
             larga.semana = w;
+            if (pocosDias() && rodajes == 0) larga.largaMinima = new Casillero(larga.rol, larga.tipo, larga.nivel);
             double largaKm = km(larga);
             List<Casillero> rod = new ArrayList<>();
             for (int i = 0; i < rodajes; i++) {
@@ -483,7 +491,8 @@ public final class GeneradorPlan {
 
     /**
      * Si el balance queda fuera del rango, mueve de a un nivel las calidades (la última primero, como mucho
-     * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. Si con dos calidades sigue faltando
+     * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. Con 2 o 3 días no sube una calidad de
+     * descarga ni deja que una semana pase su volumen + MARGEN_KM. Con 4 días o más, si con dos calidades sigue faltando
      * tiempo suave, la segunda pasa a rodaje cuando eso acerca el balance al rango.
      */
     private void ajustarBalance(List<Casillero> cal, List<Casillero> todos, Rango rango) {
@@ -497,8 +506,15 @@ public final class GeneradorPlan {
             while (fueraDeRango(balance, rango)) {
                 int objetivo = c.nivel + paso;
                 if (Math.abs(objetivo - c.nivelBase) > MARGEN_BALANCE || !existe(c.tipo, objetivo)) break;
+                boolean tope = pocosDias() && paso > 0;
+                if (tope && c.tipoSemana == TipoSemana.DESCARGA && objetivo > c.nivelBase) break;
                 c.nivel = objetivo;
                 balance = balance(todos);
+                if (tope && kmSemana(todos, c.semana) > teoriaSemana[c.semana] + MARGEN_KM) {
+                    c.nivel -= paso;
+                    balance = balance(todos);
+                    break;
+                }
                 if (distancia(balance, rango) < mejorDistancia) {
                     mejorDistancia = distancia(balance, rango);
                     mejor = niveles(cal);
@@ -584,6 +600,16 @@ public final class GeneradorPlan {
     private void rellenar(List<Casillero> cs) {
         for (int w = 0; w < teoriaSemana.length; w++) {
             int semana = w;
+            for (Casillero c : cs) {
+                if (c.largaMinima == null || c.semana != semana) continue;
+                // Sin rodajes la larga se lleva lo que deja la calidad (largaPocosDias con 0 rodajes no usa el estado)
+                double otras = cs.stream().filter(x -> x != c && x.semana == semana).mapToDouble(this::km).sum();
+                Casillero nueva = largaPocosDias(teoriaSemana[w], otras, 0);
+                if (km(nueva) < km(c.largaMinima)) nueva = c.largaMinima;
+                c.tipo = nueva.tipo;
+                c.nivel = nueva.nivel;
+                c.nivelBase = nueva.nivel;
+            }
             List<Casillero> rellenos = cs.stream().filter(c -> c.relleno && c.semana == semana).toList();
             if (rellenos.isEmpty()) continue;
             double resto = teoriaSemana[w] - cs.stream().filter(c -> !c.relleno && c.semana == semana)
@@ -595,6 +621,10 @@ public final class GeneradorPlan {
                 c.nivelBase = c.nivel;
             }
         }
+    }
+
+    private double kmSemana(List<Casillero> cs, int semana) {
+        return cs.stream().filter(c -> c.semana == semana).mapToDouble(this::km).sum();
     }
 
     private double km(Casillero c) {
