@@ -48,12 +48,45 @@ class GeneradorPlanTest {
     void cincoKNivel3Base() {
         SemanaPlan s = generar(K5, 3, 3, new BloquePrograma(BASE, 1)).semanas().get(0);
         assertEquals(25.0, s.teoriaKm(), 1e-9);
-        // Con 3 días, en 5K y 10K no hay larga: el tercer día es un rodaje
-        assertEquals(List.of(CALIDAD, RODAJE, RODAJE), roles(s));
+        // Con 3 días también hay larga: el tercer día
+        assertEquals(List.of(CALIDAD, RODAJE, RolDia.LARGA), roles(s));
         assertEquals(List.of(1, 2, 3), s.sesiones().stream().map(x -> x.dia().numero()).toList());
-        // Cada rodaje necesitaría 9,6 km, pero con los niveles 10 a 12 de Fundación el que más se acerca es el 11 (65 min)
-        assertEquals(List.of(FUNDACION, FUNDACION), s.sesiones().subList(1, 3).stream().map(x -> x.salida().tipo()).toList());
-        assertEquals(List.of(11, 11), s.sesiones().subList(1, 3).stream().map(x -> x.salida().nivel()).toList());
+        assertTrue(larga(s).salida().minutos() <= 75 + 1e-9);
+    }
+
+    private static SesionGenerada rodaje(SemanaPlan s) {
+        return s.sesiones().stream().filter(x -> x.dia().rol() == RODAJE).findFirst().orElseThrow();
+    }
+
+    @Test
+    void tresDiasLargaCreceYRodajeQuieto() {
+        List<SemanaPlan> ss = generar(K5, 1, 3, new BloquePrograma(BASE, 4)).semanas();
+        for (SemanaPlan s : ss) {
+            assertEquals(List.of(CALIDAD, RODAJE, RolDia.LARGA), roles(s), "semana " + s.semana().numero());
+            assertTrue(larga(s).salida().minutos() <= 75 + 1e-9, "semana " + s.semana().numero());
+        }
+        for (int i = 1; i < 3; i++) {
+            assertTrue(larga(ss.get(i)).salida().minutos() > larga(ss.get(i - 1)).salida().minutos(), "larga " + i);
+            assertEquals(rodaje(ss.get(0)).salida().minutos(), rodaje(ss.get(i)).salida().minutos(), 5 + 1e-9);
+        }
+    }
+
+    @Test
+    void largaSeConservaAlPasarAPico() {
+        List<SemanaPlan> ss = generar(K5, 1, 3, new BloquePrograma(BASE, 4), new BloquePrograma(PICO, 2)).semanas();
+        assertTrue(larga(ss.get(4)).salida().km() >= larga(ss.get(2)).salida().km() - 1e-9,
+                larga(ss.get(2)).salida().km() + " → " + larga(ss.get(4)).salida().km());
+        assertTrue(larga(ss.get(5)).salida().km() >= larga(ss.get(2)).salida().km() - 1e-9, "semana 6");
+    }
+
+    @Test
+    void dosDiasLargaTopadaOtraSalidaMinima() {
+        for (SemanaPlan s : generar(K5, 3, 2, new BloquePrograma(BASE, 4)).semanas()) {
+            assertTrue(larga(s).salida().minutos() <= 75 + 1e-9, "semana " + s.semana().numero());
+            for (SesionGenerada x : s.sesiones()) {
+                if (x.dia().rol() != CALIDAD) assertTrue(x.salida().minutos() >= 20 - 1e-9, x.toString());
+            }
+        }
     }
 
     @Test

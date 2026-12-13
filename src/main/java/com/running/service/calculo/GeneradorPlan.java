@@ -62,6 +62,16 @@ public final class GeneradorPlan {
     private TipoSemana tipoSemana = TipoSemana.SUBIDA;
     /** Km por día de la primera semana de subida de la fase: de ahí sale el nivel de arranque de la calidad. */
     private double porDiaArranque;
+    // Larga con 2 o 3 días: referencia del tramo y lo que se viene arrastrando de semana en semana
+    /** Km de la primera subida del tramo y de cada salida suave de esa semana. */
+    private double vRef;
+    private double rodajeRef;
+    /** Km de la larga y volumen de la semana anterior (para la descarga). */
+    private double largaAnterior;
+    private double vAnterior;
+    /** Larga de la última subida: en el tramo siguiente la larga no baja de ahí. */
+    private double ultimaLargaSubida;
+    private double pisoLarga;
 
     private GeneradorPlan(Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
         this.p = p;
@@ -101,9 +111,11 @@ public final class GeneradorPlan {
                 int a = i;
                 while (tipos.get(a) != TipoSemana.SUBIDA && a + 1 < lista.size() && lista.get(a + 1).fase() == s.fase()) a++;
                 porDiaArranque = porDia(lista.get(a), volumen[a], a - i);
+                if (pocosDias()) referenciaLarga(s.fase(), volumen[a], a - i);
             }
             tipoSemana = tipos.get(i);
             List<SesionGenerada> sesiones = semanaNormal(cicloId, s, volumen[i], indiceFase, avisos);
+            vAnterior = volumen[i];
             double km = 0;
             double minutos = 0;
             double baja = 0;
@@ -121,24 +133,67 @@ public final class GeneradorPlan {
         return t.multiplicadores().get(p.distancia()).get(p.nivel()).de(f) * Tablas.km(p.distancia());
     }
 
-    /** Con 3 días, en 5K y 10K la larga (30-35 %) casi no se distingue de un día normal: el tercer día es un rodaje. */
-    private boolean sinLarga() {
-        return p.dias() == 3 && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.CORTA;
+    /** Con 2 o 3 días la larga no es una fracción del volumen: se lleva el aumento, con tope en minutos. */
+    private boolean pocosDias() {
+        return p.dias() <= 3;
     }
 
-    /** Km de cada día que no es la larga, en una semana de {@code teoria} km. */
+    /** Km de cada día que no es la larga, en una semana de {@code teoria} km (con 2 o 3 días, de cada día). */
     private double porDia(Semana s, double teoria, int indiceFase) {
-        Casillero larga = sinLarga() ? null : larga(s, teoria, indiceFase);
-        return Math.max(0, teoria - (larga == null ? 0 : km(larga))) / (p.dias() - (larga == null ? 0 : 1));
+        if (pocosDias()) return teoria / p.dias();
+        return Math.max(0, teoria - km(larga(s, teoria, indiceFase))) / (p.dias() - 1);
+    }
+
+    /** Referencia del tramo: la primera subida, con su calidad de arranque; el resto se reparte entre sus suaves. */
+    private void referenciaLarga(Fase fase, double v, int indiceFase) {
+        List<TipoSalida> tipos = t.calidad(fase, p.distancia());
+        TipoSalida tipo = tipos.get(indiceFase % tipos.size());
+        int nivel = Math.max(1, (MenuSalidas.nivelMasCercanoKm(tipo, porDiaArranque, t, r, perfil) + 1) / 2);
+        vRef = v;
+        rodajeRef = Math.max(0, v - armar(tipo, nivel).km()) / (p.dias() - 1);
+        pisoLarga = ultimaLargaSubida;
+    }
+
+    /**
+     * Larga con 2 o 3 días: en la subida, la salida suave de referencia más lo que el volumen pasó a la referencia (sin
+     * bajar de la larga del tramo anterior); en la descarga y el taper, la anterior en proporción al volumen. Los
+     * rodajes no bajan de 20' (la larga cede) y si no hay rodajes se lleva todo. Tope en minutos o, si no hay, en km.
+     */
+    private Casillero largaPocosDias(double v, double kmCalidad, int rodajes) {
+        double objetivo;
+        if (tipoSemana == TipoSemana.SUBIDA || largaAnterior <= 0) {
+            objetivo = rodajeRef + (v - vRef);
+            if (tipoSemana == TipoSemana.SUBIDA) objetivo = Math.max(objetivo, pisoLarga);
+        } else {
+            objetivo = largaAnterior * v / vAnterior;
+        }
+        double minimo = armar(TipoSalida.RECUPERACION, 1).km();
+        objetivo = rodajes == 0 ? v - kmCalidad : Math.min(objetivo, v - kmCalidad - rodajes * minimo);
+        Double topeMin = t.larga().topeMinutosPocosDias().get(p.distancia());
+        Double topeKm = topeMin == null ? t.larga().topeKm().get(p.distancia()) : null;
+        Casillero mejor = null;
+        double mejorDif = Double.MAX_VALUE;
+        for (TipoSalida tipo : List.of(TipoSalida.FUNDACION, TipoSalida.LARGA)) {
+            for (NivelSalida ns : t.menu().get(tipo)) {
+                Salida x = armar(tipo, ns.nivel());
+                if (topeMin != null && x.minutos() > topeMin + TOLERANCIA) continue;
+                if (topeKm != null && x.km() > topeKm + TOLERANCIA) continue;
+                double dif = Math.abs(x.km() - objetivo);
+                if (dif < mejorDif) {
+                    mejorDif = dif;
+                    mejor = new Casillero(RolDia.LARGA, tipo, ns.nivel());
+                }
+            }
+        }
+        return mejor != null ? mejor : new Casillero(RolDia.LARGA, TipoSalida.FUNDACION, 1);
     }
 
     private List<SesionGenerada> semanaNormal(long cicloId, Semana s, double teoria, int indiceFase, List<String> avisos) {
         teoriaSemana = teoria;
-        Casillero larga = sinLarga() ? null : larga(s, teoria, indiceFase);
-        double largaKm = larga == null ? 0 : km(larga);
+        Casillero larga = pocosDias() ? null : larga(s, teoria, indiceFase);
         int calidades = p.dias() >= 4 ? 2 : 1;
-        int rodajes = p.dias() - calidades - (larga == null ? 0 : 1);
-        double porDia = Math.max(0, teoria - largaKm) / (p.dias() - (larga == null ? 0 : 1));
+        int rodajes = p.dias() - calidades - 1;
+        double porDia = porDia(s, teoria, indiceFase);
 
         List<TipoSalida> tipos = t.calidad(s.fase(), p.distancia());
         List<Casillero> cal = new ArrayList<>();
@@ -147,6 +202,12 @@ public final class GeneradorPlan {
             cal.add(new Casillero(RolDia.CALIDAD, tipo, nivelCalidad(tipo, s.fase(), porDia)));
         }
         double kmCalidad = cal.stream().mapToDouble(this::km).sum();
+        if (larga == null) {
+            larga = largaPocosDias(teoria, kmCalidad, rodajes);
+            largaAnterior = km(larga);
+            if (tipoSemana == TipoSemana.SUBIDA) ultimaLargaSubida = largaAnterior;
+        }
+        double largaKm = km(larga);
         List<Casillero> rod = new ArrayList<>();
         for (int i = 0; i < rodajes; i++) {
             Casillero c = rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes);
@@ -156,7 +217,7 @@ public final class GeneradorPlan {
 
         List<Casillero> todos = new ArrayList<>(cal);
         todos.addAll(rod);
-        if (larga != null) todos.add(larga);
+        todos.add(larga);
         Rango rango = t.balance().get(s.fase());
         ajustarBalance(cal, todos, rango, porDia);
         if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, s.fase(), rango, porDia);
@@ -168,7 +229,7 @@ public final class GeneradorPlan {
                     s.numero(), balance * 100, rango.min() * 100, rango.max() * 100));
         }
 
-        // Orden: calidad, rodaje, calidad, rodaje…, larga al final (si hay). Las calidades que el balance pasó a rodaje
+        // Orden: calidad, rodaje, calidad, rodaje…, larga al final. Las calidades que el balance pasó a rodaje
         // conservan su lugar.
         List<Casillero> orden = new ArrayList<>();
         int ic = 0;
@@ -177,7 +238,7 @@ public final class GeneradorPlan {
             if (ic < cal.size()) orden.add(cal.get(ic++));
             if (ir < rod.size()) orden.add(rod.get(ir++));
         }
-        if (larga != null) orden.add(larga);
+        orden.add(larga);
         List<SesionGenerada> sesiones = new ArrayList<>();
         for (int i = 0; i < orden.size(); i++) {
             Casillero c = orden.get(i);
