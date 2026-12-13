@@ -138,17 +138,25 @@ public final class GeneradorPlan {
         return p.dias() <= 3;
     }
 
-    /** Km de cada día que no es la larga, en una semana de {@code teoria} km (con 2 o 3 días, de cada día). */
+    /**
+     * Km por día para estimar el nivel de la calidad. Con 2 o 3 días sigue la cuenta de antes de la larga escalonada
+     * (larga del 30-35 % o, con 3 días en 5K y 10K, sin larga) para que el nivel de arranque no cambie.
+     */
     private double porDia(Semana s, double teoria, int indiceFase) {
-        if (pocosDias()) return teoria / p.dias();
+        if (p.dias() == 3 && Tablas.GrupoDistancia.de(p.distancia()) == Tablas.GrupoDistancia.CORTA) return teoria / 3;
         return Math.max(0, teoria - km(larga(s, teoria, indiceFase))) / (p.dias() - 1);
+    }
+
+    /** Nivel de arranque de una calidad: la mitad del más cercano a los km del día de la primera subida de la fase. */
+    private int nivelArranque(TipoSalida tipo) {
+        return Math.max(1, (MenuSalidas.nivelMasCercanoKm(tipo, porDiaArranque, t, r, perfil) + 1) / 2);
     }
 
     /** Referencia del tramo: la primera subida, con su calidad de arranque; el resto se reparte entre sus suaves. */
     private void referenciaLarga(Fase fase, double v, int indiceFase) {
         List<TipoSalida> tipos = t.calidad(fase, p.distancia());
         TipoSalida tipo = tipos.get(indiceFase % tipos.size());
-        int nivel = Math.max(1, (MenuSalidas.nivelMasCercanoKm(tipo, porDiaArranque, t, r, perfil) + 1) / 2);
+        int nivel = nivelArranque(tipo);
         vRef = v;
         rodajeRef = Math.max(0, v - armar(tipo, nivel).km()) / (p.dias() - 1);
         pisoLarga = ultimaLargaSubida;
@@ -311,7 +319,7 @@ public final class GeneradorPlan {
             int base = sigue ? pr.nivel() : (tope + 1) / 2 - 1;
             return Math.max(1, Math.min(tope, base + 1));
         }
-        int arranque = Math.max(1, (MenuSalidas.nivelMasCercanoKm(tipo, porDiaArranque, t, r, perfil) + 1) / 2);
+        int arranque = nivelArranque(tipo);
         int actual = fase == Fase.PICO && sigue ? pr.nivel() : arranque;
         if (tipoSemana == TipoSemana.DESCARGA) return Math.max(1, actual - 1);
         if (fase == Fase.BASE || !sigue) return arranque;

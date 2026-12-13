@@ -80,6 +80,26 @@ class GeneradorPlanTest {
     }
 
     @Test
+    void descargaBajaLaLargaEnProporcionAlVolumen() {
+        List<SemanaPlan> ss = generar(K5, 1, 3, new BloquePrograma(BASE, 4)).semanas();
+        assertEquals(DESCARGA, ss.get(3).tipo());
+        double esperada = larga(ss.get(2)).salida().km() * ss.get(3).teoriaKm() / ss.get(2).teoriaKm();
+        // Los niveles de Fundación van de a ~0,7 km: el más cercano queda a menos de medio escalón
+        assertEquals(esperada, larga(ss.get(3)).salida().km(), 0.4);
+    }
+
+    @Test
+    void conPocosDiasElNivelDeArranqueDeLaCalidadNoCambia() {
+        // El nivel de arranque sale de los km por día con la larga del 30-35 %, como antes de la larga escalonada
+        // (con km por día = volumen / días daría Tempo 5 y Tempo 3)
+        SemanaPlan media = generar(MEDIA, 1, 3, new BloquePrograma(BASE, 5)).semanas().get(0);
+        assertEquals(List.of(TEMPO, 4), List.of(media.sesiones().get(0).salida().tipo(), nivelCalidad(media)));
+        SemanaPlan s8 = generar(K5, 1, 2, new BloquePrograma(BASE, 5), new BloquePrograma(PICO, 5),
+                new BloquePrograma(TAPER, 2)).semanas().get(7);
+        assertEquals(List.of(TEMPO, 2), List.of(s8.sesiones().get(0).salida().tipo(), nivelCalidad(s8)));
+    }
+
+    @Test
     void dosDiasLargaTopadaOtraSalidaMinima() {
         for (SemanaPlan s : generar(K5, 3, 2, new BloquePrograma(BASE, 4)).semanas()) {
             assertTrue(larga(s).salida().minutos() <= 75 + 1e-9, "semana " + s.semana().numero());
