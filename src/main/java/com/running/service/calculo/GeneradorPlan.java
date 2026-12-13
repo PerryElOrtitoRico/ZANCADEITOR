@@ -41,6 +41,11 @@ public final class GeneradorPlan {
         boolean relleno;
         /** Niveles que se corre un rodaje de relleno respecto del de los km justos (-1, 0 o 1). */
         int ajuste;
+        /** Semana de la ventana a la que pertenece (0 o 1). */
+        int semana;
+        /** Km por día y tipo de su semana (para el nivel de una calidad). */
+        double porDia;
+        TipoSemana tipoSemana;
 
         Casillero(RolDia rol, TipoSalida tipo, int nivel) {
             this.rol = rol;
@@ -55,8 +60,8 @@ public final class GeneradorPlan {
     private final RitmosMcMillan r;
     private final PerfilVelocidad perfil;
     private final Map<TipoSalida, Progreso> progresos = new EnumMap<>(TipoSalida.class);
-    /** Km teóricos de la semana que se está armando (para recalcular los rodajes de relleno). */
-    private double teoriaSemana;
+    /** Km teóricos de cada semana de la ventana que se está armando (para recalcular los rodajes de relleno). */
+    private double[] teoriaSemana;
     private final Map<Fase, Integer> semanasPorFase = new EnumMap<>(Fase.class);
     /** Tipo de la semana que se está armando (subida, descarga o taper). */
     private TipoSemana tipoSemana = TipoSemana.SUBIDA;
@@ -72,6 +77,19 @@ public final class GeneradorPlan {
     /** Larga de la última subida: en el tramo siguiente la larga no baja de ahí. */
     private double ultimaLargaSubida;
     private double pisoLarga;
+    /** Semana (del plan) de referencia de la larga del tramo y calidades ya puestas en el tramo (2 o 3 días). */
+    private int indiceRef;
+    private int calidadesTramo;
+
+    /** Una semana de la ventana que se está armando. */
+    private record SemanaVentana(int indice, Semana s, double teoria, int indiceFase, TipoSemana tipo) {}
+
+    /** Lo que cambia al armar una ventana, para probar candidatos y volver atrás. */
+    private record Estado(Map<TipoSalida, Progreso> progresos, double largaAnterior, double vAnterior,
+                          double ultimaLargaSubida, double rodajeRef, int calidadesTramo) {}
+
+    /** Una ventana armada: calidades, rodajes y larga de cada semana, y su balance. */
+    private record Armado(List<List<Casillero>> cal, List<List<Casillero>> rod, List<Casillero> larga, double balance) {}
 
     private GeneradorPlan(Parametros p, Tablas t, RitmosMcMillan r, PerfilVelocidad perfil) {
         this.p = p;
@@ -103,28 +121,41 @@ public final class GeneradorPlan {
             avisos.add("Semana 1: es de descarga porque venías de " + cuenta.subidasSeguidas() + " semanas subiendo.");
         }
         List<SemanaPlan> semanas = new ArrayList<>();
-        for (int i = 0; i < lista.size(); i++) {
-            Semana s = lista.get(i);
-            int indiceFase = semanasPorFase.merge(s.fase(), 1, Integer::sum) - 1;
-            if (indiceFase == 0) {
-                // El nivel de la calidad sale de la primera semana de subida de la fase (o de la última, si no hay)
-                int a = i;
-                while (tipos.get(a) != TipoSemana.SUBIDA && a + 1 < lista.size() && lista.get(a + 1).fase() == s.fase()) a++;
-                porDiaArranque = porDia(lista.get(a), volumen[a], a - i);
-                if (pocosDias()) referenciaLarga(s.fase(), volumen[a], a - i);
+        for (int i = 0; i < lista.size(); ) {
+            // Con 2 o 3 días las calidades van por ventanas de 2 semanas desde el inicio del tramo (de a pares, así que
+            // la de 1 solo queda al final de un tramo impar); con 4 o más, de a una semana.
+            int n = pocosDias() && i + 1 < lista.size() && lista.get(i + 1).fase() == lista.get(i).fase() ? 2 : 1;
+            List<SemanaVentana> ventana = new ArrayList<>();
+            for (int j = i; j < i + n; j++) {
+                Semana s = lista.get(j);
+                int indiceFase = semanasPorFase.merge(s.fase(), 1, Integer::sum) - 1;
+                if (indiceFase == 0) {
+                    // El nivel de la calidad sale de la primera semana de subida de la fase (o de la última, si no hay)
+                    int a = j;
+                    while (tipos.get(a) != TipoSemana.SUBIDA && a + 1 < lista.size() && lista.get(a + 1).fase() == s.fase()) a++;
+                    porDiaArranque = porDia(lista.get(a), volumen[a], a - j);
+                    calidadesTramo = 0;
+                    if (pocosDias()) referenciaLarga(s.fase(), volumen[a], a - j);
+                    indiceRef = a;
+                }
+                ventana.add(new SemanaVentana(j, s, volumen[j], indiceFase, tipos.get(j)));
             }
-            tipoSemana = tipos.get(i);
-            List<SesionGenerada> sesiones = semanaNormal(cicloId, s, volumen[i], indiceFase, avisos);
-            vAnterior = volumen[i];
-            double km = 0;
-            double minutos = 0;
-            double baja = 0;
-            for (SesionGenerada x : sesiones) {
-                km += x.salida().km();
-                minutos += x.salida().minutos();
-                baja += x.salida().minutosBaja();
+            List<List<SesionGenerada>> porSemana = armarVentana(cicloId, ventana, avisos);
+            for (int w = 0; w < n; w++) {
+                List<SesionGenerada> sesiones = porSemana.get(w);
+                double km = 0;
+                double minutos = 0;
+                double baja = 0;
+                for (SesionGenerada x : sesiones) {
+                    km += x.salida().km();
+                    minutos += x.salida().minutos();
+                    baja += x.salida().minutosBaja();
+                }
+                SemanaVentana sv = ventana.get(w);
+                semanas.add(new SemanaPlan(sv.s(), sv.teoria(), km, minutos > 0 ? baja / minutos : 0,
+                        List.copyOf(sesiones), sv.tipo()));
             }
-            semanas.add(new SemanaPlan(s, volumen[i], km, minutos > 0 ? baja / minutos : 0, List.copyOf(sesiones), tipoSemana));
+            i += n;
         }
         return new PlanGenerado(p, List.copyOf(semanas), List.copyOf(avisos));
     }
@@ -196,64 +227,149 @@ public final class GeneradorPlan {
         return mejor != null ? mejor : new Casillero(RolDia.LARGA, TipoSalida.FUNDACION, 1);
     }
 
-    private List<SesionGenerada> semanaNormal(long cicloId, Semana s, double teoria, int indiceFase, List<String> avisos) {
-        teoriaSemana = teoria;
-        Casillero larga = pocosDias() ? null : larga(s, teoria, indiceFase);
-        int calidades = p.dias() >= 4 ? 2 : 1;
-        int rodajes = p.dias() - calidades - 1;
-        double porDia = porDia(s, teoria, indiceFase);
-
-        List<TipoSalida> tipos = t.calidad(s.fase(), p.distancia());
-        List<Casillero> cal = new ArrayList<>();
-        for (int i = 0; i < calidades; i++) {
-            TipoSalida tipo = tipos.get((indiceFase + i) % tipos.size());
-            cal.add(new Casillero(RolDia.CALIDAD, tipo, nivelCalidad(tipo, s.fase(), porDia)));
+    /**
+     * Arma una ventana. Con 4 días o más es una semana con 2 calidades. Con 2 o 3 días prueba 1 o 2 calidades (0 o 1 si
+     * la ventana es de una semana) y se queda con la que deja el balance de la ventana más cerca del rango de la fase.
+     * Si las dos entran en el rango, la de menos calidades (con 2 días casi siempre queda 1, como pide el diseño).
+     */
+    private List<List<SesionGenerada>> armarVentana(long cicloId, List<SemanaVentana> ventana, List<String> avisos) {
+        Rango rango = t.balance().get(ventana.get(0).s().fase());
+        int calidades = 2;
+        if (pocosDias()) {
+            Estado antes = estado();
+            double mejor = Double.MAX_VALUE;
+            for (int k = ventana.size() - 1; k <= ventana.size(); k++) {
+                restaurar(antes);
+                double d = distancia(armarCon(ventana, k, rango).balance(), rango);
+                if (d < mejor - TOLERANCIA) {
+                    mejor = d;
+                    calidades = k;
+                }
+            }
+            restaurar(antes);
         }
-        double kmCalidad = cal.stream().mapToDouble(this::km).sum();
-        if (larga == null) {
-            larga = largaPocosDias(teoria, kmCalidad, rodajes);
-            largaAnterior = km(larga);
-            if (tipoSemana == TipoSemana.SUBIDA) ultimaLargaSubida = largaAnterior;
+        Armado a = armarCon(ventana, calidades, rango);
+        if (fueraDeRango(a.balance(), rango)) {
+            for (SemanaVentana sv : ventana) {
+                avisos.add(String.format(Locale.ROOT,
+                        "Semana %d: el balance estimado (%.0f %% suave) queda fuera del rango de la fase (%.0f-%.0f %%).",
+                        sv.s().numero(), a.balance() * 100, rango.min() * 100, rango.max() * 100));
+            }
         }
-        double largaKm = km(larga);
-        List<Casillero> rod = new ArrayList<>();
-        for (int i = 0; i < rodajes; i++) {
-            Casillero c = rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes);
-            c.relleno = true;
-            rod.add(c);
-        }
-
-        List<Casillero> todos = new ArrayList<>(cal);
-        todos.addAll(rod);
-        todos.add(larga);
-        Rango rango = t.balance().get(s.fase());
-        ajustarBalance(cal, todos, rango, porDia);
-        if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, s.fase(), rango, porDia);
-        if (fueraDeRango(balance(todos), rango)) probarRodajesVecinos(cal, todos, rango, porDia);
-        double balance = balance(todos); // deja los rodajes de relleno con los km finales
-        if (fueraDeRango(balance, rango)) {
-            avisos.add(String.format(Locale.ROOT,
-                    "Semana %d: el balance estimado (%.0f %% suave) queda fuera del rango de la fase (%.0f-%.0f %%).",
-                    s.numero(), balance * 100, rango.min() * 100, rango.max() * 100));
-        }
-
         // Orden: calidad, rodaje, calidad, rodaje…, larga al final. Las calidades que el balance pasó a rodaje
         // conservan su lugar.
-        List<Casillero> orden = new ArrayList<>();
-        int ic = 0;
-        int ir = 0;
-        while (ic < cal.size() || ir < rod.size()) {
-            if (ic < cal.size()) orden.add(cal.get(ic++));
-            if (ir < rod.size()) orden.add(rod.get(ir++));
+        List<List<SesionGenerada>> resultado = new ArrayList<>();
+        for (int w = 0; w < ventana.size(); w++) {
+            List<Casillero> cal = a.cal().get(w);
+            List<Casillero> rod = a.rod().get(w);
+            List<Casillero> orden = new ArrayList<>();
+            int ic = 0;
+            int ir = 0;
+            while (ic < cal.size() || ir < rod.size()) {
+                if (ic < cal.size()) orden.add(cal.get(ic++));
+                if (ir < rod.size()) orden.add(rod.get(ir++));
+            }
+            orden.add(a.larga().get(w));
+            Semana s = ventana.get(w).s();
+            List<SesionGenerada> sesiones = new ArrayList<>();
+            for (int i = 0; i < orden.size(); i++) {
+                Casillero c = orden.get(i);
+                sesiones.add(new SesionGenerada(id(cicloId, s, "d" + (i + 1)), new DiaPlan(i + 1, c.rol, null),
+                        armar(c.tipo, c.nivel)));
+            }
+            resultado.add(sesiones);
         }
-        orden.add(larga);
-        List<SesionGenerada> sesiones = new ArrayList<>();
-        for (int i = 0; i < orden.size(); i++) {
-            Casillero c = orden.get(i);
-            sesiones.add(new SesionGenerada(id(cicloId, s, "d" + (i + 1)), new DiaPlan(i + 1, c.rol, null),
-                    armar(c.tipo, c.nivel)));
+        return resultado;
+    }
+
+    private Estado estado() {
+        return new Estado(new EnumMap<>(progresos), largaAnterior, vAnterior, ultimaLargaSubida, rodajeRef,
+                calidadesTramo);
+    }
+
+    private void restaurar(Estado e) {
+        progresos.clear();
+        progresos.putAll(e.progresos());
+        largaAnterior = e.largaAnterior();
+        vAnterior = e.vAnterior();
+        ultimaLargaSubida = e.ultimaLargaSubida();
+        rodajeRef = e.rodajeRef();
+        calidadesTramo = e.calidadesTramo();
+    }
+
+    /** Arma la ventana con {@code k} calidades: con 2 semanas, una por semana; con 1, en la segunda semana. */
+    private Armado armarCon(List<SemanaVentana> ventana, int k, Rango rango) {
+        int n = ventana.size();
+        int[] porSemana = n == 2 ? new int[]{k - 1, 1} : new int[]{k};
+        Fase fase = ventana.get(0).s().fase();
+        List<TipoSalida> tipos = t.calidad(fase, p.distancia());
+        List<List<Casillero>> calSem = new ArrayList<>();
+        List<Casillero> cal = new ArrayList<>();
+        boolean conRef = false;
+        double kmCalidadVentana = 0;
+        for (int w = 0; w < n; w++) {
+            SemanaVentana sv = ventana.get(w);
+            tipoSemana = sv.tipo();
+            double porDia = porDia(sv.s(), sv.teoria(), sv.indiceFase());
+            List<Casillero> cs = new ArrayList<>();
+            for (int i = 0; i < porSemana[w]; i++) {
+                // Con 2 o 3 días el tipo rota por calidades puestas en el tramo; con más, por semana
+                TipoSalida tipo = pocosDias() ? tipos.get(calidadesTramo++ % tipos.size())
+                        : tipos.get((sv.indiceFase() + i) % tipos.size());
+                Casillero c = new Casillero(RolDia.CALIDAD, tipo, nivelCalidad(tipo, fase, porDia));
+                c.semana = w;
+                c.porDia = porDia;
+                c.tipoSemana = tipoSemana;
+                cs.add(c);
+                kmCalidadVentana += km(c);
+            }
+            calSem.add(cs);
+            cal.addAll(cs);
+            conRef |= sv.indice() == indiceRef;
         }
-        return sesiones;
+        // Referencia de la larga: la calidad de la semana de referencia es la media de su ventana
+        if (pocosDias() && conRef) rodajeRef = Math.max(0, vRef - kmCalidadVentana / n) / (p.dias() - 1);
+
+        teoriaSemana = new double[n];
+        List<List<Casillero>> rodSem = new ArrayList<>();
+        List<Casillero> largas = new ArrayList<>();
+        List<Casillero> todos = new ArrayList<>(cal);
+        for (int w = 0; w < n; w++) {
+            SemanaVentana sv = ventana.get(w);
+            tipoSemana = sv.tipo();
+            double teoria = sv.teoria();
+            teoriaSemana[w] = teoria;
+            double kmCalidad = calSem.get(w).stream().mapToDouble(this::km).sum();
+            int rodajes = p.dias() - porSemana[w] - 1;
+            Casillero larga;
+            if (pocosDias()) {
+                larga = largaPocosDias(teoria, kmCalidad, rodajes);
+                largaAnterior = km(larga);
+                if (tipoSemana == TipoSemana.SUBIDA) ultimaLargaSubida = largaAnterior;
+                vAnterior = teoria;
+            } else {
+                larga = larga(sv.s(), teoria, sv.indiceFase());
+            }
+            larga.semana = w;
+            double largaKm = km(larga);
+            List<Casillero> rod = new ArrayList<>();
+            for (int i = 0; i < rodajes; i++) {
+                Casillero c = rodaje(Math.max(0, teoria - largaKm - kmCalidad) / rodajes);
+                c.relleno = true;
+                c.semana = w;
+                rod.add(c);
+            }
+            rodSem.add(rod);
+            largas.add(larga);
+            todos.addAll(rod);
+            todos.add(larga);
+        }
+
+        ajustarBalance(cal, todos, rango);
+        if (fueraDeRango(balance(todos), rango)) cambiarTipoDeCalidad(cal, todos, tipos, fase, rango);
+        if (fueraDeRango(balance(todos), rango)) probarRodajesVecinos(cal, todos, rango);
+        double balance = balance(todos); // deja los rodajes de relleno con los km finales
+        return new Armado(calSem, rodSem, largas, balance);
     }
 
     /** La larga de la semana. */
@@ -300,18 +416,18 @@ public final class GeneradorPlan {
      * En la descarga, uno menos sin avanzar. TAPER: arranca a la mitad del tope por km del día y sube sin pasarlo.
      */
     private int nivelCalidad(TipoSalida tipo, Fase fase, double km) {
-        int nivel = nivelCalidadSinGuardar(tipo, fase, km);
-        guardarProgreso(tipo, fase, nivel);
+        int nivel = nivelCalidadSinGuardar(tipo, fase, km, tipoSemana);
+        guardarProgreso(tipo, fase, nivel, tipoSemana);
         return nivel;
     }
 
     /** La descarga no avanza la progresión. */
-    private void guardarProgreso(TipoSalida tipo, Fase fase, int nivel) {
+    private void guardarProgreso(TipoSalida tipo, Fase fase, int nivel, TipoSemana tipoSemana) {
         if (tipoSemana != TipoSemana.DESCARGA) progresos.put(tipo, new Progreso(fase, nivel));
     }
 
     /** El nivel que le tocaría a una calidad, sin avanzar su progresión. */
-    private int nivelCalidadSinGuardar(TipoSalida tipo, Fase fase, double km) {
+    private int nivelCalidadSinGuardar(TipoSalida tipo, Fase fase, double km, TipoSemana tipoSemana) {
         Progreso pr = progresos.get(tipo);
         boolean sigue = pr != null && pr.fase() == fase;
         if (fase == Fase.TAPER) {
@@ -332,7 +448,7 @@ public final class GeneradorPlan {
      * otras calidades de la fase en ese mismo día y se queda con la que deja el balance más cerca del rango.
      */
     private void cambiarTipoDeCalidad(List<Casillero> cal, List<Casillero> todos, List<TipoSalida> tipos, Fase fase,
-                                      Rango rango, double porDia) {
+                                      Rango rango) {
         for (Casillero c : cal) {
             if (c.rol != RolDia.CALIDAD || !fueraDeRango(balance(todos), rango)) continue;
             TipoSalida mejorTipo = c.tipo;
@@ -342,9 +458,9 @@ public final class GeneradorPlan {
             for (TipoSalida otro : tipos) {
                 if (otro == original) continue;
                 c.tipo = otro;
-                c.nivel = nivelCalidadSinGuardar(otro, fase, porDia);
+                c.nivel = nivelCalidadSinGuardar(otro, fase, c.porDia, c.tipoSemana);
                 c.nivelBase = c.nivel;
-                ajustarBalance(List.of(c), todos, rango, porDia);
+                ajustarBalance(List.of(c), todos, rango);
                 double d = distancia(balance(todos), rango);
                 if (d < mejor) {
                     mejor = d;
@@ -355,7 +471,7 @@ public final class GeneradorPlan {
             c.tipo = mejorTipo;
             c.nivel = mejorNivel;
             c.nivelBase = mejorNivel;
-            if (mejorTipo != original) guardarProgreso(mejorTipo, fase, mejorNivel);
+            if (mejorTipo != original) guardarProgreso(mejorTipo, fase, mejorNivel, c.tipoSemana);
         }
     }
 
@@ -370,7 +486,7 @@ public final class GeneradorPlan {
      * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. Si con dos calidades sigue faltando
      * tiempo suave, la segunda pasa a rodaje cuando eso acerca el balance al rango.
      */
-    private void ajustarBalance(List<Casillero> cal, List<Casillero> todos, Rango rango, double porDia) {
+    private void ajustarBalance(List<Casillero> cal, List<Casillero> todos, Rango rango) {
         double balance = balance(todos);
         if (!fueraDeRango(balance, rango)) return;
         int paso = balance < rango.min() ? -1 : 1;
@@ -392,10 +508,11 @@ public final class GeneradorPlan {
         if (fueraDeRango(balance, rango)) {
             for (int i = 0; i < cal.size(); i++) cal.get(i).nivel = mejor[i];
         }
-        if (cal.size() == 2 && paso < 0 && balance(todos) < rango.min()) {
+        // Con 2 o 3 días no: la cantidad de calidades de la ventana ya sale de probar 1 y 2
+        if (!pocosDias() && cal.size() == 2 && paso < 0 && balance(todos) < rango.min()) {
             Casillero segunda = cal.get(1);
             double antes = distancia(balance(todos), rango);
-            Casillero rod = rodaje(porDia);
+            Casillero rod = rodaje(segunda.porDia);
             RolDia rol = segunda.rol;
             TipoSalida tipo = segunda.tipo;
             int nivel = segunda.nivel;
@@ -423,7 +540,7 @@ public final class GeneradorPlan {
      * Los niveles saltan de a 5', así que a veces ninguna calidad entra en el rango con los rodajes de los km justos:
      * se prueban los rodajes un nivel abajo y uno arriba, reajustando la calidad, y queda lo más cercano al rango.
      */
-    private void probarRodajesVecinos(List<Casillero> cal, List<Casillero> todos, Rango rango, double porDia) {
+    private void probarRodajesVecinos(List<Casillero> cal, List<Casillero> todos, Rango rango) {
         List<Casillero> rellenos = todos.stream().filter(c -> c.relleno).toList();
         if (rellenos.isEmpty()) return;
         List<Casillero> inicial = copias(cal);
@@ -433,7 +550,7 @@ public final class GeneradorPlan {
         for (int ajuste : new int[]{-1, 1}) {
             rellenos.forEach(c -> c.ajuste = ajuste);
             restaurar(cal, inicial);
-            ajustarBalance(cal, todos, rango, porDia);
+            ajustarBalance(cal, todos, rango);
             double d = distancia(balance(todos), rango);
             if (d < mejorDistancia) {
                 mejorDistancia = d;
@@ -465,14 +582,18 @@ public final class GeneradorPlan {
     }
 
     private void rellenar(List<Casillero> cs) {
-        List<Casillero> rellenos = cs.stream().filter(c -> c.relleno).toList();
-        if (rellenos.isEmpty()) return;
-        double resto = teoriaSemana - cs.stream().filter(c -> !c.relleno).mapToDouble(this::km).sum();
-        for (Casillero c : rellenos) {
-            Casillero nuevo = rodaje(Math.max(0, resto) / rellenos.size());
-            c.tipo = nuevo.tipo;
-            c.nivel = existe(nuevo.tipo, nuevo.nivel + c.ajuste) ? nuevo.nivel + c.ajuste : nuevo.nivel;
-            c.nivelBase = c.nivel;
+        for (int w = 0; w < teoriaSemana.length; w++) {
+            int semana = w;
+            List<Casillero> rellenos = cs.stream().filter(c -> c.relleno && c.semana == semana).toList();
+            if (rellenos.isEmpty()) continue;
+            double resto = teoriaSemana[w] - cs.stream().filter(c -> !c.relleno && c.semana == semana)
+                    .mapToDouble(this::km).sum();
+            for (Casillero c : rellenos) {
+                Casillero nuevo = rodaje(Math.max(0, resto) / rellenos.size());
+                c.tipo = nuevo.tipo;
+                c.nivel = existe(nuevo.tipo, nuevo.nivel + c.ajuste) ? nuevo.nivel + c.ajuste : nuevo.nivel;
+                c.nivelBase = c.nivel;
+            }
         }
     }
 
@@ -484,7 +605,7 @@ public final class GeneradorPlan {
         return t.menu().get(tipo).stream().anyMatch(ns -> ns.nivel() == nivel);
     }
 
-    /** El balance de la semana; antes rehace los rodajes de relleno para que la semana mantenga sus km. */
+    /** El balance de la ventana; antes rehace los rodajes de relleno para que cada semana mantenga sus km. */
     private double balance(List<Casillero> cs) {
         rellenar(cs);
         double minutos = 0;

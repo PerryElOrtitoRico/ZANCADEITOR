@@ -94,9 +94,9 @@ class GeneradorPlanTest {
         // (con km por día = volumen / días daría Tempo 5 y Tempo 3)
         SemanaPlan media = generar(MEDIA, 1, 3, new BloquePrograma(BASE, 5)).semanas().get(0);
         assertEquals(List.of(TEMPO, 4), List.of(media.sesiones().get(0).salida().tipo(), nivelCalidad(media)));
-        SemanaPlan s8 = generar(K5, 1, 2, new BloquePrograma(BASE, 5), new BloquePrograma(PICO, 5),
-                new BloquePrograma(TAPER, 2)).semanas().get(7);
-        assertEquals(List.of(TEMPO, 2), List.of(s8.sesiones().get(0).salida().tipo(), nivelCalidad(s8)));
+        // 5K a 2 días: la descarga del PICO (con volumen / días daría Intervalos cortos 8)
+        SemanaPlan s4 = generar(K5, 1, 2, new BloquePrograma(PICO, 5)).semanas().get(3);
+        assertEquals(List.of(TEMPO, 2), List.of(s4.sesiones().get(0).salida().tipo(), nivelCalidad(s4)));
     }
 
     @Test
@@ -111,12 +111,13 @@ class GeneradorPlanTest {
 
     @Test
     void baseCincoKNivel1TresDiasEntraEnElBalance() {
-        // Con los rodajes de los km justos, Intervalos cortos 2 da 82,7 % y el 1 da 87,4 %: hace falta mover los rodajes
+        // Con 3 días el balance se cuenta por pares de semanas
         PlanGenerado plan = generar(K5, 1, 3, new BloquePrograma(BASE, 4));
-        for (SemanaPlan s : plan.semanas()) {
-            assertTrue(s.balanceBaja() >= 0.83 && s.balanceBaja() <= 0.87, "semana " + s.semana().numero() + ": " + s.balanceBaja());
-            assertEquals(s.teoriaKm(), s.planillaKm(), 1.5);
+        for (int i = 0; i < 4; i += 2) {
+            double b = balance(plan.semanas().subList(i, i + 2));
+            assertTrue(b >= 0.83 && b <= 0.87, "par " + (i + 1) + ": " + b);
         }
+        for (SemanaPlan s : plan.semanas()) assertEquals(s.teoriaKm(), s.planillaKm(), 1.5);
         assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
     }
 
@@ -172,9 +173,13 @@ class GeneradorPlanTest {
 
     @Test
     void dosDiasUnaCalidadYLarga() {
-        for (SemanaPlan s : generar(K10, 2, 2, new BloquePrograma(BASE, 2), new BloquePrograma(PICO, 2))
-                .semanas()) {
-            assertEquals(List.of(CALIDAD, RolDia.LARGA), roles(s));
+        // Por pares: cada semana termina con la larga; si el par tiene una sola calidad, va en la segunda semana
+        List<SemanaPlan> ss = generar(K10, 2, 2, new BloquePrograma(BASE, 2), new BloquePrograma(PICO, 2)).semanas();
+        for (SemanaPlan s : ss) assertEquals(RolDia.LARGA, roles(s).get(1), "semana " + s.semana().numero());
+        for (int i = 0; i < 4; i += 2) {
+            long n = calidades(ss.get(i)) + calidades(ss.get(i + 1));
+            assertTrue(n == 1 || n == 2, "par " + (i + 1));
+            assertEquals(1, calidades(ss.get(i + 1)), "par " + (i + 1));
         }
     }
 
@@ -189,15 +194,18 @@ class GeneradorPlanTest {
     }
 
     @Test
-    void balanceDentroDelRangoOAviso() {
+    void balanceDentroDelRangoPorVentana() {
+        // 3 días: ventanas 1-2 y 3 (BASE), 4-5 y 6 (PICO), 7 (TAPER); todas en rango, sin avisos
         PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(BASE, 3), new BloquePrograma(PICO, 3),
                 new BloquePrograma(TAPER, 1));
-        for (SemanaPlan s : plan.semanas()) {
-            Rango r = t.balance().get(s.semana().fase());
-            boolean enRango = s.balanceBaja() >= r.min() - 1e-9 && s.balanceBaja() <= r.max() + 1e-9;
-            boolean avisada = plan.avisos().stream().anyMatch(a -> a.startsWith("Semana " + s.semana().numero() + ":"));
-            assertTrue(enRango || avisada, "semana " + s.semana().numero() + " balance " + s.balanceBaja());
+        List<SemanaPlan> ss = plan.semanas();
+        for (List<SemanaPlan> v : List.of(ss.subList(0, 2), ss.subList(2, 3), ss.subList(3, 5), ss.subList(5, 6),
+                ss.subList(6, 7))) {
+            Rango r = t.balance().get(v.get(0).semana().fase());
+            double b = balance(v);
+            assertTrue(b >= r.min() - 1e-9 && b <= r.max() + 1e-9, "semana " + v.get(0).semana().numero() + ": " + b);
         }
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
     }
 
     @Test
@@ -276,14 +284,64 @@ class GeneradorPlanTest {
 
     @Test
     void siUnaCalidadNoLlegaAlBalanceSePasaAOtraDeLaFase() {
-        // 5K, 3 días: un Final rápido tiene como mucho 15' en Z3 y deja la semana en ~93 % suave; se usa Intervalos cortos.
+        // 5K, 3 días: el primer par lleva una sola calidad; le toca Final rápido, que tiene como mucho 15' en Z3 y deja
+        // el par lejos del rango: se usa Intervalos cortos.
         PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(BASE, 4));
-        for (SemanaPlan s : plan.semanas()) {
-            assertEquals(SERIES_CORTAS, s.sesiones().get(0).salida().tipo(), "semana " + s.semana().numero());
-            Rango r = t.balance().get(BASE);
-            assertTrue(s.balanceBaja() >= r.min() - 1e-9 && s.balanceBaja() <= r.max() + 1e-9,
-                    "semana " + s.semana().numero() + " " + s.balanceBaja());
+        assertEquals(0, calidades(plan.semanas().get(0)));
+        assertEquals(SERIES_CORTAS, plan.semanas().get(1).sesiones().get(0).salida().tipo());
+        Rango r = t.balance().get(BASE);
+        for (int i = 0; i < 4; i += 2) {
+            double b = balance(plan.semanas().subList(i, i + 2));
+            assertTrue(b >= r.min() - 1e-9 && b <= r.max() + 1e-9, "par " + (i + 1) + " " + b);
         }
         assertTrue(plan.avisos().stream().noneMatch(x -> x.startsWith("Semana")), plan.avisos().toString());
+    }
+
+    private static long calidades(SemanaPlan s) {
+        return s.sesiones().stream().filter(x -> x.dia().rol() == CALIDAD).count();
+    }
+
+    /** Balance de una ventana: minutos suaves sobre minutos totales de sus semanas. */
+    private static double balance(List<SemanaPlan> ventana) {
+        double minutos = 0;
+        double baja = 0;
+        for (SemanaPlan s : ventana) {
+            for (SesionGenerada x : s.sesiones()) {
+                minutos += x.salida().minutos();
+                baja += x.salida().minutosBaja();
+            }
+        }
+        return baja / minutos;
+    }
+
+    @Test
+    void dosDiasUnaCalidadPorPar() {
+        List<SemanaPlan> ss = generar(K5, 1, 2, new BloquePrograma(BASE, 4)).semanas();
+        for (int i = 0; i < 4; i += 2) {
+            assertEquals(0, calidades(ss.get(i)), "semana " + (i + 1));
+            assertEquals(1, calidades(ss.get(i + 1)), "semana " + (i + 2));
+        }
+    }
+
+    @Test
+    void tresDiasBalanceDeCadaParEnRango() {
+        PlanGenerado plan = generar(K5, 1, 3, new BloquePrograma(BASE, 4));
+        List<SemanaPlan> ss = plan.semanas();
+        for (int i = 0; i < 4; i += 2) {
+            List<SemanaPlan> par = ss.subList(i, i + 2);
+            double b = balance(par);
+            assertTrue(b >= 0.83 - 1e-9 && b <= 0.87 + 1e-9, "par " + (i + 1) + ": " + b);
+            long n = calidades(par.get(0)) + calidades(par.get(1));
+            assertTrue(n == 1 || n == 2, "par " + (i + 1) + ": " + n + " calidades");
+        }
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
+    }
+
+    @Test
+    void cuatroDiasSigueSemanal() {
+        for (SemanaPlan s : generar(K5, 1, 4, new BloquePrograma(BASE, 4), new BloquePrograma(PICO, 2)).semanas()) {
+            assertEquals(CALIDAD, roles(s).get(0), "semana " + s.semana().numero());
+            assertTrue(calidades(s) >= 1, "semana " + s.semana().numero());
+        }
     }
 }
