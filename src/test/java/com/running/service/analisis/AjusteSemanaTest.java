@@ -37,6 +37,11 @@ class AjusteSemanaTest {
                 RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER);
     }
 
+    private PlanGenerado plan5k(BloquePrograma... bloques) {
+        return GeneradorPlan.generar(7, new Parametros(Distancia.K5, 1, 3, INICIO, List.of(bloques)), t,
+                RitmosPrueba.ejemplo(), PerfilVelocidad.SPEEDSTER);
+    }
+
     private PlanGenerado base() {
         return plan(new BloquePrograma(Fase.BASE, 3));
     }
@@ -80,27 +85,55 @@ class AjusteSemanaTest {
     }
 
     @Test
-    void hizoPoco_bajaHastaLoHechoMasDiezPorCiento() {
+    void hizoPoco_repiteYCorre() {
         PlanGenerado plan = base();
         SemanaPlan s1 = plan.semanas().get(0);
         for (SesionGenerada s : s1.sesiones()) hacer(s1, s, 0.6, null);
         AjusteSemana.Propuesta p = proponer(plan, HOY).orElseThrow();
         assertEquals(1, p.semanaEvaluada());
         assertEquals(2, p.semanaObjetivo());
-        double objetivo = Math.max(0.7, Math.min(1, s1.planillaKm() * 0.6 * 1.1 / p.kmAntes())) * p.kmAntes();
         assertTrue(p.kmDespues() < p.kmAntes());
-        assertEquals(objetivo, p.kmDespues(), 3.0);
+        assertEquals(s1.planillaKm(), p.kmDespues(), 3.0);
         assertTrue(p.motivo().startsWith("Semana 1: hiciste"), p.motivo());
         soloRodajesYLarga(p);
     }
 
     @Test
-    void hizoMuyPoco_noBajaMasDelPiso() {
-        PlanGenerado plan = base();
-        SemanaPlan s1 = plan.semanas().get(0);
-        hacer(s1, s1.sesiones().get(0), 0.3, null);
+    void destruidoRepiteYCorre() {
+        PlanGenerado plan = plan5k(new BloquePrograma(Fase.BASE, 4));
+        List<SemanaPlan> w = plan.semanas();
+        SemanaPlan s1 = w.get(0);
+        hacerSemana(s1, 3);
+        anotaciones.put(s1.sesiones().get(0).id(), new AnotacionSesion(s1.sesiones().get(0).id(), null, 1, null));
+        anotaciones.put(s1.sesiones().get(1).id(), new AnotacionSesion(s1.sesiones().get(1).id(), 2, null, null));
         AjusteSemana.Propuesta p = proponer(plan, HOY).orElseThrow();
-        assertEquals(0.7 * p.kmAntes(), p.kmDespues(), 3.0);
+        assertEquals(s1.planillaKm(), p.kmDespues(), 1.0);
+        assertTrue(p.motivo().contains("destruido 2 veces"), p.motivo());
+        Map<String, Double> km = new HashMap<>();
+        for (SesionGenerada s : p.cambios()) km.put(s.id(), s.salida().km());
+        double[] nuevo = new double[4];
+        for (int i = 1; i < 4; i++) {
+            double tot = 0;
+            for (SesionGenerada s : w.get(i).sesiones()) tot += km.getOrDefault(s.id(), s.salida().km());
+            nuevo[i] = tot;
+        }
+        assertEquals(w.get(1).planillaKm(), nuevo[2], 1.5);
+        assertEquals(0.8 * nuevo[2], nuevo[3], 1.5);
+    }
+
+    @Test
+    void cortaNoPropone() {
+        PlanGenerado plan = base();
+        hacerSemana(plan.semanas().get(0), 4);
+        assertTrue(proponer(plan, HOY).isEmpty());
+    }
+
+    @Test
+    void objetivoDescargaNoPropone() {
+        PlanGenerado plan = plan5k(new BloquePrograma(Fase.BASE, 4));
+        SemanaPlan s3 = plan.semanas().get(2);
+        for (SesionGenerada s : s3.sesiones()) hacer(s3, s, 0.3, null);
+        assertTrue(proponer(plan, INICIO.plusWeeks(3).plusDays(1)).isEmpty());
     }
 
     @Test
@@ -126,40 +159,6 @@ class AjusteSemanaTest {
             if (s.dia().rol() != RolDia.CALIDAD) hacer(s2, s, 1, null);
         }
         assertTrue(proponer(plan, HOY).isEmpty());
-    }
-
-    @Test
-    void destruidoDosVeces_bajaQuincePorCiento() {
-        PlanGenerado plan = base();
-        SemanaPlan s1 = plan.semanas().get(0);
-        hacerSemana(s1, 3);
-        anotaciones.put(s1.sesiones().get(0).id(), new AnotacionSesion(s1.sesiones().get(0).id(), null, 1, null));
-        anotaciones.put(s1.sesiones().get(1).id(), new AnotacionSesion(s1.sesiones().get(1).id(), 2, null, null));
-        AjusteSemana.Propuesta p = proponer(plan, HOY).orElseThrow();
-        assertEquals(0.85 * p.kmAntes(), p.kmDespues(), 3.0);
-        assertTrue(p.motivo().contains("destruido 2 veces"), p.motivo());
-        soloRodajesYLarga(p);
-    }
-
-    @Test
-    void hizoPocoYDestruido_ganaElMenor() {
-        PlanGenerado plan = base();
-        SemanaPlan s1 = plan.semanas().get(0);
-        hacer(s1, s1.sesiones().get(0), 1, 1);
-        hacer(s1, s1.sesiones().get(1), 0.2, 2);
-        AjusteSemana.Propuesta p = proponer(plan, HOY).orElseThrow();
-        assertTrue(p.motivo().contains("hiciste"), p.motivo());
-        assertEquals(0.7 * p.kmAntes(), p.kmDespues(), 3.0);
-    }
-
-    @Test
-    void cumplioYTerminoBien_subeCincoPorCiento() {
-        PlanGenerado plan = base();
-        hacerSemana(plan.semanas().get(0), 4);
-        AjusteSemana.Propuesta p = proponer(plan, HOY).orElseThrow();
-        assertTrue(p.kmDespues() > p.kmAntes(), p.kmAntes() + " → " + p.kmDespues());
-        assertTrue(AjusteSemana.texto(p).contains("Propongo subir la semana 2"), AjusteSemana.texto(p));
-        soloRodajesYLarga(p);
     }
 
     @Test

@@ -1,13 +1,14 @@
 package com.running.service.analisis;
 
-import com.running.model.Fase;
 import com.running.model.PerfilVelocidad;
 import com.running.model.PlanGenerado;
 import com.running.model.RitmosMcMillan;
 import com.running.model.SemanaPlan;
 import com.running.model.SesionGenerada;
+import com.running.model.TipoSemana;
 import com.running.registro.AnotacionSesion;
 import com.running.service.calculo.EditorPlan;
+import com.running.service.calculo.Escalon;
 import com.running.service.calculo.MenuSalidas;
 import com.running.service.calculo.RolDia;
 import com.running.service.calculo.Tablas;
@@ -19,22 +20,18 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Propone ajustar el volumen de la semana siguiente a la última terminada según lo que pasó en ella: si se hizo poco,
- * si se terminó destruido o si quedó corta. Solo cambia el nivel de los rodajes y la larga que todavía no se hicieron;
- * la calidad queda igual. Ver docs/superpowers/plans/2026-12-01-plan-que-se-adapta.md.
+ * Propone, si en la última semana terminada se hizo poco o se terminó destruido, repetir en la siguiente el volumen
+ * de esa y correr la rampa (las subidas que quedan de la fase suben desde ahí). Si quedó corta no propone nada.
+ * Solo cambia el nivel de los rodajes y la larga que todavía no se hicieron; la calidad queda igual. Ver docs/superpowers/plans/2026-12-01-plan-que-se-adapta.md.
  */
 public final class AjusteSemana {
 
     static final double CUMPLIMIENTO_POCO = 0.8;
     static final double CUMPLIMIENTO_CORTO = 0.95;
-    static final double MARGEN_POCO = 1.1;
-    static final double PISO = 0.7;
-    static final double FACTOR_DESTRUIDO = 0.85;
-    static final double FACTOR_CORTO = 1.05;
 
     /**
-     * {@code cambios} son las sesiones de la semana objetivo con su nivel nuevo (mismo id y día); {@code kmDespues} es
-     * la planilla de esa semana con los cambios.
+     * {@code cambios} son las sesiones (de la semana objetivo y de las siguientes que cambian) con su nivel nuevo
+     * (mismo id y día); {@code kmAntes} y {@code kmDespues} son la planilla de la semana objetivo.
      */
     public record Propuesta(int semanaEvaluada, int semanaObjetivo, String motivo, double kmAntes, double kmDespues,
                             List<SesionGenerada> cambios) {}
@@ -72,32 +69,44 @@ public final class AjusteSemana {
             }
         }
 
-        double factor;
-        String motivo;
         boolean poco = res.cumplimiento() < CUMPLIMIENTO_POCO;
         boolean destruido = destruidas >= 2;
-        if (poco || destruido) {
-            double fPoco = poco ? clamp(res.hechoKm() * MARGEN_POCO / objetivo.planillaKm(), PISO, 1) : 1;
-            double fDestruido = destruido ? FACTOR_DESTRUIDO : 1;
-            factor = Math.min(fPoco, fDestruido);
-            motivo = fPoco <= fDestruido
-                    ? String.format(Locale.ROOT, "Semana %d: hiciste %s de %s km.", numE, km(res.hechoKm()),
-                    km(res.planillaKm()))
-                    : String.format(Locale.ROOT, "Semana %d: terminaste o llegaste cansado o destruido %d veces.",
-                    numE, destruidas);
-        } else if (res.cumplimiento() >= CUMPLIMIENTO_CORTO && conFinal > 0 && todasBien && destruidas == 0
-                && objetivo.semana().fase() != Fase.TAPER) {
-            factor = FACTOR_CORTO;
-            motivo = String.format(Locale.ROOT, "Semana %d: cumpliste todo (%s de %s km) y terminaste bien.", numE,
-                    km(res.hechoKm()), km(res.planillaKm()));
-        } else {
-            return Optional.empty();
-        }
+        if (!poco && !destruido) return Optional.empty();
+        String motivo = poco
+                ? String.format(Locale.ROOT, "Semana %d: hiciste %s de %s km.", numE, km(res.hechoKm()),
+                km(res.planillaKm()))
+                : String.format(Locale.ROOT, "Semana %d: terminaste o llegaste cansado o destruido %d veces.", numE,
+                destruidas);
 
+        List<TipoSemana> tipos = new ArrayList<>();
+        double[] km = new double[semanas.size()];
+        for (int i = 0; i < km.length; i++) {
+            tipos.add(semanas.get(i).tipo());
+            km[i] = semanas.get(i).planillaKm();
+        }
+        if (tipos.get(e + 1) != TipoSemana.SUBIDA) return Optional.empty();
+        double[] nuevo = Escalon.correr(semanas.stream().map(SemanaPlan::semana).toList(), tipos, km, e + 1,
+                t.escalon().descarga());
+
+        List<SesionGenerada> cambios = new ArrayList<>();
+        double despues = objetivo.planillaKm();
+        for (int i = e + 1; i < km.length; i++) {
+            if (Math.abs(nuevo[i] - km[i]) < 1e-9) continue;
+            List<SesionGenerada> nuevas = escalar(semanas.get(i), nuevo[i], datos, t, r, perfil, cambios);
+            if (i == e + 1) despues = EditorPlan.recalcular(objetivo, nuevas).planillaKm();
+        }
+        if (cambios.isEmpty()) return Optional.empty();
+        return Optional.of(new Propuesta(numE, objetivo.semana().numero(), motivo, objetivo.planillaKm(), despues,
+                List.copyOf(cambios)));
+    }
+
+    /** Lleva la semana a {@code kmNuevo} cambiando solo rodajes y larga no hechos; agrega a {@code cambios} lo que cambia. */
+    private static List<SesionGenerada> escalar(SemanaPlan sem, double kmNuevo, ProgresoCiclo.Datos datos, Tablas t,
+                                                RitmosMcMillan r, PerfilVelocidad perfil, List<SesionGenerada> cambios) {
         List<SesionGenerada> ajustables = new ArrayList<>();
         double fijos = 0;
         double kmAjustables = 0;
-        for (SesionGenerada s : objetivo.sesiones()) {
+        for (SesionGenerada s : sem.sesiones()) {
             RolDia rol = s.dia().rol();
             if (rol == RolDia.CARRERA) continue;
             boolean ajustable = (rol == RolDia.RODAJE || rol == RolDia.LARGA) && !datos.hechoPorSesion().containsKey(s.id());
@@ -108,12 +117,10 @@ public final class AjusteSemana {
                 fijos += s.salida().km();
             }
         }
-        if (ajustables.isEmpty() || kmAjustables <= 0) return Optional.empty();
-        double escala = Math.max(0, objetivo.planillaKm() * factor - fijos) / kmAjustables;
-
-        List<SesionGenerada> cambios = new ArrayList<>();
+        if (ajustables.isEmpty() || kmAjustables <= 0) return sem.sesiones();
+        double escala = Math.max(0, kmNuevo - fijos) / kmAjustables;
         List<SesionGenerada> nuevas = new ArrayList<>();
-        for (SesionGenerada s : objetivo.sesiones()) {
+        for (SesionGenerada s : sem.sesiones()) {
             SesionGenerada nueva = s;
             if (ajustables.contains(s)) {
                 int nivel = MenuSalidas.nivelMasCercanoKm(s.salida().tipo(), s.salida().km() * escala, t, r, perfil);
@@ -124,21 +131,14 @@ public final class AjusteSemana {
             }
             nuevas.add(nueva);
         }
-        if (cambios.isEmpty()) return Optional.empty();
-        double despues = EditorPlan.recalcular(objetivo, nuevas).planillaKm();
-        return Optional.of(new Propuesta(numE, objetivo.semana().numero(), motivo, objetivo.planillaKm(), despues,
-                List.copyOf(cambios)));
+        return nuevas;
     }
 
     /** El texto del aviso para el usuario. */
     public static String texto(Propuesta p) {
-        String verbo = p.kmDespues() < p.kmAntes() ? "bajar" : "subir";
-        return p.motivo() + "\nPropongo " + verbo + " la semana " + p.semanaObjetivo() + " de " + km(p.kmAntes())
-                + " a " + km(p.kmDespues()) + " km (rodajes y larga; la calidad queda igual).";
-    }
-
-    private static double clamp(double v, double min, double max) {
-        return Math.max(min, Math.min(max, v));
+        return p.motivo() + "\nPropongo repetir en la semana " + p.semanaObjetivo() + " el volumen de la semana "
+                + p.semanaEvaluada() + " (" + km(p.kmDespues()) + " km en vez de " + km(p.kmAntes())
+                + ") y correr la rampa: las semanas que quedan de la fase suben desde ahí.";
     }
 
     private static String km(double km) {
