@@ -9,7 +9,7 @@ La ventana usa la interfaz común de FrancOS (módulo `francos-ui` del PANEL): b
 - **Corredor:** tus ritmos de McMillan (del PDF o corregidos a mano), el perfil de velocidad (Speedster o Endurance Monster), la FCU como dato opcional y tus marcas.
 - **Plantillas:** las tablas del método, editables y con el botón **Restaurar valores originales**:
   - **Volumen:** km por semana = multiplicador × km de la distancia objetivo, por distancia, nivel y fase.
-  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia. En 5K y 10K con 3 días no hay larga: el tercer día es un rodaje.
+  - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia. Con 2 y 3 días la larga se lleva el aumento de volumen, con tope de 75' en 5K, 90' en 10K, 135' en media y 32 km en maratón (editable).
   - **Rodajes:** se llevan los km que dejan la calidad y la larga, y se achican o crecen cuando el balance cambia la calidad, para que la semana mantenga sus km.
   - **Balance:** tiempo suave por fase (Base 83-87 %, Pico 78-82 %, Taper 73-77 %).
   - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana).
@@ -38,9 +38,8 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 
 Al traer o importar el registro del celular (y al abrir la sección **Plan**), la PC mira la última semana terminada y, si hace falta, propone ajustar el volumen de la siguiente con **Aplicar** o **Dejar igual**:
 
-- **Hiciste poco** (menos del 80 % de los km): la semana siguiente baja hasta lo que hiciste + 10 %, entre el 70 % y el 100 % de lo planeado.
-- **Terminaste o llegaste cansado/destruido** (o mal descansado) en 2 sesiones o más: −15 %. Si pasa junto con lo anterior, gana el ajuste más grande.
-- **Te quedó corto** (95 % o más de los km y todas las sesiones anotadas terminadas «Bien» o «Con energía»): +5 %, nunca en Taper.
+- **Hiciste poco** (menos del 80 % de los km) o **terminaste o llegaste cansado/destruido** en 2 sesiones o más: la semana siguiente repite el escalón de la que no salió y el resto de la rampa se corre una semana (por ejemplo 17 · 18,5 · 20 pasa a 17 · 17 · 18,5); las descargas posteriores se recalculan.
+- Si la semana siguiente es de descarga o taper, o si te quedó corta, no se propone nada: la rampa ya sube sola.
 
 Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad queda igual. Cada semana se propone una sola vez (cerrar el aviso sin elegir la vuelve a proponer). Al aplicar, si el Panel está activo, el plan nuevo queda en el buzón y el celular lo baja solo.
 
@@ -48,9 +47,9 @@ Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad
 
 El volumen sube en escalones (reglas editables en Plantillas, pestaña «Escalón»):
 
-- **Rampa 3+1**: 3 semanas que suben y una de descarga. La primera semana del ciclo arranca al **85 %** del volumen de la tabla; la descarga baja al **80 %** y no sube la calidad.
+- **Rampa 3+1**: 3 semanas que suben y una de descarga. La primera semana del ciclo arranca al **85 %** del volumen de la tabla; cada semana sube como mucho un **10 %** sobre la anterior hasta llegar al 100 %; la descarga baja al **80 %** de la semana anterior y no sube la calidad.
 - **La cuenta sale de lo que corriste**: al generar, el plan mira las 8 semanas anteriores al lunes de inicio (lo registrado). Si ya venías subiendo, sigue la rampa desde ahí en vez de arrancar de cero.
-- **Con 2 y 3 días** las calidades se reparten por **pares de semanas** según el balance, y el aumento de volumen se lo lleva la **larga** (con tope en minutos).
+- **Con 2 y 3 días** las calidades se reparten por **pares de semanas** según el balance, y el aumento de volumen se lo lleva la **larga** (con los topes de la pestaña Larga).
 - **El ajuste semanal** (sección anterior) repite el escalón y corre la rampa en vez de multiplicar el volumen.
 
 ```mermaid
