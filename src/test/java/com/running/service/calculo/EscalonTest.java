@@ -85,9 +85,9 @@ class EscalonTest {
     void planQueEmpiezaEnPicoArrancaDeLoAnterior() {
         var s = semanas(Fase.PICO, 3);
         var t = Escalon.tipos(s, 3, 0);
-        // Con historia: 10 % sobre la semana anterior; sin historia, desde el arranque (85 % del techo)
+        // Con historia: 10 % sobre la semana anterior; sin historia arranca al 85 % del techo, como la BASE
         assertArrayEquals(new double[] {16.5, 18.15, 19.965}, vol(s, t, 15), 0.01);
-        assertArrayEquals(new double[] {18.7, 20, 20}, vol(s, t, 0), 0.01);
+        assertArrayEquals(new double[] {17, 18.7, 20}, vol(s, t, 0), 0.01);
     }
 
     @Test
