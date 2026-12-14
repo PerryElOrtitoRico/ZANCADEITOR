@@ -12,7 +12,7 @@ La ventana usa la interfaz común de FrancOS (módulo `francos-ui` del PANEL): b
   - **Larga:** entre el 30 y el 35 % de la semana, con topes por distancia. Con 2 y 3 días la larga se lleva el aumento de volumen, con tope de 75' en 5K, 90' en 10K, 135' en media y 32 km en maratón (editable).
   - **Rodajes:** se llevan los km que dejan la calidad y la larga, y se achican o crecen cuando el balance cambia la calidad, para que la semana mantenga sus km.
   - **Balance:** tiempo suave por fase (Base 83-87 %, Pico 78-82 %, Taper 73-77 %).
-  - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana).
+  - **Calidad:** las salidas de calidad de cada fase (se alternan semana a semana; con 2 y 3 días se cuentan por pares de semanas).
   - **Zona → ritmo:** qué ritmo de McMillan corresponde a cada zona de las estructuras.
   - **Menú de salidas:** los 9 tipos de la hoja *Tipos* (solo lectura; se generan con `herramientas/tipos_a_json.py`).
 - **Macrociclo:** el calendario de ciclos y el volumen por semana.
@@ -38,7 +38,7 @@ Los ritmos de entrenamiento salen de tu marca actual; el objetivo queda como dat
 
 Al traer o importar el registro del celular (y al abrir la sección **Plan**), la PC mira la última semana terminada y, si hace falta, propone ajustar el volumen de la siguiente con **Aplicar** o **Dejar igual**:
 
-- **Hiciste poco** (menos del 80 % de los km) o **terminaste o llegaste cansado/destruido** en 2 sesiones o más: la semana siguiente repite el escalón de la que no salió y el resto de la rampa se corre una semana (por ejemplo 17 · 18,5 · 20 pasa a 17 · 17 · 18,5); las descargas posteriores se recalculan.
+- **Hiciste poco** (menos del 80 % de los km) o **terminaste o llegaste cansado/destruido** en 2 sesiones o más: la semana siguiente repite el escalón de la que no salió y el resto de la rampa se corre una semana (por ejemplo 17 · 18,5 · 20 pasa a 17 · 17 · 18,5); las descargas de esa fase cuya semana anterior cambió bajan en la misma proporción.
 - Si la semana siguiente es de descarga o taper, o si te quedó corta, no se propone nada: la rampa ya sube sola.
 
 Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad queda igual. Cada semana se propone una sola vez (cerrar el aviso sin elegir la vuelve a proponer). Al aplicar, si el Panel está activo, el plan nuevo queda en el buzón y el celular lo baja solo.
@@ -47,9 +47,9 @@ Solo cambian de nivel los rodajes y la larga que todavía no hiciste; la calidad
 
 El volumen sube en escalones (reglas editables en Plantillas, pestaña «Escalón»):
 
-- **Rampa 3+1**: 3 semanas que suben y una de descarga. La primera semana del ciclo arranca al **85 %** del volumen de la tabla; cada semana sube como mucho un **10 %** sobre la anterior hasta llegar al 100 %; la descarga baja al **80 %** de la semana anterior y no sube la calidad.
-- **La cuenta sale de lo que corriste**: al generar, el plan mira las 8 semanas anteriores al lunes de inicio (lo registrado). Si ya venías subiendo, sigue la rampa desde ahí en vez de arrancar de cero.
-- **Con 2 y 3 días** las calidades se reparten por **pares de semanas** según el balance, y el aumento de volumen se lo lleva la **larga** (con los topes de la pestaña Larga).
+- **Rampa 3+1**: 3 semanas que suben y una de descarga. La primera semana del ciclo arranca al **85 %** del volumen de la tabla; cada semana sube como mucho un **10 %** sobre la anterior hasta llegar al 100 % (también al pasar al PICO); la descarga baja al **80 %** de la semana anterior y no sube la calidad.
+- **La cuenta sale de lo que corriste**: al generar, el plan mira las 8 semanas anteriores al lunes de inicio (lo registrado). Eso decide dónde cae la descarga (si ya venías de 3 semanas subiendo, la semana 1 es de descarga) y desde qué km baja; la rampa igual arranca al 85 %.
+- **Con 2 y 3 días** las calidades se reparten por **pares de semanas** según el balance, y el aumento de volumen se lo lleva la **larga** (con los topes de la pestaña Larga). Si con esos topes una semana queda más de un 10 % debajo de la teoría, el plan avisa.
 - **El ajuste semanal** (sección anterior) repite el escalón y corre la rampa en vez de multiplicar el volumen.
 
 ```mermaid
