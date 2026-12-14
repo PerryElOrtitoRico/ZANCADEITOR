@@ -251,7 +251,9 @@ class GeneradorPlanTest {
         assertEquals(DESCARGA, ss.get(3).tipo());
         assertTrue(nivelCalidad(ss.get(3)) < nivelCalidad(ss.get(2)), "la descarga baja la calidad");
         double techo = t.multiplicadores().get(K5).get(3).de(PICO) * Tablas.km(K5);
-        for (int i = 0; i < 3; i++) assertEquals(techo, ss.get(i).teoriaKm(), 1e-9);
+        // Sin historia la semana 1 sube 10 % sobre el arranque (85 % del techo); después, el techo
+        assertEquals(1.1 * 0.85 * techo, ss.get(0).teoriaKm(), 1e-9);
+        for (int i = 1; i < 3; i++) assertEquals(techo, ss.get(i).teoriaKm(), 1e-9);
     }
 
     @Test

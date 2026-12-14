@@ -37,11 +37,16 @@ public final class Escalon {
         return r;
     }
 
-    /** Km de cada semana según su tipo; en BASE las subidas crecen del arranque al techo con tope de 10 %. */
+    /**
+     * Km de cada semana según su tipo; en BASE las subidas crecen del arranque al techo con tope de 10 %. En el PICO van
+     * al techo sin pasar el 10 % sobre la subida anterior (o, si el plan arranca en el PICO, sobre la semana anterior al
+     * plan o el arranque).
+     */
     public static double[] volumenes(List<Semana> semanas, List<TipoSemana> tipos, ToDoubleFunction<Fase> techo,
                                      ReglaEscalon e, double kmSemanaAnterior) {
         int n = semanas.size();
         double[] km = new double[n];
+        double subidaAnterior = -1;
         int i = 0;
         while (i < n) {
             Fase fase = semanas.get(i).fase();
@@ -60,6 +65,12 @@ public final class Escalon {
                         pPrev = p;
                     }
                     km[x] = p * techo.applyAsDouble(fase);
+                    if (fase == Fase.PICO) {
+                        double ref = subidaAnterior >= 0 ? subidaAnterior
+                                : kmSemanaAnterior > 0 ? kmSemanaAnterior : e.arranque() * km[x];
+                        km[x] = Math.min(km[x], TOPE_SUBIDA * ref);
+                    }
+                    subidaAnterior = km[x];
                     j++;
                 } else if (tipos.get(x) == TipoSemana.TAPER) {
                     km[x] = techo.applyAsDouble(Fase.TAPER);

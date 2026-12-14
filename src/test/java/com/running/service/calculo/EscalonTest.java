@@ -62,6 +62,35 @@ class EscalonTest {
     }
 
     @Test
+    void picoNoSaltaMasDeDiezPorCientoAlCambiarDeFase() {
+        // Media nivel 1: techo BASE 31,6 km y PICO 42,2 km; el PICO sube de a 10 % desde la última subida de la BASE
+        var s = semanas(Fase.BASE, 5, Fase.PICO, 5);
+        var t = Escalon.tipos(s, 3, 0);
+        assertEquals(List.of(SUBIDA, SUBIDA, SUBIDA, DESCARGA, SUBIDA, SUBIDA, SUBIDA, DESCARGA, SUBIDA, SUBIDA), t);
+        double km = 21.0975;
+        double[] v = Escalon.volumenes(s, t, f -> f == Fase.BASE ? 1.5 * km : 2 * km, REGLA, 0);
+        assertArrayEquals(new double[] {26.899, 28.481, 30.064, 24.051, 31.646, 34.811, 38.292, 30.634, 42.121, 42.195},
+                v, 0.01);
+    }
+
+    @Test
+    void picoBajoElDeLaBaseNoCambia() {
+        // 5K: el techo del PICO queda debajo del de la BASE y va directo a su techo
+        var s = semanas(Fase.BASE, 1, Fase.PICO, 2);
+        double[] v = Escalon.volumenes(s, Escalon.tipos(s, 3, 0), f -> f == Fase.BASE ? 20 : 17.5, REGLA, 0);
+        assertArrayEquals(new double[] {20, 17.5, 17.5}, v, 0.01);
+    }
+
+    @Test
+    void planQueEmpiezaEnPicoArrancaDeLoAnterior() {
+        var s = semanas(Fase.PICO, 3);
+        var t = Escalon.tipos(s, 3, 0);
+        // Con historia: 10 % sobre la semana anterior; sin historia, desde el arranque (85 % del techo)
+        assertArrayEquals(new double[] {16.5, 18.15, 19.965}, vol(s, t, 15), 0.01);
+        assertArrayEquals(new double[] {18.7, 20, 20}, vol(s, t, 0), 0.01);
+    }
+
+    @Test
     void cuentaCruzaFases() {
         var t = Escalon.tipos(semanas(Fase.BASE, 5, Fase.BASE, 4), 3, 0);
         for (int i = 0; i + 3 < t.size(); i++) {
