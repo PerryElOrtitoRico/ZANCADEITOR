@@ -122,6 +122,23 @@ class GeneradorPlanTest {
     }
 
     @Test
+    void avisaCuandoElPlanQuedaMuyDebajoDeLaTeoria() {
+        // 10K nivel 1 con 3 días: la larga y el rodaje topan y la planilla no sigue la rampa
+        PlanGenerado plan = generar(K10, 1, 3, new BloquePrograma(BASE, 4));
+        SemanaPlan s1 = plan.semanas().get(0);
+        assertTrue(s1.planillaKm() < 0.9 * s1.teoriaKm(), s1.planillaKm() + " de " + s1.teoriaKm());
+        for (SemanaPlan s : plan.semanas()) {
+            boolean corta = s.planillaKm() < 0.9 * s.teoriaKm();
+            String aviso = String.format(java.util.Locale.ROOT,
+                    "Semana %d: el plan queda en %.0f km y la teoría pide %.0f km (faltan salidas más largas en el menú).",
+                    s.semana().numero(), s.planillaKm(), s.teoriaKm());
+            assertEquals(corta, plan.avisos().contains(aviso), aviso + " " + plan.avisos());
+        }
+        // 5K nivel 1 con 3 días llega a su volumen: sin avisos
+        assertEquals(List.of(), generar(K5, 1, 3, new BloquePrograma(BASE, 4)).avisos());
+    }
+
+    @Test
     void conCuatroDiasCincoKTieneLarga() {
         SemanaPlan s = generar(K5, 3, 4, new BloquePrograma(PICO, 1)).semanas().get(0);
         assertEquals(RolDia.LARGA, roles(s).get(3));

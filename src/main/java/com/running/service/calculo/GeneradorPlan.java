@@ -29,6 +29,8 @@ public final class GeneradorPlan {
     private static final int DIAS_RITMOS_VIEJOS = 56;
     /** Km que una semana con 2 o 3 días puede pasarse de su volumen cuando el balance sube la calidad. */
     private static final double MARGEN_KM = 1.5;
+    /** Si la planilla queda debajo de esta fracción de la teoría, se avisa (el menú no tiene salidas más largas). */
+    private static final double MINIMO_TEORIA = 0.9;
 
     /** Último nivel de un tipo de calidad dentro de una fase, para subirlo de a uno. */
     private record Progreso(Fase fase, int nivel) {}
@@ -159,6 +161,11 @@ public final class GeneradorPlan {
                     baja += x.salida().minutosBaja();
                 }
                 SemanaVentana sv = ventana.get(w);
+                if (km < MINIMO_TEORIA * sv.teoria()) {
+                    avisos.add(String.format(Locale.ROOT,
+                            "Semana %d: el plan queda en %.0f km y la teoría pide %.0f km (faltan salidas más largas en el menú).",
+                            sv.s().numero(), km, sv.teoria()));
+                }
                 semanas.add(new SemanaPlan(sv.s(), sv.teoria(), km, minutos > 0 ? baja / minutos : 0,
                         List.copyOf(sesiones), sv.tipo()));
             }
