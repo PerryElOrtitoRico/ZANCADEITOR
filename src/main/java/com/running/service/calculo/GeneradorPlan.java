@@ -55,6 +55,7 @@ public final class GeneradorPlan {
         /** Km por día y tipo de su semana (para el nivel de una calidad). */
         double porDia;
         TipoSemana tipoSemana;
+        Fase fase;
 
         Casillero(RolDia rol, TipoSalida tipo, int nivel) {
             this.rol = rol;
@@ -334,6 +335,7 @@ public final class GeneradorPlan {
                 c.semana = w;
                 c.porDia = porDia;
                 c.tipoSemana = tipoSemana;
+                c.fase = fase;
                 cs.add(c);
                 kmCalidadVentana += km(c);
             }
@@ -470,6 +472,7 @@ public final class GeneradorPlan {
             int mejorNivel = c.nivel;
             double mejor = distancia(balance(todos), rango);
             TipoSalida original = c.tipo;
+            int base = c.nivelBase;
             for (TipoSalida otro : tipos) {
                 if (otro == original) continue;
                 c.tipo = otro;
@@ -485,7 +488,8 @@ public final class GeneradorPlan {
             }
             c.tipo = mejorTipo;
             c.nivel = mejorNivel;
-            c.nivelBase = mejorNivel;
+            // En la BASE, si el tipo no cambió, el nivel de partida sigue siendo el de antes (no el ya ajustado)
+            c.nivelBase = mejorTipo == original && fase == Fase.BASE ? base : mejorNivel;
             if (mejorTipo != original) guardarProgreso(mejorTipo, fase, mejorNivel, c.tipoSemana);
         }
     }
@@ -498,8 +502,9 @@ public final class GeneradorPlan {
 
     /**
      * Si el balance queda fuera del rango, mueve de a un nivel las calidades (la última primero, como mucho
-     * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. Con 2 o 3 días no sube una calidad de
-     * descarga ni deja que una semana pase su volumen + MARGEN_KM. Con 4 días o más, si con dos calidades sigue faltando
+     * MARGEN_BALANCE de su progresión) y se queda con la combinación más cercana. En la BASE (la calidad queda fija) y,
+     * con 2 o 3 días, en la descarga no la sube sobre su nivel de partida; con 2 o 3 días tampoco deja que una semana
+     * pase su volumen + MARGEN_KM. Con 4 días o más, si con dos calidades sigue faltando
      * tiempo suave, la segunda pasa a rodaje cuando eso acerca el balance al rango.
      */
     private void ajustarBalance(List<Casillero> cal, List<Casillero> todos, Rango rango) {
@@ -514,7 +519,8 @@ public final class GeneradorPlan {
                 int objetivo = c.nivel + paso;
                 if (Math.abs(objetivo - c.nivelBase) > MARGEN_BALANCE || !existe(c.tipo, objetivo)) break;
                 boolean tope = pocosDias() && paso > 0;
-                if (tope && c.tipoSemana == TipoSemana.DESCARGA && objetivo > c.nivelBase) break;
+                boolean fija = c.fase == Fase.BASE || (pocosDias() && c.tipoSemana == TipoSemana.DESCARGA);
+                if (fija && objetivo > c.nivelBase) break;
                 c.nivel = objetivo;
                 balance = balance(todos);
                 if (tope && kmSemana(todos, c.semana) > teoriaSemana[c.semana] + MARGEN_KM) {

@@ -260,6 +260,27 @@ class GeneradorPlanTest {
     }
 
     @Test
+    void enLaBaseElBalanceNoSubeLaCalidadSobreElArranque() {
+        // Niveles de arranque con los ritmos de prueba: maratón nivel 2 (3 días) Tempo 5 y Final rápido 5; 10K nivel 2
+        // (6 días) Series cortas 1 y Final rápido 2. El balance puede bajarlos pero no subirlos.
+        noPasaDelArranque(generar(MARATON, 2, 3, new BloquePrograma(BASE, 5), new BloquePrograma(BASE, 4)),
+                java.util.Map.of(TEMPO, 5, FINAL_RAPIDO, 5));
+        noPasaDelArranque(generar(K10, 2, 6, new BloquePrograma(BASE, 5), new BloquePrograma(BASE, 4)),
+                java.util.Map.of(SERIES_CORTAS, 1, FINAL_RAPIDO, 2));
+    }
+
+    private static void noPasaDelArranque(PlanGenerado plan, java.util.Map<TipoSalida, Integer> arranque) {
+        for (SemanaPlan s : plan.semanas()) {
+            if (s.tipo() != SUBIDA) continue;
+            for (SesionGenerada x : s.sesiones()) {
+                if (x.dia().rol() != CALIDAD) continue;
+                assertTrue(x.salida().nivel() <= arranque.get(x.salida().tipo()),
+                        "semana " + s.semana().numero() + ": " + x.salida().tipo() + " " + x.salida().nivel());
+            }
+        }
+    }
+
+    @Test
     void picoSubeLaCalidadYBajaEnLaDescarga() {
         PlanGenerado plan = generar(K5, 3, 4, new BloquePrograma(PICO, 4));
         List<SemanaPlan> ss = plan.semanas();
@@ -304,10 +325,10 @@ class GeneradorPlanTest {
 
     @Test
     void siUnaCalidadNoLlegaAlBalanceSePasaAOtraDeLaFase() {
-        // 5K, 3 días: el primer par lleva una sola calidad; le toca Final rápido, que tiene como mucho 15' en Z3 y deja
-        // el par lejos del rango: se usa Intervalos cortos.
+        // 5K, 3 días: a la primera calidad del tramo le toca Final rápido, que tiene como mucho 15' en Z3 y deja el par
+        // lejos del rango: se usa Intervalos cortos. Como en la BASE la calidad no sube del arranque, el par lleva dos.
         PlanGenerado plan = generar(K5, 3, 3, new BloquePrograma(BASE, 4));
-        assertEquals(0, calidades(plan.semanas().get(0)));
+        assertEquals(SERIES_CORTAS, plan.semanas().get(0).sesiones().get(0).salida().tipo());
         assertEquals(SERIES_CORTAS, plan.semanas().get(1).sesiones().get(0).salida().tipo());
         Rango r = t.balance().get(BASE);
         for (int i = 0; i < 4; i += 2) {
@@ -336,13 +357,16 @@ class GeneradorPlanTest {
 
     @Test
     void dosDiasUnaCalidadPorPar() {
-        // Par 1-2 (dos subidas): una sola calidad, en la segunda semana. Par 3-4: la descarga no puede subir su calidad,
-        // así que con una sola el par queda fuera de rango y lleva dos.
-        List<SemanaPlan> ss = generar(K5, 1, 2, new BloquePrograma(BASE, 4)).semanas();
-        assertEquals(0, calidades(ss.get(0)));
-        assertEquals(1, calidades(ss.get(1)));
+        // Cada par lleva 1 o 2 calidades según el balance; si lleva una, va en la segunda semana. En la BASE la calidad
+        // no sube del arranque, así que con una sola los pares quedan fuera de rango y llevan dos.
+        PlanGenerado plan = generar(K5, 1, 2, new BloquePrograma(BASE, 4));
+        List<SemanaPlan> ss = plan.semanas();
+        for (int i = 0; i < 4; i += 2) {
+            assertEquals(1, calidades(ss.get(i + 1)), "par " + (i + 1));
+            assertEquals(2, calidades(ss.get(i)) + calidades(ss.get(i + 1)), "par " + (i + 1));
+        }
         assertEquals(DESCARGA, ss.get(3).tipo());
-        assertEquals(1, calidades(ss.get(3)));
+        assertTrue(plan.avisos().stream().noneMatch(a -> a.contains("balance")), plan.avisos().toString());
     }
 
     @Test
