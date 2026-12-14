@@ -119,7 +119,17 @@ class EscalonTest {
         var s = semanas(Fase.BASE, 4);
         var t = Escalon.tipos(s, 3, 0);
         assertArrayEquals(new double[] {17, 17, 18.5, 14.8},
-                Escalon.correr(s, t, new double[] {17, 18.5, 20, 16}, 1, 0.8), 0.01);
+                Escalon.correr(s, t, new double[] {17, 18.5, 20, 16}, 1), 0.01);
+    }
+
+    @Test
+    void correrNoTocaOtraFase() {
+        // La descarga del tramo baja en proporción a su semana anterior; las del PICO quedan como estaban
+        var s = semanas(Fase.BASE, 5, Fase.PICO, 4);
+        var t = Escalon.tipos(s, 3, 0);
+        assertEquals(List.of(SUBIDA, SUBIDA, SUBIDA, DESCARGA, SUBIDA, SUBIDA, SUBIDA, DESCARGA, SUBIDA), t);
+        assertArrayEquals(new double[] {17, 17, 18, 15 * 18 / 19.0, 19, 20, 20, 15, 20},
+                Escalon.correr(s, t, new double[] {17, 18, 19, 15, 20, 20, 20, 15, 20}, 1), 0.01);
     }
 
     @Test
@@ -127,6 +137,6 @@ class EscalonTest {
         var s = semanas(Fase.BASE, 4);
         var t = Escalon.tipos(s, 3, 0);
         assertArrayEquals(new double[] {17, 18.5, 20, 16},
-                Escalon.correr(s, t, new double[] {17, 18.5, 20, 16}, 3, 0.8), 0.01);
+                Escalon.correr(s, t, new double[] {17, 18.5, 20, 16}, 3), 0.01);
     }
 }

@@ -87,9 +87,11 @@ public final class Escalon {
         return km;
     }
 
-    /** Ajuste semanal: corre una subida del tramo (cada subida desde {@code desde} repite la anterior). */
-    public static double[] correr(List<Semana> semanas, List<TipoSemana> tipos, double[] km, int desde,
-                                  double descarga) {
+    /**
+     * Ajuste semanal: corre una subida del tramo (cada subida desde {@code desde} repite la anterior). Una descarga del
+     * tramo cuya semana anterior cambió baja en la misma proporción; las demás fases no se tocan.
+     */
+    public static double[] correr(List<Semana> semanas, List<TipoSemana> tipos, double[] km, int desde) {
         double[] r = km.clone();
         if (tipos.get(desde) != TipoSemana.SUBIDA) return r;
         Fase fase = semanas.get(desde).fase();
@@ -102,8 +104,10 @@ public final class Escalon {
         int m = subidas.indexOf(desde);
         if (m == 0) return r;
         for (int j = m; j < subidas.size(); j++) r[subidas.get(j)] = km[subidas.get(j - 1)];
-        for (int x = desde + 1; x < r.length; x++) {
-            if (tipos.get(x) == TipoSemana.DESCARGA) r[x] = descarga * r[x - 1];
+        for (int x = desde + 1; x < r.length && semanas.get(x).fase() == fase; x++) {
+            if (tipos.get(x) == TipoSemana.DESCARGA && r[x - 1] != km[x - 1] && km[x - 1] > 0) {
+                r[x] = km[x] * r[x - 1] / km[x - 1];
+            }
         }
         return r;
     }

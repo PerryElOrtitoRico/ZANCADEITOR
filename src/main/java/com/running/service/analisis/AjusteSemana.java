@@ -85,8 +85,7 @@ public final class AjusteSemana {
             km[i] = semanas.get(i).planillaKm();
         }
         if (tipos.get(e + 1) != TipoSemana.SUBIDA) return Optional.empty();
-        double[] nuevo = Escalon.correr(semanas.stream().map(SemanaPlan::semana).toList(), tipos, km, e + 1,
-                t.escalon().descarga());
+        double[] nuevo = Escalon.correr(semanas.stream().map(SemanaPlan::semana).toList(), tipos, km, e + 1);
 
         List<SesionGenerada> cambios = new ArrayList<>();
         double despues = objetivo.planillaKm();
