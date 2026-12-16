@@ -2,6 +2,7 @@ package com.running.service.fotos;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -17,6 +18,8 @@ import javax.imageio.stream.ImageInputStream;
 public final class FotoZapatilla {
 
     static final int MAX_LADO = 6000;
+    /** Lado mayor de la foto guardada: alcanza para la tarjeta y el diálogo sin pesar al recargar. */
+    public static final int LADO_GUARDADO = 600;
 
     private FotoZapatilla() {}
 
@@ -47,13 +50,27 @@ public final class FotoZapatilla {
         }
     }
 
-    /** Guarda como JPEG (fondo blanco donde había transparencia) en un temporal y lo mueve encima de {@code destino}. */
+    /**
+     * Copia RGB (fondo blanco donde había transparencia) achicada para que el lado mayor no pase de {@code lado};
+     * las más chicas quedan de su tamaño.
+     */
+    public static BufferedImage achicar(BufferedImage img, int lado) {
+        double f = Math.min(1, (double) lado / Math.max(img.getWidth(), img.getHeight()));
+        int ancho = Math.max(1, (int) Math.round(img.getWidth() * f));
+        int alto = Math.max(1, (int) Math.round(img.getHeight() * f));
+        BufferedImage rgb = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(img, 0, 0, ancho, alto, Color.WHITE, null);
+        g.dispose();
+        return rgb;
+    }
+
+    /** Guarda como JPEG de hasta {@link #LADO_GUARDADO} px en un temporal y lo mueve encima de {@code destino}. */
     public static void guardar(BufferedImage img, Path destino) throws IOException {
         Files.createDirectories(destino.getParent());
-        BufferedImage rgb = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = rgb.createGraphics();
-        g.drawImage(img, 0, 0, Color.WHITE, null);
-        g.dispose();
+        BufferedImage rgb = achicar(img, LADO_GUARDADO);
         Path tmp = Files.createTempFile(destino.getParent(), "foto", ".tmp");
         try {
             if (!ImageIO.write(rgb, "jpg", tmp.toFile())) throw new IOException("No se pudo guardar la foto como JPEG.");

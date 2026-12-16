@@ -43,4 +43,13 @@ class FotoZapatillaTest {
         IOException e = assertThrows(IOException.class, () -> FotoZapatilla.leer(enorme));
         assertEquals("La imagen es demasiado grande (más de 6000 px de lado).", e.getMessage());
     }
+
+    @Test
+    void guardaAchicadaA600PxDeLadoMayor(@TempDir Path dir) throws Exception {
+        Path destino = dir.resolve("x.jpg");
+        FotoZapatilla.guardar(new BufferedImage(2000, 1000, BufferedImage.TYPE_INT_RGB), destino);
+        BufferedImage guardada = ImageIO.read(destino.toFile());
+        assertEquals(600, guardada.getWidth());
+        assertEquals(300, guardada.getHeight());
+    }
 }

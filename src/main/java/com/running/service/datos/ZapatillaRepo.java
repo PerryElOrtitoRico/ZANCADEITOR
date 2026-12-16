@@ -93,12 +93,16 @@ public final class ZapatillaRepo {
         return List.copyOf(ids);
     }
 
-    /** Para las tarjetas: primero las activas de la más gastada a la menos, después las jubiladas (igual orden). */
+    /**
+     * Para las tarjetas: primero las activas de la más gastada a la menos (km hechos / km máximos, lo que muestra el
+     * anillo; empate por km), después las jubiladas con el mismo orden.
+     */
     public static List<Zapatilla> ordenarParaTarjetas(List<Zapatilla> zapatillas, Map<String, Double> kmHechos) {
-        Comparator<Zapatilla> porKm = Comparator.comparingDouble(z -> km(z, kmHechos));
+        Comparator<Zapatilla> porDesgaste = Comparator.comparingDouble((Zapatilla z) -> km(z, kmHechos) / z.kmMaximos())
+                .thenComparingDouble(z -> km(z, kmHechos));
         return zapatillas.stream()
                 .sorted(Comparator.comparing((Zapatilla z) -> Calzado.jubilada(km(z, kmHechos), z.kmMaximos()))
-                        .thenComparing(porKm.reversed()))
+                        .thenComparing(porDesgaste.reversed()))
                 .toList();
     }
 

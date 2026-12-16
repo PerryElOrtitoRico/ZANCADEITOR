@@ -59,6 +59,7 @@ final class ZapatillaDialog extends JDialog {
     private final List<JButton> botonesFoto = new ArrayList<>();
     private BufferedImage fotoNueva;
     private boolean cambio;
+    private SwingWorker<Integer, BufferedImage> busqueda;
 
     /**
      * @param z la zapatilla a editar o null para una nueva
@@ -146,6 +147,12 @@ final class ZapatillaDialog extends JDialog {
         setLocationRelativeTo(padre);
     }
 
+    @Override
+    public void dispose() {
+        if (busqueda != null) busqueda.cancel(true);
+        super.dispose();
+    }
+
     /** Verdadero si se guardó o se borró la zapatilla. */
     boolean cambio() {
         return cambio;
@@ -189,11 +196,15 @@ final class ZapatillaDialog extends JDialog {
                 + "? Las salidas que la usaron dejan de contarle km.")) return;
         try {
             repo.borrar(original.id());
-            cambio = true;
-            Files.deleteIfExists(archivoFoto(original.id()));
-        } catch (SQLException | IOException e) {
+        } catch (SQLException e) {
             Avisos.error(this, "No se pudo borrar", e);
-            if (!cambio) return;
+            return;
+        }
+        cambio = true;
+        try {
+            Files.deleteIfExists(archivoFoto(original.id()));
+        } catch (IOException e) {
+            Avisos.error(this, "La zapatilla se borró, pero quedó su foto", e);
         }
         dispose();
     }
@@ -213,12 +224,15 @@ final class ZapatillaDialog extends JDialog {
         String mo = modelo.getText().strip();
         candidatos.removeAll();
         ocupado(true, "Buscando fotos…");
-        new SwingWorker<Integer, BufferedImage>() {
+        busqueda = new SwingWorker<Integer, BufferedImage>() {
             @Override
             protected Integer doInBackground() {
                 int encontradas = 0;
                 for (URI u : buscador.buscar(m, mo)) {
-                    Optional<BufferedImage> img = buscador.bajar(u).flatMap(ZapatillaDialog::leerSinError);
+                    if (isCancelled()) break;
+                    // solo la copia achicada: no guardar en memoria las originales de hasta 6000 px
+                    Optional<BufferedImage> img = buscador.bajar(u).flatMap(ZapatillaDialog::leerSinError)
+                            .map(i -> FotoZapatilla.achicar(i, FotoZapatilla.LADO_GUARDADO));
                     if (img.isPresent()) {
                         encontradas++;
                         publish(img.get());
@@ -241,6 +255,7 @@ final class ZapatillaDialog extends JDialog {
 
             @Override
             protected void done() {
+                if (isCancelled()) return;
                 int n;
                 try {
                     n = get();
@@ -250,7 +265,8 @@ final class ZapatillaDialog extends JDialog {
                 ocupado(false, n == 0 ? "No se encontraron fotos. Probá con «Pegar link…» o «Elegir archivo…»."
                         : "Hacé clic en la foto que quieras usar.");
             }
-        }.execute();
+        };
+        busqueda.execute();
     }
 
     private void pegarLink() {

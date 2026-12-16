@@ -88,4 +88,14 @@ class ZapatillaRepoTest {
         assertEquals(List.of(gastada, sinKm, nueva, muyJubilada, jubilada),
                 ZapatillaRepo.ordenarParaTarjetas(List.of(nueva, jubilada, sinKm, muyJubilada, gastada), km));
     }
+
+    @Test
+    void ordenParaTarjetasPorDesgasteYNoPorKm() {
+        Zapatilla corta = new Zapatilla("a", "A", "1", List.of(), 250, 0);   // 200/250 = 80 %
+        Zapatilla larga = new Zapatilla("b", "B", "2", List.of(), 1000, 0);  // 300/1000 = 30 %
+        Zapatilla empate = new Zapatilla("c", "C", "3", List.of(), 500, 0);  // 150/500 = 30 %, menos km que larga
+        var km = java.util.Map.of("a", 200.0, "b", 300.0, "c", 150.0);
+        assertEquals(List.of(corta, larga, empate),
+                ZapatillaRepo.ordenarParaTarjetas(List.of(empate, larga, corta), km));
+    }
 }
