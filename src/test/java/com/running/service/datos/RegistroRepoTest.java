@@ -303,4 +303,32 @@ class RegistroRepoTest {
                     java.time.LocalDate.parse("2001-01-06")).stream().map(SalidaRegistro::id).toList());
         }
     }
+
+    @Test
+    void importaYLeeLaZapatilla(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
+        SalidaRegistro s = new SalidaRegistro("a", null, fecha + "T08:00:00", 1800, 5000, null, null, null, null, null,
+                "celular", null, null, null, "zap-1");
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db);
+            repo.importar(DatosPrueba.registro(s));
+            assertEquals("zap-1", repo.listar(7).get(0).idZapatilla());
+        }
+    }
+
+    @Test
+    void baseViejaSinColumna(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        String fecha = plan.semanas().get(0).semana().lunes().toString();
+        try (Database db = DatosPrueba.abrir(dir)) {
+            new CicloRepo(db).guardar(plan);
+            new RegistroRepo(db).importar(DatosPrueba.registro(DatosPrueba.salida("a", null, fecha, 1800)));
+            db.conexion().createStatement().execute("ALTER TABLE salida_hecha DROP COLUMN zapatilla_id");
+        }
+        try (Database db = DatosPrueba.abrir(dir)) {
+            assertEquals(null, new RegistroRepo(db).listar(7).get(0).idZapatilla());
+        }
+    }
 }

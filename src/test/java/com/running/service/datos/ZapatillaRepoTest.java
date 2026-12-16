@@ -1,0 +1,79 @@
+package com.running.service.datos;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.running.model.Zapatilla;
+import com.running.registro.SalidaRegistro;
+import com.running.registro.UsoZapatilla;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ZapatillaRepoTest {
+
+    private static SalidaRegistro salida(String id, int metros, String zapatilla) {
+        return new SalidaRegistro(id, null, "2026-12-01T08:00:00", 3000, metros, null, null, null, null, null,
+                "celular", null, null, null, zapatilla);
+    }
+
+    private static Zapatilla zapa(double previos) {
+        return new Zapatilla(null, "Nike", "Pegasus", List.of(UsoZapatilla.BASE, UsoZapatilla.UMBRAL), 700, previos);
+    }
+
+    @Test
+    void guardaYListaConUsos(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            Zapatilla g = repo.guardar(zapa(0));
+            assertEquals(List.of(g), repo.listar());
+            assertEquals(List.of(UsoZapatilla.BASE, UsoZapatilla.UMBRAL), repo.listar().get(0).usos());
+            assertEquals(dir.resolve("zapatillas"), repo.carpetaFotos());
+        }
+    }
+
+    @Test
+    void kmHechosConPreviosYSalidas(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            Zapatilla g = repo.guardar(zapa(120));
+            new RegistroRepo(db).importar(DatosPrueba.registro(salida("a", 10000, g.id()), salida("b", 8000, g.id())));
+            assertEquals(138.0, repo.kmHechos().get(g.id()), 1e-9);
+            assertEquals(List.of("a", "b"), repo.idsDelCiclo(7));
+        }
+    }
+
+    @Test
+    void repoIgnoraIdsDesconocidos(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            new RegistroRepo(db).importar(DatosPrueba.registro(salida("a", 10000, "no-existe")));
+            assertEquals(java.util.Map.of(), repo.kmHechos());
+        }
+    }
+
+    @Test
+    void borrarDejaLasSalidas(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            Zapatilla g = repo.guardar(zapa(0));
+            new RegistroRepo(db).importar(DatosPrueba.registro(salida("a", 5000, g.id())));
+            repo.borrar(g.id());
+            assertEquals(List.of(), repo.listar());
+            assertEquals(List.of("a"), repo.idsDelCiclo(7));
+        }
+    }
+
+    @Test
+    void rechazaDatosInvalidos(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            List<UsoZapatilla> u = List.of();
+            assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "M", u, 0, 0)));
+            assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "M", u, 5, -1)));
+            assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, " ", "M", u, 5, 0)));
+            assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "", u, 5, 0)));
+        }
+    }
+}

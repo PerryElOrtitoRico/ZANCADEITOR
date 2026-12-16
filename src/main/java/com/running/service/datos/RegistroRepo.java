@@ -151,7 +151,7 @@ public final class RegistroRepo {
     }
 
     private static final String COLUMNAS = "SELECT id, id_plan, inicio, segundos, metros, fc_media, calorias, pasos,"
-            + " como_termine, nota, origen, id_actividad, detalle FROM salida_hecha";
+            + " como_termine, nota, origen, id_actividad, detalle, zapatilla_id FROM salida_hecha";
 
     /** Las salidas del ciclo, por fecha: las vinculadas a su plan, y las sin ciclo cuya fecha cae en él. */
     public List<SalidaRegistro> listar(long cicloId) throws SQLException {
@@ -185,7 +185,7 @@ public final class RegistroRepo {
                 lista.add(new SalidaRegistro(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
                         rs.getInt(5), CicloRepo.enteroONulo(rs, 6), CicloRepo.enteroONulo(rs, 7),
                         CicloRepo.enteroONulo(rs, 8), CicloRepo.enteroONulo(rs, 9), rs.getString(10),
-                        rs.getString(11), rs.getString(12), null, JsonRunning.detalleDeJson(rs.getString(13))));
+                        rs.getString(11), rs.getString(12), null, JsonRunning.detalleDeJson(rs.getString(13)), rs.getString(14)));
             }
         }
         return List.copyOf(lista);
@@ -229,8 +229,8 @@ public final class RegistroRepo {
 
     private static void guardar(Connection c, SalidaRegistro s, Long ciclo) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT OR REPLACE INTO salida_hecha (id, ciclo_id, id_plan,"
-                + " inicio, segundos, metros, fc_media, calorias, pasos, como_termine, nota, origen, id_actividad, detalle)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + " inicio, segundos, metros, fc_media, calorias, pasos, como_termine, nota, origen, id_actividad, detalle,"
+                + " zapatilla_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, s.id());
             ps.setObject(2, ciclo);
             ps.setString(3, s.idPlan());
@@ -245,6 +245,7 @@ public final class RegistroRepo {
             ps.setString(12, s.origen());
             ps.setString(13, s.idActividad());
             ps.setString(14, JsonRunning.detalleAJson(s.detalle()));
+            ps.setString(15, s.idZapatilla());
             ps.executeUpdate();
         }
     }

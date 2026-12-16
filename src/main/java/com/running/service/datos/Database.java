@@ -51,7 +51,7 @@ public final class Database implements AutoCloseable {
             "CREATE TABLE IF NOT EXISTS salida_hecha (id TEXT PRIMARY KEY, ciclo_id INTEGER, id_plan TEXT,"
                     + " inicio TEXT NOT NULL, segundos INTEGER NOT NULL, metros INTEGER NOT NULL, fc_media INTEGER,"
                     + " calorias INTEGER, pasos INTEGER, como_termine INTEGER, nota TEXT, origen TEXT NOT NULL,"
-                    + " id_actividad TEXT, detalle TEXT)",
+                    + " id_actividad TEXT, detalle TEXT, zapatilla_id TEXT)",
             // Lo anotado por sesión del plan (cómo llegué, cómo terminé, nota); el id_plan es la clave, así reimportar
             // reemplaza. ciclo_id es el ciclo de la sesión (null si ya no existe)
             "CREATE TABLE IF NOT EXISTS anotacion_sesion (id_plan TEXT PRIMARY KEY, ciclo_id INTEGER,"
@@ -63,12 +63,22 @@ public final class Database implements AutoCloseable {
             // Semanas del plan para las que ya se decidió el ajuste de volumen (aplicado = 1) o se dejó igual (0)
             "CREATE TABLE IF NOT EXISTS ajuste_semana (ciclo_id INTEGER NOT NULL, semana INTEGER NOT NULL,"
                     + " aplicado INTEGER NOT NULL, PRIMARY KEY (ciclo_id, semana))",
+            // usos: nombres de UsoZapatilla separados por comas
+            "CREATE TABLE IF NOT EXISTS zapatilla (id TEXT PRIMARY KEY, marca TEXT NOT NULL, modelo TEXT NOT NULL,"
+                    + " usos TEXT NOT NULL, km_maximos REAL NOT NULL, km_previos REAL NOT NULL DEFAULT 0)",
     };
 
     private final Connection conexion;
+    private final Path archivo;
 
-    private Database(Connection conexion) {
+    private Database(Connection conexion, Path archivo) {
         this.conexion = conexion;
+        this.archivo = archivo;
+    }
+
+    /** El archivo de la base (absoluto). */
+    Path archivo() {
+        return archivo;
     }
 
     /** {@code $XDG_DATA_HOME/running/running.db}, o {@code ~/.local/share/running/running.db}. Siempre absoluta. */
@@ -110,6 +120,7 @@ public final class Database implements AutoCloseable {
                 long ultimoCiclo = Migracion.aVersion2(absoluto, c);
                 for (String sql : ESQUEMA) st.execute(sql);
                 agregarColumna(st, "salida_hecha", "detalle", "TEXT");
+                agregarColumna(st, "salida_hecha", "zapatilla_id", "TEXT");
                 agregarColumna(st, "semana", "tipo", "TEXT NOT NULL DEFAULT 'SUBIDA'");
                 if (ultimoCiclo > 0) {
                     st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
@@ -118,7 +129,7 @@ public final class Database implements AutoCloseable {
                 st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json, perfil) VALUES (1, 0, 'null', 'SPEEDSTER')");
                 st.execute("PRAGMA user_version = " + Migracion.VERSION);
             }
-            return new Database(c);
+            return new Database(c, absoluto);
         } catch (SQLException e) {
             c.close();
             throw e;
