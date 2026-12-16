@@ -17,7 +17,21 @@ La ventana usa la interfaz común de FrancOS (módulo `francos-ui` del PANEL): b
   - **Menú de salidas:** los 9 tipos de la hoja *Tipos* (solo lectura; se generan con `herramientas/tipos_a_json.py`).
 - **Macrociclo:** el calendario de ciclos y el volumen por semana.
 - **Plan:** genera la programación, deja editar cada salida, exporta el **Plan en PDF** y el **Plan al celular**, **Importar registro** y **Traer del celular** (botón verde de arriba).
+- **Calzado:** tus zapatillas con los km que lleva cada una (ver más abajo).
 - **Progreso:** cumplimiento en km, volumen, balance (estimado) y evolución de marcas.
+
+## Calzado
+
+En la sección **Calzado** de la PC cargás tus zapatillas: marca y modelo, los **usos** (tipos de salida en los que la ponés), los **km máximos** de vida y los **km previos** (lo que ya tenía antes de usarla acá). Los km se suman solos con las salidas que la tienen elegida.
+
+- **Foto:** buscá por marca y modelo (usa Bing Imágenes sin clave, así que puede dejar de andar) o usá **Pegar link…** o **Elegir archivo…**. Se guarda a 600 px como máximo en `~/.local/share/running/zapatillas/<id>.jpg` (o en `$XDG_DATA_HOME/running/zapatillas/`).
+- **Jubilada:** pasa sola al llegar a los km máximos. Sigue pudiéndose elegir y sumando km, pero sin anillo ni porcentaje.
+- **Orden:** las activas de más a menos gastada (km sobre máximo) y después las jubiladas.
+- **Datos:** tabla `zapatilla` y columna `salida_hecha.zapatilla_id` en `running.db`.
+
+El calzado viaja al celular con el plan (**Plan al celular** o el Panel); al guardar o borrar una zapatilla se reenvía solo al Panel.
+
+En el celular se elige la zapatilla al grabar (sesión o salida libre) y en **Cargar salida**. Viene preseleccionada según el uso: Base (Fundación, Recuperación), Intervalos (Series cortas y largas), Umbral (Tempo, Final rápido, Crucero), Tiradas largas (Larga, Larga final rápido) y Carrera. En una salida libre propone la última usada; siempre queda **Sin zapatilla**. La pestaña **Calzado** muestra las mismas tarjetas.
 
 ## Ritmos de McMillan
 
