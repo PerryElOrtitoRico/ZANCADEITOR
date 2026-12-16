@@ -92,7 +92,14 @@ public final class IntercambioArchivos {
 
     /** Escribe el plan para el celular ({@code running-plan}). */
     public static void exportarPlan(long cicloId, PlanGenerado plan, java.util.List<Zona> zonas, Path destino) {
-        String json = JsonRunning.aJson(ArmadorPlan.armar(cicloId, plan, zonas));
+        exportarPlan(cicloId, plan, zonas, java.util.List.of(), java.util.List.of(), destino);
+    }
+
+    /** Igual, con el calzado y las salidas ya contadas en sus km. */
+    public static void exportarPlan(long cicloId, PlanGenerado plan, java.util.List<Zona> zonas,
+                                    java.util.List<com.running.registro.ZapatillaPlan> calzado,
+                                    java.util.List<String> salidasContadas, Path destino) {
+        String json = JsonRunning.aJson(ArmadorPlan.armar(cicloId, plan, zonas, calzado, salidasContadas));
         guardar(destino, json.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -43,7 +43,7 @@ final class Contenido extends JPanel {
                 .seccion("Plantillas", Glifo.LIBRO, verde);
         Runnable irAPlan = () -> lateral.elegir("Plan");
         PlanPanel plan = new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
-                new RegistroRepo(db), panel, this::estado);
+                new RegistroRepo(db), new com.running.service.datos.ZapatillaRepo(db), panel, this::estado);
         CardLayout cartas = new CardLayout();
         JPanel centro = new JPanel(cartas);
         centro.add(plan, "Plan");

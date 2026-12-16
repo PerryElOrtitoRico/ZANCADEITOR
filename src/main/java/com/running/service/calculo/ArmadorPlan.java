@@ -25,6 +25,12 @@ public final class ArmadorPlan {
 
     /** {@code zonasFc}: las zonas de FC del corredor, solo como dato (vacía sin FCU). */
     public static PlanArchivo armar(long cicloId, PlanGenerado plan, List<Zona> zonasFc) {
+        return armar(cicloId, plan, zonasFc, List.of(), List.of());
+    }
+
+    /** Con el calzado y los ids de las salidas ya contadas en los km de cada zapatilla. */
+    public static PlanArchivo armar(long cicloId, PlanGenerado plan, List<Zona> zonasFc,
+                                    List<com.running.registro.ZapatillaPlan> calzado, List<String> salidasContadas) {
         List<ZonaPlan> zonas = new ArrayList<>();
         for (Zona z : zonasFc) zonas.add(new ZonaPlan(z.numero(), z.nombre(), z.fcMin(), z.fcMax(), null));
         List<SemanaArchivo> semanas = new ArrayList<>();
@@ -49,7 +55,7 @@ public final class ArmadorPlan {
         }
         String titulo = nombre(plan.parametros().distancia()) + " · desde " + plan.parametros().inicio();
         return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, List.copyOf(semanas),
-                List.copyOf(zonas), List.copyOf(sesiones), List.of(), List.of());
+                List.copyOf(zonas), List.copyOf(sesiones), calzado, salidasContadas);
     }
 
     static String nombre(Distancia d) {

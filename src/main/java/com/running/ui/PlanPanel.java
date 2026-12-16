@@ -71,6 +71,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private final CorredorRepo corredorRepo;
     private final TablasRepo tablasRepo;
     private final RegistroRepo registroRepo;
+    private final com.running.service.datos.ZapatillaRepo zapatillas;
     private final PanelCompartido panel;
     private final Consumer<String> estado;
 
@@ -101,12 +102,13 @@ final class PlanPanel extends JPanel implements Recargable {
     private String errorProgreso;
 
     PlanPanel(CicloRepo ciclos, CorredorRepo corredorRepo, TablasRepo tablasRepo, RegistroRepo registroRepo,
-              PanelCompartido panel, Consumer<String> estado) {
+              com.running.service.datos.ZapatillaRepo zapatillas, PanelCompartido panel, Consumer<String> estado) {
         super(new BorderLayout(0, 8));
         this.ciclos = ciclos;
         this.corredorRepo = corredorRepo;
         this.tablasRepo = tablasRepo;
         this.registroRepo = registroRepo;
+        this.zapatillas = zapatillas;
         this.panel = panel;
         this.estado = estado;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -529,7 +531,9 @@ final class PlanPanel extends JPanel implements Recargable {
             Path destino = elegirArchivoParaGuardar("running-plan-c" + cicloId + ".json", "JSON", "json");
             if (destino == null) return;
             var zonas = zonasDelPlan(corredorRepo.cargar());
-            IntercambioArchivos.exportarPlan(cicloId, plan, zonas, destino);
+            var calzado = com.running.service.calculo.ArmadorCalzado.armar(zapatillas.listar(), zapatillas.kmHechos(),
+                    zapatillas.carpetaFotos());
+            IntercambioArchivos.exportarPlan(cicloId, plan, zonas, calzado, zapatillas.idsDelCiclo(cicloId), destino);
             String enPanel = subirPlanAlPanel(zonas);
             estado.accept("Plan guardado en " + destino);
             Avisos.info(this, "Plan al celular", "Listo. Pasá el archivo al celular:\n" + destino + enPanel);
@@ -543,12 +547,25 @@ final class PlanPanel extends JPanel implements Recargable {
         try {
             ConexionPanel conexion = panel.get();
             if (conexion == null || !conexion.activo()) return "";
-            String json = com.running.registro.JsonRunning.aJson(ArmadorPlan.armar(cicloId, plan, zonas));
+            var calzado = com.running.service.calculo.ArmadorCalzado.armar(zapatillas.listar(), zapatillas.kmHechos(),
+                    zapatillas.carpetaFotos());
+            String json = com.running.registro.JsonRunning.aJson(
+                    ArmadorPlan.armar(cicloId, plan, zonas, calzado, zapatillas.idsDelCiclo(cicloId)));
             return conexion.subirArchivo(IntercambioArchivos.nombrePlanBuzon(cicloId), json)
                     ? "\nTambién quedó en el Panel para el celular."
                     : "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
-        } catch (RuntimeException e) {
+        } catch (SQLException | RuntimeException e) {
             return "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+        }
+    }
+
+    /** Vuelve a subir en silencio el plan del ciclo (con el calzado al día) si hay plan y el Panel está activo. */
+    void reenviarPlanAlPanel() {
+        if (plan == null) return;
+        try {
+            subirPlanAlPanel(zonasDelPlan(corredorRepo.cargar()));
+        } catch (SQLException | RuntimeException e) {
+            // sin avisos: el próximo «Plan al celular» lo vuelve a subir
         }
     }
 
