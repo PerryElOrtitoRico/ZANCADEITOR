@@ -69,7 +69,7 @@ public class CalzadoFragment extends Fragment {
     private View tarjeta(LayoutInflater inflater, TarjetaDatos t) {
         View v = inflater.inflate(R.layout.item_zapatilla, lista, false);
         ImageView foto = v.findViewById(R.id.foto);
-        Bitmap bmp = t.foto() == null ? null : BitmapFactory.decodeByteArray(t.foto(), 0, t.foto().length);
+        Bitmap bmp = t.foto() == null ? null : decodificar(t.foto());
         if (bmp != null) {
             foto.setImageBitmap(bmp);
             foto.setContentDescription("Foto de " + t.titulo());
@@ -103,5 +103,19 @@ public class CalzadoFragment extends Fragment {
             v.setContentDescription(t.titulo() + ", " + t.km() + ", " + t.porcentaje() + " %");
         }
         return v;
+    }
+
+    /** Decodifica la foto achicada: la vista es de 120 dp, no hace falta el tamaño completo. */
+    private Bitmap decodificar(byte[] foto) {
+        BitmapFactory.Options medida = new BitmapFactory.Options();
+        medida.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(foto, 0, foto.length, medida);
+        int objetivo = Math.round(120 * getResources().getDisplayMetrics().density);
+        BitmapFactory.Options op = new BitmapFactory.Options();
+        op.inSampleSize = 1;
+        while (medida.outWidth / (op.inSampleSize * 2) >= objetivo && medida.outHeight / (op.inSampleSize * 2) >= objetivo) {
+            op.inSampleSize *= 2;
+        }
+        return BitmapFactory.decodeByteArray(foto, 0, foto.length, op);
     }
 }

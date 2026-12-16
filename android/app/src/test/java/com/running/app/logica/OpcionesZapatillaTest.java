@@ -101,4 +101,10 @@ class OpcionesZapatillaTest {
         assertNull(t.get(1).porcentaje());
         assertEquals("510/500 km", t.get(1).km());
     }
+
+    @Test
+    void fotoConBase64DaniadoQuedaSinFoto() {
+        PlanArchivo p = plan(List.of(), new ZapatillaPlan("a", "M", "X", List.of(), 500, 10, "%%%no-base64"));
+        assertNull(OpcionesZapatilla.tarjetas(p, registro()).get(0).foto());
+    }
 }

@@ -14,7 +14,7 @@
             android:id="@+id/sin_calzado"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Todavía no cargaste zapatillas. Cargalas en la PC, sección Calzado, y mandá el plan al celular."
+            android:text="Cargá tus zapatillas en la PC, sección Calzado, y mandá el plan al celular."
             android:textColor="@color/texto"
             android:textSize="16sp" />
 

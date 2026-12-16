@@ -78,11 +78,21 @@ public final class OpcionesZapatilla {
         for (ZapatillaPlan z : ordenadas(plan.calzado(), km)) {
             double hechos = km.get(z.id());
             String usos = z.usos().stream().map(UsoZapatilla::texto).collect(Collectors.joining(", "));
-            byte[] foto = z.fotoJpegBase64() == null ? null : Base64.getDecoder().decode(z.fotoJpegBase64());
+            byte[] foto = decodificar(z.fotoJpegBase64());
             res.add(new TarjetaDatos(z.marca() + " " + z.modelo(), usos,
                     Math.round(hechos) + "/" + Math.round(z.kmMaximos()) + " km",
                     Calzado.jubilada(hechos, z.kmMaximos()) ? null : Calzado.porcentaje(hechos, z.kmMaximos()), foto));
         }
         return res;
+    }
+
+    /** La foto en bytes; null si no hay o el base64 del plan está dañado (se muestra el lugar vacío). */
+    private static byte[] decodificar(String base64) {
+        if (base64 == null) return null;
+        try {
+            return Base64.getDecoder().decode(base64);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

@@ -15,4 +15,5 @@
     <color name="secundario">#98989D</color>
     <color name="error">#FF6961</color>
     <color name="sobre_error">#000000</color>
+    <color name="anillo_calzado">#FFD60A</color>
 </resources>

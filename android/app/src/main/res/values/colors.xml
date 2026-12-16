@@ -17,6 +17,8 @@
     <color name="secundario">#636366</color>
     <color name="error">#D70015</color>
     <color name="sobre_error">#FFFFFF</color>
+    <!-- Amarillo vivo de FrancOS (el de CALOREITOR), para el anillo de desgaste del calzado -->
+    <color name="anillo_calzado">#FFCC00</color>
 
     <!-- Fondo del ícono de la app (fijo: no cambia con el modo oscuro) -->
     <color name="icono_fondo">#34C759</color>

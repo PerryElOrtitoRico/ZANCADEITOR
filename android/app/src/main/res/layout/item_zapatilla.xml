@@ -59,7 +59,9 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:max="100"
+                app:indicatorColor="@color/anillo_calzado"
                 app:indicatorSize="96dp"
+                app:trackColor="@color/borde"
                 app:trackThickness="12dp" />
 
             <TextView
