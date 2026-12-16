@@ -76,4 +76,16 @@ class ZapatillaRepoTest {
             assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "", u, 5, 0)));
         }
     }
+
+    @Test
+    void ordenParaTarjetasActivasMasGastadasPrimeroYJubiladasAlFinal() {
+        Zapatilla nueva = new Zapatilla("a", "A", "1", List.of(), 500, 0);
+        Zapatilla gastada = new Zapatilla("b", "B", "2", List.of(), 500, 0);
+        Zapatilla jubilada = new Zapatilla("c", "C", "3", List.of(), 500, 0);
+        Zapatilla muyJubilada = new Zapatilla("d", "D", "4", List.of(), 100, 0);
+        Zapatilla sinKm = new Zapatilla("e", "E", "5", List.of(), 500, 200); // no está en el mapa: cuentan los previos
+        var km = java.util.Map.of("a", 10.0, "b", 391.0, "c", 500.0, "d", 900.0);
+        assertEquals(List.of(gastada, sinKm, nueva, muyJubilada, jubilada),
+                ZapatillaRepo.ordenarParaTarjetas(List.of(nueva, jubilada, sinKm, muyJubilada, gastada), km));
+    }
 }

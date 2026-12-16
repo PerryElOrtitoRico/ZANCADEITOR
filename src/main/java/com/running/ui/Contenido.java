@@ -20,8 +20,8 @@ import panel.cliente.ConexionPanel;
 import panel.cliente.PanelCompartido;
 
 /**
- * Todo lo de adentro de la ventana: barra lateral (Plan, Progreso, Macrociclo, Corredor y Plantillas), barra de
- * herramientas con la acción principal y el aviso del Panel, las secciones y la barra de estado. Va aparte de
+ * Todo lo de adentro de la ventana: barra lateral (Plan, Progreso, Macrociclo, Corredor, Calzado y Plantillas),
+ * barra de herramientas con la acción principal y el aviso del Panel, las secciones y la barra de estado. Va aparte de
  * {@link VentanaPrincipal} para poder dibujarlo sin pantalla.
  */
 final class Contenido extends JPanel {
@@ -40,6 +40,7 @@ final class Contenido extends JPanel {
                 .seccion("Macrociclo", Glifo.CALENDARIO, verde)
                 .grupo("AJUSTES")
                 .seccion("Corredor", Glifo.METAS, verde)
+                .seccion("Calzado", Glifo.REGISTRO, verde)
                 .seccion("Plantillas", Glifo.LIBRO, verde);
         Runnable irAPlan = () -> lateral.elegir("Plan");
         PlanPanel plan = new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
@@ -51,6 +52,8 @@ final class Contenido extends JPanel {
                 irAPlan), "Progreso");
         centro.add(new MacrocicloPanel(new CicloRepo(db), this::estado, irAPlan), "Macrociclo");
         centro.add(new CorredorPanel(new CorredorRepo(db), this::estado), "Corredor");
+        centro.add(new CalzadoPanel(new com.running.service.datos.ZapatillaRepo(db),
+                new com.running.service.fotos.BuscadorFotos(), plan::reenviarPlanAlPanel, this::estado), "Calzado");
         centro.add(new PlantillasPanel(new TablasRepo(db), this::estado), "Plantillas");
 
         BarraHerramientas barra = new BarraHerramientas("Plan");

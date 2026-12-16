@@ -1,6 +1,7 @@
 package com.running.service.datos;
 
 import com.running.model.Zapatilla;
+import com.running.registro.Calzado;
 import com.running.registro.UsoZapatilla;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
@@ -9,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +91,20 @@ public final class ZapatillaRepo {
             }
         }
         return List.copyOf(ids);
+    }
+
+    /** Para las tarjetas: primero las activas de la más gastada a la menos, después las jubiladas (igual orden). */
+    public static List<Zapatilla> ordenarParaTarjetas(List<Zapatilla> zapatillas, Map<String, Double> kmHechos) {
+        Comparator<Zapatilla> porKm = Comparator.comparingDouble(z -> km(z, kmHechos));
+        return zapatillas.stream()
+                .sorted(Comparator.comparing((Zapatilla z) -> Calzado.jubilada(km(z, kmHechos), z.kmMaximos()))
+                        .thenComparing(porKm.reversed()))
+                .toList();
+    }
+
+    /** Km hechos de la zapatilla; si todavía no figura en el mapa, sus km previos. */
+    public static double km(Zapatilla z, Map<String, Double> kmHechos) {
+        return kmHechos.getOrDefault(z.id(), z.kmPrevios());
     }
 
     /** Carpeta de las fotos: hermana del archivo de la base, nunca el directorio actual. */

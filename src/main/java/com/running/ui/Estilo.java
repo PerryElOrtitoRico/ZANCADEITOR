@@ -50,6 +50,11 @@ final class Estilo {
         return TemaFrancOS.acento().vivo();
     }
 
+    /** Amarillo de FrancOS (el vivo de CALOREITOR), para el anillo de desgaste del calzado. */
+    static Color amarillo() {
+        return Paleta.vivo(App.CALOREITOR, TemaFrancOS.oscuro());
+    }
+
     static Border bordeFino() {
         return BorderFactory.createLineBorder(linea(), 1);
     }

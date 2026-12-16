@@ -542,6 +542,8 @@ final class PlanPanel extends JPanel implements Recargable {
         }
     }
 
+    private static final String FALLA_PANEL = "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+
     /** Deja el plan en el buzón del Panel para que el celular lo baje solo; devuelve el texto para el aviso (vacío si no hay Panel). */
     private String subirPlanAlPanel(java.util.List<com.running.model.Zona> zonas) {
         try {
@@ -553,19 +555,23 @@ final class PlanPanel extends JPanel implements Recargable {
                     ArmadorPlan.armar(cicloId, plan, zonas, calzado, zapatillas.idsDelCiclo(cicloId)));
             return conexion.subirArchivo(IntercambioArchivos.nombrePlanBuzon(cicloId), json)
                     ? "\nTambién quedó en el Panel para el celular."
-                    : "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+                    : FALLA_PANEL;
         } catch (SQLException | RuntimeException e) {
-            return "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
+            return FALLA_PANEL;
         }
     }
 
-    /** Vuelve a subir en silencio el plan del ciclo (con el calzado al día) si hay plan y el Panel está activo. */
-    void reenviarPlanAlPanel() {
-        if (plan == null) return;
+    /**
+     * Vuelve a subir el plan del ciclo (con el calzado al día) si hay plan y el Panel está activo. Devuelve el aviso
+     * para la barra de estado si la subida falló; vacío si no hay plan o Panel, o si salió bien.
+     */
+    String reenviarPlanAlPanel() {
+        if (plan == null) return "";
+        String falla = "No se pudo actualizar el plan en el Panel; el celular tiene el calzado de antes.";
         try {
-            subirPlanAlPanel(zonasDelPlan(corredorRepo.cargar()));
+            return subirPlanAlPanel(zonasDelPlan(corredorRepo.cargar())).equals(FALLA_PANEL) ? falla : "";
         } catch (SQLException | RuntimeException e) {
-            // sin avisos: el próximo «Plan al celular» lo vuelve a subir
+            return falla;
         }
     }
 
