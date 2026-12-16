@@ -81,4 +81,24 @@ class OpcionesZapatillaTest {
         assertEquals(1, OpcionesZapatilla.indice(o, "borrada"));
         assertEquals(1, OpcionesZapatilla.indice(o, null));
     }
+
+    @Test
+    void tarjetasReflejanUnaSalidaNueva() {
+        PlanArchivo p = plan(List.of(), zap("a", 500, 391));
+        List<OpcionesZapatilla.TarjetaDatos> t = OpcionesZapatilla.tarjetas(p,
+                registro(salida("s1", "a", 9000, "2026-12-01T08:00:00")));
+        assertEquals(1, t.size());
+        assertEquals("400/500 km", t.get(0).km());
+        assertEquals(80, t.get(0).porcentaje());
+        assertEquals("Marcaa Modeloa", t.get(0).titulo());
+    }
+
+    @Test
+    void tarjetaJubiladaSinPorcentajeYAlFinal() {
+        PlanArchivo p = plan(List.of(), zap("a", 500, 510), zap("b", 500, 100));
+        List<OpcionesZapatilla.TarjetaDatos> t = OpcionesZapatilla.tarjetas(p, registro());
+        assertEquals("Marcab Modelob", t.get(0).titulo());
+        assertNull(t.get(1).porcentaje());
+        assertEquals("510/500 km", t.get(1).km());
+    }
 }

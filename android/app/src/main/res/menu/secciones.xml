@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_planes"
         android:title="Planes" />
     <item
+        android:id="@+id/seccion_calzado"
+        android:icon="@drawable/ic_calzado"
+        android:title="Calzado" />
+    <item
         android:id="@+id/seccion_exportar"
         android:icon="@drawable/ic_exportar"
         android:title="Exportar" />

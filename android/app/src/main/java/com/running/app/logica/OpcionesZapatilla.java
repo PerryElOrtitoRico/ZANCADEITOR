@@ -3,21 +3,27 @@ package com.running.app.logica;
 import com.running.registro.Calzado;
 import com.running.registro.PlanArchivo;
 import com.running.registro.RegistroArchivo;
+import com.running.registro.UsoZapatilla;
 import com.running.registro.ZapatillaPlan;
 
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** El desplegable de la zapatilla: las activas (las más gastadas primero), las jubiladas y «Sin zapatilla». */
 public final class OpcionesZapatilla {
 
     /** {@code id} es null en «Sin zapatilla». */
     public record OpcionZapatilla(String id, String texto) {}
+
+    /** Lo que muestra una tarjeta de la sección Calzado; {@code porcentaje} es null si está jubilada, {@code foto} si no tiene. */
+    public record TarjetaDatos(String titulo, String usos, String km, Integer porcentaje, byte[] foto) {}
 
     private OpcionesZapatilla() {
     }
@@ -63,5 +69,20 @@ public final class OpcionesZapatilla {
             if (id != null && id.equals(opciones.get(i).id())) return i;
         }
         return opciones.size() - 1;
+    }
+
+    /** Las tarjetas de Calzado en el mismo orden que en la PC, con los km al día (incluye las salidas que la PC aún no contó). */
+    public static List<TarjetaDatos> tarjetas(PlanArchivo plan, RegistroArchivo registro) {
+        Map<String, Double> km = kmHechos(plan, registro);
+        List<TarjetaDatos> res = new ArrayList<>();
+        for (ZapatillaPlan z : ordenadas(plan.calzado(), km)) {
+            double hechos = km.get(z.id());
+            String usos = z.usos().stream().map(UsoZapatilla::texto).collect(Collectors.joining(", "));
+            byte[] foto = z.fotoJpegBase64() == null ? null : Base64.getDecoder().decode(z.fotoJpegBase64());
+            res.add(new TarjetaDatos(z.marca() + " " + z.modelo(), usos,
+                    Math.round(hechos) + "/" + Math.round(z.kmMaximos()) + " km",
+                    Calzado.jubilada(hechos, z.kmMaximos()) ? null : Calzado.porcentaje(hechos, z.kmMaximos()), foto));
+        }
+        return res;
     }
 }

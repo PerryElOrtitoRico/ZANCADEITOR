@@ -22,7 +22,7 @@ import com.running.registro.PlanArchivo;
 import java.io.IOException;
 
 /**
- * Inicio de ZANCADEITOR: secciones Sesión · Planes · Exportar en la barra de navegación de abajo, y el interruptor de modo oscuro en el menú. También recibe el
+ * Inicio de ZANCADEITOR: secciones Sesión · Planes · Calzado · Exportar en la barra de navegación de abajo, y el interruptor de modo oscuro en el menú. También recibe el
  * plan que llega por el menú Compartir o "Abrir con" de Android, sin mirar el nombre ni el tipo del archivo (decide el
  * campo "formato").
  */
@@ -31,7 +31,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String ESTADO_PESTANA = "pestana";
 
     /** Las secciones de la barra de navegación, en orden (la posición es la que se guarda al rotar). */
-    private static final int[] SECCIONES = {R.id.seccion_sesion, R.id.seccion_planes, R.id.seccion_exportar};
+    private static final int[] SECCIONES = {R.id.seccion_sesion, R.id.seccion_planes, R.id.seccion_calzado, R.id.seccion_exportar};
 
     private BottomNavigationView secciones;
 
@@ -88,6 +88,9 @@ public class MainActivity extends AppCompatActivity {
                 f = new PlanesFragment();
                 break;
             case 2:
+                f = new CalzadoFragment();
+                break;
+            case 3:
                 f = new ExportarFragment();
                 break;
             default:
