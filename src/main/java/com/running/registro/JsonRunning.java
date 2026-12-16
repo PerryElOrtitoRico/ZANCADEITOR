@@ -30,7 +30,7 @@ public final class JsonRunning {
         }
         return new PlanArchivo(p.formato(), p.version(), p.cicloId(), p.titulo(),
                 p.semanas() == null ? List.of() : p.semanas(), p.zonasFc() == null ? List.of() : p.zonasFc(),
-                p.sesiones() == null ? List.of() : p.sesiones());
+                p.sesiones() == null ? List.of() : p.sesiones(), p.calzado(), p.salidasContadas());
     }
 
     public static String aJson(PlanArchivo plan) {

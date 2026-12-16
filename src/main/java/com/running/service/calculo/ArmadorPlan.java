@@ -49,7 +49,7 @@ public final class ArmadorPlan {
         }
         String titulo = nombre(plan.parametros().distancia()) + " · desde " + plan.parametros().inicio();
         return new PlanArchivo(PlanArchivo.FORMATO, PlanArchivo.VERSION, cicloId, titulo, List.copyOf(semanas),
-                List.copyOf(zonas), List.copyOf(sesiones));
+                List.copyOf(zonas), List.copyOf(sesiones), List.of(), List.of());
     }
 
     static String nombre(Distancia d) {

@@ -73,7 +73,8 @@ public final class RegistroMutable {
                         salida.comoTermine() != null ? salida.comoTermine() : vieja.comoTermine(),
                         salida.nota() != null ? salida.nota() : vieja.nota(),
                         salida.origen(), salida.idActividad(), null,
-                        salida.detalle() != null ? salida.detalle() : vieja.detalle()));
+                        salida.detalle() != null ? salida.detalle() : vieja.detalle(),
+                        salida.idZapatilla() != null ? salida.idZapatilla() : vieja.idZapatilla()));
                 return conSalidas(registro, salidas);
             }
         }
@@ -94,7 +95,7 @@ public final class RegistroMutable {
             if (s.id().equals(id)) {
                 salidas.set(i, new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(),
                         s.fcMedia(), s.calorias(), s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(),
-                        true, s.detalle()));
+                        true, s.detalle(), s.idZapatilla()));
                 return conSalidas(registro, salidas);
             }
         }
@@ -139,7 +140,7 @@ public final class RegistroMutable {
         String inicio = original.inicio().startsWith(fecha) ? original.inicio() : fecha + "T00:00:00";
         return new SalidaRegistro(original.id(), idPlan, inicio, segundos, metros, original.fcMedia(),
                 original.calorias(), original.pasos(), comoTermine, nota, original.origen(), original.idActividad(), null,
-                original.detalle());
+                original.detalle(), original.idZapatilla());
     }
 
     public static SalidaRegistro desdeTcx(ActividadTcx a, String idPlan, Integer comoTermine, String nota) {
@@ -179,7 +180,7 @@ public final class RegistroMutable {
             throw new IllegalArgumentException("La FC media debe estar entre " + FC_MINIMA + " y " + FC_MAXIMA + " ppm.");
         }
         return new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(), fcMedia, s.calorias(),
-                s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle());
+                s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle(), s.idZapatilla());
     }
 
     private static void validarComoTermine(Integer comoTermine) {

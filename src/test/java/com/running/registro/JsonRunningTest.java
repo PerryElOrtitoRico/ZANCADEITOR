@@ -156,4 +156,22 @@ class JsonRunningTest {
         assertEquals(null, JsonRunning.registroDeJson(json).salidas().get(0).detalle());
         assertEquals(null, JsonRunning.detalleDeJson("no es json {"));
     }
+
+    @Test
+    void planViejoSinCalzado() {
+        String json = "{\"formato\":\"running-plan\",\"version\":2,\"cicloId\":1,\"titulo\":\"t\","
+                + "\"semanas\":[],\"zonasFc\":[],\"sesiones\":[]}";
+        PlanArchivo p = JsonRunning.planDeJson(json);
+        assertEquals(List.of(), p.calzado());
+        assertEquals(List.of(), p.salidasContadas());
+    }
+
+    @Test
+    void registroConZapatillaIdaYVuelta() {
+        RegistroArchivo registro = new RegistroArchivo("running-registro", 1, List.of(
+                new SalidaRegistro("u-1", null, "2026-11-01T09:00:00", 1800, 4000, null, null, null, null, null,
+                        "manual", null, null, null, "z1")));
+        RegistroArchivo vuelta = JsonRunning.registroDeJson(JsonRunning.aJson(registro));
+        assertEquals("z1", vuelta.salidas().get(0).idZapatilla());
+    }
 }
