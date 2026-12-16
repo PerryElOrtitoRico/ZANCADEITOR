@@ -13,13 +13,13 @@ import java.util.Locale;
 /**
  * La grabación en curso escrita punto a punto en disco, para no perderla si Android cierra la app a mitad. Primera
  * línea {@code S,<ciclo>,<sesión o ->[,B]} (B: vueltas por bloque); después {@code P,ms,lat,lon,altura,precisión,fc}
- * (vacío lo que falta), {@code PAUSA}, {@code SEGUIR} y {@code V,0|1} (vuelta cortada por la guía; 1 si la que sigue es
- * descanso). Una línea cortada al final (la app murió escribiéndola) se ignora.
+ * (vacío lo que falta), {@code PAUSA}, {@code SEGUIR}, {@code V,0|1} (vuelta cortada por la guía; 1 si la que sigue es
+ * descanso) y {@code Z,<id>} (la zapatilla elegida; los diarios de antes no la tienen). Una línea cortada al final (la app murió escribiéndola) se ignora.
  */
 public final class DiarioGrabacion {
 
-    /** Lo rearmado de un diario: {@code cicloId} -1 y {@code idSesion} null si no había. */
-    public record Rearmado(long cicloId, String idSesion, Recorrido recorrido) {}
+    /** Lo rearmado de un diario: {@code cicloId} -1 y {@code idSesion} / {@code idZapatilla} null si no había. */
+    public record Rearmado(long cicloId, String idSesion, Recorrido recorrido, String idZapatilla) {}
 
     private final File archivo;
     private BufferedWriter salida;
@@ -33,10 +33,11 @@ public final class DiarioGrabacion {
     }
 
     /** Empieza un diario nuevo (pisa el anterior). */
-    public void empezar(long cicloId, String idSesion, boolean porBloques) throws IOException {
+    public void empezar(long cicloId, String idSesion, boolean porBloques, String idZapatilla) throws IOException {
         cerrar();
         salida = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(archivo, false), StandardCharsets.UTF_8));
         escribir("S," + cicloId + "," + (idSesion == null ? "-" : idSesion) + (porBloques ? ",B" : ""));
+        if (idZapatilla != null) escribir("Z," + idZapatilla);
     }
 
     /** Sigue escribiendo en un diario existente (después de rearmarlo). */
@@ -94,6 +95,7 @@ public final class DiarioGrabacion {
     static Rearmado rearmar(List<String> lineas) {
         long ciclo = -1;
         String sesion = null;
+        String zapatilla = null;
         Recorrido r = new Recorrido();
         for (String l : lineas) {
             String[] c = l.split(",", -1);
@@ -102,6 +104,8 @@ public final class DiarioGrabacion {
                     ciclo = Long.parseLong(c[1]);
                     sesion = c[2].equals("-") ? null : c[2];
                     if (c.length == 4 && c[3].equals("B")) r.cortarPorBloques();
+                } else if (l.startsWith("Z,") && l.length() > 2) {
+                    zapatilla = l.substring(2);
                 } else if (l.equals("V,0") || l.equals("V,1")) {
                     r.cortarVuelta(l.equals("V,1"));
                 } else if (c[0].equals("P") && c.length == 7) {
@@ -117,6 +121,6 @@ public final class DiarioGrabacion {
                 // línea a medio escribir: se saltea
             }
         }
-        return new Rearmado(ciclo, sesion, r);
+        return new Rearmado(ciclo, sesion, r, zapatilla);
     }
 }

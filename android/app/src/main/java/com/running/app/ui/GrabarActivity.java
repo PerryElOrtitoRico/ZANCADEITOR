@@ -9,7 +9,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -24,6 +26,11 @@ import com.running.app.R;
 import com.running.app.grabacion.DiarioGrabacion;
 import com.running.app.grabacion.Frases;
 import com.running.app.grabacion.Recorrido;
+import com.running.app.datos.RegistroIlegibleException;
+import com.running.app.logica.OpcionesZapatilla;
+import com.running.registro.PlanArchivo;
+import com.running.registro.RegistroArchivo;
+import com.running.registro.SesionPlan;
 
 import java.io.File;
 import java.io.IOException;
@@ -60,6 +67,8 @@ public class GrabarActivity extends AppCompatActivity {
     private TextView guia;
     private Button empezar;
     private Button pausa;
+    private Spinner elegirZapatilla;
+    private List<OpcionesZapatilla.OpcionZapatilla> zapatillas = List.of();
     private DiarioGrabacion.Rearmado aRecuperar;
     private boolean arrancado;
 
@@ -85,6 +94,8 @@ public class GrabarActivity extends AppCompatActivity {
         empezar.setOnClickListener(v -> empezar());
         pausa.setOnClickListener(v -> pausaOSeguir());
         findViewById(R.id.terminar).setOnClickListener(v -> terminar());
+        elegirZapatilla = findViewById(R.id.elegir_zapatilla);
+        armarZapatillas();
 
         if (GrabacionService.actual() != null) {
             arrancado = true; // se volvió a una grabación en curso
@@ -114,6 +125,36 @@ public class GrabarActivity extends AppCompatActivity {
     }
 
     // ---------- arranque ----------
+
+    /** El desplegable de la zapatilla, con la que conviene para la sesión (o la última usada en una salida libre). */
+    private void armarZapatillas() {
+        Long activo = App.almacen().activo();
+        PlanArchivo plan = activo == null ? null : App.almacen().plan(activo);
+        if (plan == null) return;
+        RegistroArchivo registro;
+        try {
+            registro = App.almacen().registro(plan.cicloId());
+        } catch (RegistroIlegibleException e) {
+            registro = new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of());
+        }
+        zapatillas = OpcionesZapatilla.opciones(plan, registro);
+        if (zapatillas.isEmpty()) return;
+        GrabacionService enCurso = GrabacionService.actual(); // se volvió desde la notificación, sin el extra
+        String idSesion = enCurso != null ? enCurso.idSesion() : getIntent().getStringExtra(EXTRA_SESION);
+        String tipo = null;
+        for (SesionPlan s : plan.sesiones()) if (s.id().equals(idSesion)) tipo = s.tipo();
+        List<String> textos = new ArrayList<>();
+        for (OpcionesZapatilla.OpcionZapatilla o : zapatillas) textos.add(o.texto());
+        ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, textos);
+        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        elegirZapatilla.setAdapter(a);
+        elegirZapatilla.setSelection(OpcionesZapatilla.indice(zapatillas, OpcionesZapatilla.inicial(plan, registro, tipo)));
+    }
+
+    private String zapatillaElegida() {
+        int pos = elegirZapatilla.getSelectedItemPosition();
+        return pos < 0 || pos >= zapatillas.size() ? null : zapatillas.get(pos).id();
+    }
 
     private void pedirPermisos() {
         List<String> pedir = new ArrayList<>(List.of(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -162,13 +203,14 @@ public class GrabarActivity extends AppCompatActivity {
     private void empezar() {
         GrabacionService s = GrabacionService.actual();
         if (s == null || s.empezada()) return;
+        String zapatilla = zapatillaElegida();
         if (s.gpsListo()) {
-            s.empezar();
+            s.empezar(zapatilla);
             return;
         }
         String cuanto = s.precision() == null ? "todavía no tiene señal" : "tiene ±" + Math.round(s.precision()) + " m";
         Dialogos.confirmar(this, "El GPS " + cuanto + ". Si empezás ahora, los primeros metros pueden salir mal.",
-                "Empezar igual", s::empezar);
+                "Empezar igual", () -> s.empezar(zapatilla));
     }
 
     private void pausaOSeguir() {
@@ -204,13 +246,14 @@ public class GrabarActivity extends AppCompatActivity {
 
     private void guardar(GrabacionService s) {
         String idSesion = s.idSesion();
+        String idZapatilla = s.idZapatilla();
         try {
             File tcx = s.terminar();
             if (tcx == null) {
                 Dialogos.aviso(this, "No se grabó nada", "El GPS no llegó a dar ningún punto. No se guardó nada.");
                 return;
             }
-            startActivity(Grabaciones.cargar(this, tcx, idSesion));
+            startActivity(Grabaciones.cargar(this, tcx, idSesion, idZapatilla));
             finish();
         } catch (IOException | RuntimeException e) {
             Dialogos.aviso(this, "No se pudo guardar la salida",
@@ -222,6 +265,8 @@ public class GrabarActivity extends AppCompatActivity {
 
     private void mostrar() {
         GrabacionService s = GrabacionService.actual();
+        findViewById(R.id.zapatilla).setVisibility(!zapatillas.isEmpty() && aRecuperar == null
+                && (s == null || !s.empezada()) ? android.view.View.VISIBLE : android.view.View.GONE);
         if (s == null) {
             estadoGps.setText(arrancado ? "Preparando…" : "");
             return;

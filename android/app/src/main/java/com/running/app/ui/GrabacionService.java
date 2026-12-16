@@ -91,6 +91,7 @@ public class GrabacionService extends Service implements LocationListener {
 
     private long cicloId = -1;
     private String idSesion;
+    private String idZapatilla;
     private String tituloSesion;
     private Recorrido recorrido = new Recorrido();
     private GuiaSesion guia = new GuiaSesion(null);
@@ -190,10 +191,12 @@ public class GrabacionService extends Service implements LocationListener {
 
     // ---------- lo que pide la pantalla ----------
 
-    void empezar() {
+    /** {@code idZapatilla}: la elegida en la pantalla antes de empezar (null si ninguna). */
+    void empezar(String idZapatilla) {
         if (empezada) return;
+        this.idZapatilla = idZapatilla;
         try {
-            diario.empezar(cicloId, idSesion, guia.porBloques());
+            diario.empezar(cicloId, idSesion, guia.porBloques(), idZapatilla);
         } catch (IOException e) {
             error = "No se puede escribir la grabación: " + e.getMessage();
             return;
@@ -210,6 +213,7 @@ public class GrabacionService extends Service implements LocationListener {
         if (empezada) return;
         cicloId = rearmado.cicloId();
         idSesion = rearmado.idSesion();
+        idZapatilla = rearmado.idZapatilla();
         SesionPlan sesion = buscarSesion(cicloId, idSesion);
         guia = new GuiaSesion(sesion);
         tituloSesion = sesion == null ? "Salida libre" : com.running.app.logica.TextosSesion.titulo(sesion);
@@ -300,6 +304,10 @@ public class GrabacionService extends Service implements LocationListener {
 
     String idSesion() {
         return idSesion;
+    }
+
+    String idZapatilla() {
+        return idZapatilla;
     }
 
     String titulo() {

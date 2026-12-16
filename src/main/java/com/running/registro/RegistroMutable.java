@@ -183,6 +183,12 @@ public final class RegistroMutable {
                 s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle(), s.idZapatilla());
     }
 
+    /** La salida con otra zapatilla (null: sin zapatilla). Lo demás queda igual. */
+    public static SalidaRegistro conZapatilla(SalidaRegistro s, String idZapatilla) {
+        return new SalidaRegistro(s.id(), s.idPlan(), s.inicio(), s.segundos(), s.metros(), s.fcMedia(), s.calorias(),
+                s.pasos(), s.comoTermine(), s.nota(), s.origen(), s.idActividad(), s.borrada(), s.detalle(), idZapatilla);
+    }
+
     private static void validarComoTermine(Integer comoTermine) {
         if (comoTermine != null && (comoTermine < 1 || comoTermine > 5)) {
             throw new IllegalArgumentException("«Cómo terminé» debe estar entre 1 y 5.");

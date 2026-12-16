@@ -183,7 +183,7 @@ public class InicioFragment extends Fragment {
             }
             java.io.File tcx = Grabaciones.guardarTcx(r.recorrido());
             diario.borrar();
-            startActivity(Grabaciones.cargar(requireContext(), tcx, r.idSesion()));
+            startActivity(Grabaciones.cargar(requireContext(), tcx, r.idSesion(), r.idZapatilla()));
         } catch (java.io.IOException | RuntimeException e) {
             Dialogos.aviso(requireContext(), "No se pudo terminar la grabación", String.valueOf(e.getMessage()));
         }

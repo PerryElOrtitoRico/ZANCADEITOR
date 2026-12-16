@@ -22,6 +22,7 @@ import com.running.app.logica.EntradaManual;
 import com.running.app.logica.EscalasSesion;
 import com.running.app.logica.GuardadoSalida;
 import com.running.app.logica.OpcionesSalida;
+import com.running.app.logica.OpcionesZapatilla;
 import com.running.app.logica.TextosSesion;
 import com.running.registro.ActividadTcx;
 import com.running.registro.AnotacionSesion;
@@ -54,11 +55,15 @@ public class CargarSalidaActivity extends AppCompatActivity {
     public static final String EXTRA_CORREGIR = "corregir";
     /** Id de la sesión del plan desde la que se carga el TCX: es la que queda elegida (en vez de la propuesta). */
     public static final String EXTRA_SESION = "sesion";
+    /** Id de la zapatilla elegida al grabar: es la que queda elegida (en vez de la preselección). */
+    public static final String EXTRA_ZAPATILLA = "zapatilla";
 
     private PlanArchivo plan;
     private ActividadTcx actividad;
     private List<OpcionesSalida.Opcion> opciones = new ArrayList<>();
     private Spinner elegirSesion;
+    private Spinner elegirZapatilla;
+    private List<OpcionesZapatilla.OpcionZapatilla> zapatillas = List.of();
     private Spinner comoTermine;
     private EditText nota;
     private EditText campoFecha;
@@ -115,6 +120,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
         Toolbar barra = findViewById(R.id.barra_cargar);
         barra.setNavigationOnClickListener(v -> finish());
         elegirSesion = findViewById(R.id.elegir_sesion);
+        elegirZapatilla = findViewById(R.id.elegir_zapatilla);
         comoTermine = findViewById(R.id.como_termine);
         nota = findViewById(R.id.campo_nota);
         campoFecha = findViewById(R.id.campo_fecha);
@@ -189,6 +195,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
                     + (yaEstaba ? "\n\nEste archivo ya estaba cargado: si guardás, se actualiza (no se duplica)." : ""));
             armarOpciones(registro, actividad.fecha(), propuesta, propia.id());
         }
+        armarZapatillas(registro); // después de las sesiones: la preselección depende de la elegida
     }
 
     /** Al corregir: los campos arrancan con lo que ya estaba anotado, y la sesión elegida es la que tenía. */
@@ -216,6 +223,35 @@ public class CargarSalidaActivity extends AppCompatActivity {
         elegirSesion.setAdapter(adaptador(textos));
         elegirSesion.setSelection(OpcionesSalida.indiceInicial(opciones, propuesta));
         precargarAnotacion(registro);
+    }
+
+    /**
+     * El desplegable de la zapatilla: al corregir, la que tenía la salida; si no, la elegida al grabar o la que conviene
+     * para la sesión propuesta (o la última usada si es salida extra).
+     */
+    private void armarZapatillas(RegistroArchivo registro) {
+        zapatillas = OpcionesZapatilla.opciones(plan, registro);
+        if (zapatillas.isEmpty()) return;
+        findViewById(R.id.zapatilla).setVisibility(android.view.View.VISIBLE);
+        List<String> textos = new ArrayList<>();
+        for (OpcionesZapatilla.OpcionZapatilla o : zapatillas) textos.add(o.texto());
+        elegirZapatilla.setAdapter(adaptador(textos));
+        String id;
+        if (aCorregir != null) {
+            id = aCorregir.idZapatilla();
+        } else if (getIntent().hasExtra(EXTRA_ZAPATILLA)) {
+            id = getIntent().getStringExtra(EXTRA_ZAPATILLA);
+        } else {
+            int pos = elegirSesion.getSelectedItemPosition();
+            SesionPlan s = pos < 0 || pos >= opciones.size() ? null : opciones.get(pos).sesion();
+            id = OpcionesZapatilla.inicial(plan, registro, s == null ? null : s.tipo());
+        }
+        elegirZapatilla.setSelection(OpcionesZapatilla.indice(zapatillas, id));
+    }
+
+    private String zapatillaElegida() {
+        int pos = elegirZapatilla.getSelectedItemPosition();
+        return pos < 0 || pos >= zapatillas.size() ? null : zapatillas.get(pos).id();
     }
 
     /** La sesión del plan con que se abrió la pantalla (desde «Cargar salida» de la sesión); null si no vino ninguna. */
@@ -282,6 +318,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
                 salida = RegistroMutable.corregida(aCorregir, fecha, EntradaManual.segundos(campoTiempo.getText().toString()),
                         EntradaManual.metros(campoKm.getText().toString()), idPlan, como, notaFinal);
                 salida = RegistroMutable.conFcMedia(salida, fc);
+                // Sin calzado en el plan no hay desplegable: se deja la zapatilla que tenía
+                if (!zapatillas.isEmpty()) salida = RegistroMutable.conZapatilla(salida, zapatillaElegida());
                 App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.corregir(registro, salida));
                 Toast.makeText(this, "Salida corregida", Toast.LENGTH_SHORT).show();
                 finish();
@@ -295,6 +333,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
                 salida = RegistroMutable.desdeTcx(actividad, idPlan, como, notaFinal);
             }
             salida = RegistroMutable.conFcMedia(salida, fc);
+            salida = RegistroMutable.conZapatilla(salida, zapatillaElegida());
             // «Salida extra» desvincula la salida de la sesión a la que estuviera atada; una sesión elegida la vincula
             RegistroArchivo nuevo = idPlan == null ? GuardadoSalida.guardarDesvinculando(registro, salida)
                     : GuardadoSalida.guardar(registro, salida);
