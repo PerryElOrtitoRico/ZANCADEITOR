@@ -30,6 +30,7 @@ class ZapatillaRepoTest {
             assertEquals(List.of(g), repo.listar());
             assertEquals(List.of(UsoZapatilla.BASE, UsoZapatilla.UMBRAL), repo.listar().get(0).usos());
             assertEquals(dir.resolve("zapatillas"), repo.carpetaFotos());
+            assertEquals(java.util.Map.of(g.id(), "Nike Pegasus"), repo.nombres());
         }
     }
 
@@ -40,7 +41,7 @@ class ZapatillaRepoTest {
             Zapatilla g = repo.guardar(zapa(120));
             new RegistroRepo(db).importar(DatosPrueba.registro(salida("a", 10000, g.id()), salida("b", 8000, g.id())));
             assertEquals(138.0, repo.kmHechos().get(g.id()), 1e-9);
-            assertEquals(List.of("a", "b"), repo.idsDelCiclo(7));
+            assertEquals(List.of("a", "b"), repo.idsContados());
         }
     }
 
@@ -61,7 +62,22 @@ class ZapatillaRepoTest {
             new RegistroRepo(db).importar(DatosPrueba.registro(salida("a", 5000, g.id())));
             repo.borrar(g.id());
             assertEquals(List.of(), repo.listar());
-            assertEquals(List.of("a"), repo.idsDelCiclo(7));
+            assertEquals(List.of(), repo.idsContados()); // la zapatilla ya no existe: no se suma ni se lista
+        }
+    }
+
+    @Test
+    void idsContadosSonLosQueSumaKmHechosDeCualquierCiclo(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            ZapatillaRepo repo = new ZapatillaRepo(db);
+            Zapatilla g = repo.guardar(zapa(0));
+            RegistroRepo registro = new RegistroRepo(db);
+            registro.importar(DatosPrueba.registro(salida("a", 10000, g.id()), salida("b", 4000, null)));
+            try (var st = db.conexion().createStatement()) {
+                st.executeUpdate("UPDATE salida_hecha SET ciclo_id = 99 WHERE id = 'a'"); // guardada en otro ciclo
+            }
+            assertEquals(List.of("a"), repo.idsContados());
+            assertEquals(10.0, repo.kmHechos().get(g.id()), 1e-9);
         }
     }
 
@@ -69,7 +85,8 @@ class ZapatillaRepoTest {
     void rechazaDatosInvalidos(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
             ZapatillaRepo repo = new ZapatillaRepo(db);
-            List<UsoZapatilla> u = List.of();
+            assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "M", List.of(), 5, 0)));
+            List<UsoZapatilla> u = List.of(UsoZapatilla.BASE);
             assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "M", u, 0, 0)));
             assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, "N", "M", u, 5, -1)));
             assertThrows(IllegalArgumentException.class, () -> repo.guardar(new Zapatilla(null, " ", "M", u, 5, 0)));

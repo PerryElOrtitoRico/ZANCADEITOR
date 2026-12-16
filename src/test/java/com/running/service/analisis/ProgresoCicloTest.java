@@ -70,4 +70,16 @@ class ProgresoCicloTest {
         assertTrue(texto.contains("Contra el plan:\n  1. 1,00 km · 6:12/km"), texto);
         assertTrue(texto.contains("2. 1,00 km · 6:00/km"), texto);
     }
+
+    @Test
+    void elDetalleMuestraLaZapatillaConocida() {
+        var con = new SalidaRegistro("a", "c3-s1-d1", "2026-11-30T08:00:00", 1800, 6000, null, null, null, null, null,
+                "celular", null, null, null, "z1");
+        var desconocida = new SalidaRegistro("b", "c3-s1-d2", "2026-12-02T08:00:00", 1800, 5000, null, null, null, null,
+                null, "celular", null, null, null, "borrada");
+        var d = ProgresoCiclo.calcular(3, plan, List.of(con, desconocida), LocalDate.of(2026, 12, 3),
+                java.util.Map.of("z1", "Nike Pegasus"));
+        assertEquals("2026-11-30\nZapatilla: Nike Pegasus", d.hechoPorSesion().get("c3-s1-d1").detalle());
+        assertEquals(null, d.hechoPorSesion().get("c3-s1-d2").detalle());
+    }
 }

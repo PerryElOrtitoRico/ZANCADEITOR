@@ -330,7 +330,7 @@ final class PlanPanel extends JPanel implements Recargable {
         if (plan == null) return;
         try {
             List<SalidaRegistro> hechas = registroRepo.listar(cicloId);
-            progreso = ProgresoCiclo.calcular(cicloId, plan, hechas);
+            progreso = ProgresoCiclo.calcular(cicloId, plan, hechas, zapatillas.nombres());
             java.util.Map<String, AnotacionSesion> porSesion = new java.util.HashMap<>();
             for (AnotacionSesion a : registroRepo.listarAnotaciones(cicloId)) porSesion.put(a.idPlan(), a);
             anotaciones = porSesion;
@@ -531,10 +531,9 @@ final class PlanPanel extends JPanel implements Recargable {
             Path destino = elegirArchivoParaGuardar("running-plan-c" + cicloId + ".json", "JSON", "json");
             if (destino == null) return;
             var zonas = zonasDelPlan(corredorRepo.cargar());
-            var calzado = com.running.service.calculo.ArmadorCalzado.armar(zapatillas.listar(), zapatillas.kmHechos(),
-                    zapatillas.carpetaFotos());
-            IntercambioArchivos.exportarPlan(cicloId, plan, zonas, calzado, zapatillas.idsDelCiclo(cicloId), destino);
-            String enPanel = subirPlanAlPanel(zonas);
+            var calzado = armarCalzado();
+            IntercambioArchivos.exportarPlan(cicloId, plan, zonas, calzado, zapatillas.idsContados(), destino);
+            String enPanel = subirPlanAlPanel(cicloId, plan, zonas, calzado);
             estado.accept("Plan guardado en " + destino);
             Avisos.info(this, "Plan al celular", "Listo. Pasá el archivo al celular:\n" + destino + enPanel);
         } catch (SQLException | RuntimeException e) {
@@ -542,18 +541,31 @@ final class PlanPanel extends JPanel implements Recargable {
         }
     }
 
+    private java.util.List<com.running.registro.ZapatillaPlan> armarCalzado() throws SQLException {
+        return com.running.service.calculo.ArmadorCalzado.armar(zapatillas.listar(), zapatillas.kmHechos(),
+                zapatillas.carpetaFotos());
+    }
+
     private static final String FALLA_PANEL = "\nNo se pudo dejar el plan en el Panel; el archivo quedó guardado igual.";
 
-    /** Deja el plan en el buzón del Panel para que el celular lo baje solo; devuelve el texto para el aviso (vacío si no hay Panel). */
+    /** Deja el plan del ciclo abierto en el buzón del Panel; devuelve el texto para el aviso (vacío si no hay Panel). */
     private String subirPlanAlPanel(java.util.List<com.running.model.Zona> zonas) {
+        try {
+            return subirPlanAlPanel(cicloId, plan, zonas, armarCalzado());
+        } catch (SQLException | RuntimeException e) {
+            return FALLA_PANEL;
+        }
+    }
+
+    /** Deja el plan en el buzón del Panel para que el celular lo baje solo; devuelve el texto para el aviso (vacío si no hay Panel). */
+    private String subirPlanAlPanel(long id, PlanGenerado elPlan, java.util.List<com.running.model.Zona> zonas,
+                                    java.util.List<com.running.registro.ZapatillaPlan> calzado) {
         try {
             ConexionPanel conexion = panel.get();
             if (conexion == null || !conexion.activo()) return "";
-            var calzado = com.running.service.calculo.ArmadorCalzado.armar(zapatillas.listar(), zapatillas.kmHechos(),
-                    zapatillas.carpetaFotos());
             String json = com.running.registro.JsonRunning.aJson(
-                    ArmadorPlan.armar(cicloId, plan, zonas, calzado, zapatillas.idsDelCiclo(cicloId)));
-            return conexion.subirArchivo(IntercambioArchivos.nombrePlanBuzon(cicloId), json)
+                    ArmadorPlan.armar(id, elPlan, zonas, calzado, zapatillas.idsContados()));
+            return conexion.subirArchivo(IntercambioArchivos.nombrePlanBuzon(id), json)
                     ? "\nTambién quedó en el Panel para el celular."
                     : FALLA_PANEL;
         } catch (SQLException | RuntimeException e) {
@@ -562,14 +574,21 @@ final class PlanPanel extends JPanel implements Recargable {
     }
 
     /**
-     * Vuelve a subir el plan del ciclo (con el calzado al día) si hay plan y el Panel está activo. Devuelve el aviso
-     * para la barra de estado si la subida falló; vacío si no hay plan o Panel, o si salió bien.
+     * Vuelve a subir el plan del ciclo más reciente (con el calzado al día), sea cual sea el abierto, si el Panel está
+     * activo. Devuelve el aviso para la barra de estado si la subida falló o no hay plan; vacío si no hay Panel o si
+     * salió bien.
      */
     String reenviarPlanAlPanel() {
-        if (plan == null) return "";
+        ConexionPanel conexion = panel.get();
+        if (conexion == null || !conexion.activo()) return "";
         String falla = "No se pudo actualizar el plan en el Panel; el celular tiene el calzado de antes.";
         try {
-            return subirPlanAlPanel(zonasDelPlan(corredorRepo.cargar())).equals(FALLA_PANEL) ? falla : "";
+            List<CicloRepo.Resumen> lista = ciclos.listar();
+            long ultimo = lista.isEmpty() ? -1 : lista.get(lista.size() - 1).id();
+            Optional<PlanGenerado> cargado = lista.isEmpty() ? Optional.empty() : ciclos.cargar(ultimo);
+            if (cargado.isEmpty()) return "Todavía no hay un plan: el celular no tiene el calzado nuevo.";
+            return subirPlanAlPanel(ultimo, cargado.get(), zonasDelPlan(corredorRepo.cargar()), armarCalzado())
+                    .equals(FALLA_PANEL) ? falla : "";
         } catch (SQLException | RuntimeException e) {
             return falla;
         }

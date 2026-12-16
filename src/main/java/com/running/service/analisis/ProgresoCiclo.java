@@ -63,8 +63,22 @@ public final class ProgresoCiclo {
         return calcular(cicloId, plan, todas, LocalDate.now());
     }
 
+    /**
+     * Como {@link #calcular(long, PlanGenerado, List)}; {@code zapatillas} (id → «Marca Modelo») suma al detalle con
+     * qué zapatilla se hizo cada salida. Las de id desconocido no la muestran.
+     */
+    public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas,
+                                 Map<String, String> zapatillas) {
+        return calcular(cicloId, plan, todas, LocalDate.now(), zapatillas);
+    }
+
     /** Como {@link #calcular(long, PlanGenerado, List)}, con el «hoy» con que se mide el cumplimiento hasta hoy. */
     public static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, LocalDate hoy) {
+        return calcular(cicloId, plan, todas, hoy, Map.of());
+    }
+
+    static Datos calcular(long cicloId, PlanGenerado plan, List<SalidaRegistro> todas, LocalDate hoy,
+                          Map<String, String> zapatillas) {
         List<SalidaRegistro> hechas = todas.stream().filter(s -> !s.estaBorrada()).toList();
         Map<String, SesionGenerada> sesiones = new HashMap<>();
         plan.semanas().forEach(s -> s.sesiones().forEach(x -> sesiones.put(x.id(), x)));
@@ -80,7 +94,7 @@ public final class ProgresoCiclo {
         }
         List<ResumenSemana> semanas = analisis.semanas();
         return new Datos(semanas, totales(semanas, hechas.size(), analisis.fueraDelPlan(), plan, hoy),
-                hechoPorSesion(hechas, sesiones, archivo), evolucion(hechas, sesiones));
+                hechoPorSesion(hechas, sesiones, archivo, zapatillas), evolucion(hechas, sesiones));
     }
 
     private static LocalDate fechaDe(SalidaRegistro s) {
@@ -117,7 +131,7 @@ public final class ProgresoCiclo {
 
     /** Lo hecho de cada sesión del plan (las salidas extra no tienen sesión). */
     private static Map<String, Hecho> hechoPorSesion(List<SalidaRegistro> hechas, Map<String, SesionGenerada> sesiones,
-                                                      PlanArchivo archivo) {
+                                                      PlanArchivo archivo, Map<String, String> zapatillas) {
         Map<String, SesionPlan> sesionesArchivo = new HashMap<>();
         archivo.sesiones().forEach(x -> sesionesArchivo.put(x.id(), x));
         Map<String, Hecho> res = new LinkedHashMap<>();
@@ -128,8 +142,10 @@ public final class ProgresoCiclo {
             double minutos = s.segundos() / 60.0 + (previo == null ? 0 : previo.minutos());
             Integer como = s.comoTermine() != null ? s.comoTermine() : previo == null ? null : previo.comoTermine();
             String detalle = previo == null ? null : previo.detalle();
-            if (s.detalle() != null || s.fcMedia() != null) {
+            String zapatilla = s.idZapatilla() == null ? null : zapatillas.get(s.idZapatilla());
+            if (s.detalle() != null || s.fcMedia() != null || zapatilla != null) {
                 detalle = (detalle == null ? "" : detalle + "\n\n") + s.inicio().substring(0, 10)
+                        + (zapatilla == null ? "" : "\nZapatilla: " + zapatilla)
                         + (s.fcMedia() == null ? "" : "\nFC media: " + s.fcMedia() + " ppm")
                         + (s.detalle() == null ? "" : "\n" + s.detalle().texto()
                         + contraElPlan(s.detalle(), sesionesArchivo.get(s.idPlan()), archivo));

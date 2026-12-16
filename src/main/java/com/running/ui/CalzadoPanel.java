@@ -40,7 +40,7 @@ final class CalzadoPanel extends JPanel implements Recargable {
     private final CardLayout cartas = new CardLayout();
 
     /**
-     * @param reenviarPlan vuelve a subir el plan al Panel; devuelve el aviso si falló o vacío
+     * @param reenviarPlan vuelve a subir el plan al Panel; devuelve el aviso si falló o no hay plan, o vacío
      */
     CalzadoPanel(ZapatillaRepo repo, BuscadorFotos buscador, Supplier<String> reenviarPlan, Consumer<String> estado) {
         setLayout(cartas);

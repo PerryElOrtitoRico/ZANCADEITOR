@@ -44,6 +44,7 @@ public final class ZapatillaRepo {
     public Zapatilla guardar(Zapatilla z) throws SQLException {
         if (z.marca() == null || z.marca().isBlank()) throw new IllegalArgumentException("La marca no puede estar vacía.");
         if (z.modelo() == null || z.modelo().isBlank()) throw new IllegalArgumentException("El modelo no puede estar vacío.");
+        if (z.usos() == null || z.usos().isEmpty()) throw new IllegalArgumentException("Elegí al menos un uso.");
         if (!(z.kmMaximos() > 0)) throw new IllegalArgumentException("Los km máximos tienen que ser mayores a 0.");
         if (!(z.kmPrevios() >= 0)) throw new IllegalArgumentException("Los km previos no pueden ser negativos.");
         Zapatilla g = new Zapatilla(z.id() == null ? UUID.randomUUID().toString() : z.id(), z.marca().strip(),
@@ -80,15 +81,20 @@ public final class ZapatillaRepo {
         return km;
     }
 
-    /** Los ids de las salidas del ciclo (o sin ciclo), para saber cuáles se importaron ya. */
-    public List<String> idsDelCiclo(long cicloId) throws SQLException {
+    /** Por id, «Marca Modelo» de cada zapatilla: para mostrar (sin editar) con cuál se hizo una salida. */
+    public Map<String, String> nombres() throws SQLException {
+        Map<String, String> nombres = new LinkedHashMap<>();
+        for (Zapatilla z : listar()) nombres.put(z.id(), z.marca() + " " + z.modelo());
+        return nombres;
+    }
+
+    /** Los ids de las salidas que suma {@link #kmHechos()} (las que usaron una zapatilla que existe), de cualquier ciclo. */
+    public List<String> idsContados() throws SQLException {
         List<String> ids = new ArrayList<>();
-        try (PreparedStatement ps = db.conexion().prepareStatement(
-                "SELECT id FROM salida_hecha WHERE ciclo_id = ? OR ciclo_id IS NULL ORDER BY id")) {
-            ps.setLong(1, cicloId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) ids.add(rs.getString(1));
-            }
+        try (Statement st = db.conexion().createStatement();
+                ResultSet rs = st.executeQuery("SELECT id FROM salida_hecha"
+                        + " WHERE zapatilla_id IN (SELECT id FROM zapatilla) ORDER BY id")) {
+            while (rs.next()) ids.add(rs.getString(1));
         }
         return List.copyOf(ids);
     }
