@@ -64,6 +64,10 @@ public class CargarSalidaActivity extends AppCompatActivity {
     private Spinner elegirSesion;
     private Spinner elegirZapatilla;
     private List<OpcionesZapatilla.OpcionZapatilla> zapatillas = List.of();
+    /** Dónde arrancó el desplegable de la zapatilla: al corregir, si no se toca, se deja la que tenía la salida. */
+    private int zapatillaInicial = -1;
+    /** La zapatilla que ya tenía este mismo TCX si se está recargando; null si no tenía o es nuevo. */
+    private String zapatillaGuardada;
     private Spinner comoTermine;
     private EditText nota;
     private EditText campoFecha;
@@ -184,6 +188,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
                 if (!s.id().equals(propia.id())) continue;
                 yaEstaba = true;
                 if (fc == null) fc = s.fcMedia(); // la FC escrita a mano antes no se pierde al recargar el archivo
+                zapatillaGuardada = s.idZapatilla();
             }
             campoFc.setText(fc == null ? "" : String.valueOf(fc));
             resumen.setText(TextosSesion.diaYFecha(actividad.fecha()) + "\n"
@@ -241,12 +246,15 @@ public class CargarSalidaActivity extends AppCompatActivity {
             id = aCorregir.idZapatilla();
         } else if (getIntent().hasExtra(EXTRA_ZAPATILLA)) {
             id = getIntent().getStringExtra(EXTRA_ZAPATILLA);
+        } else if (zapatillaGuardada != null) {
+            id = zapatillaGuardada;
         } else {
             int pos = elegirSesion.getSelectedItemPosition();
             SesionPlan s = pos < 0 || pos >= opciones.size() ? null : opciones.get(pos).sesion();
             id = OpcionesZapatilla.inicial(plan, registro, s == null ? null : s.tipo());
         }
-        elegirZapatilla.setSelection(OpcionesZapatilla.indice(zapatillas, id));
+        zapatillaInicial = OpcionesZapatilla.indice(zapatillas, id);
+        elegirZapatilla.setSelection(zapatillaInicial);
     }
 
     private String zapatillaElegida() {
@@ -318,8 +326,8 @@ public class CargarSalidaActivity extends AppCompatActivity {
                 salida = RegistroMutable.corregida(aCorregir, fecha, EntradaManual.segundos(campoTiempo.getText().toString()),
                         EntradaManual.metros(campoKm.getText().toString()), idPlan, como, notaFinal);
                 salida = RegistroMutable.conFcMedia(salida, fc);
-                // Sin calzado en el plan no hay desplegable: se deja la zapatilla que tenía
-                if (!zapatillas.isEmpty()) salida = RegistroMutable.conZapatilla(salida, zapatillaElegida());
+                // Sin tocar el desplegable (o sin calzado en el plan) se deja la que tenía, aunque ya no esté en el plan
+                if (!zapatillas.isEmpty() && elegirZapatilla.getSelectedItemPosition() != zapatillaInicial) salida = RegistroMutable.conZapatilla(salida, zapatillaElegida());
                 App.almacen().guardarRegistro(plan.cicloId(), GuardadoSalida.corregir(registro, salida));
                 Toast.makeText(this, "Salida corregida", Toast.LENGTH_SHORT).show();
                 finish();

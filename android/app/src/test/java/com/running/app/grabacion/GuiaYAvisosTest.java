@@ -99,7 +99,7 @@ class GuiaYAvisosTest {
     void elDiarioSeRearma(@TempDir Path dir) throws Exception {
         File f = dir.resolve("grabacion.txt").toFile();
         DiarioGrabacion d = new DiarioGrabacion(f);
-        d.empezar(7, "c7-s1-d2", false, null);
+        d.empezar(7, "c7-s1-d2", false, false, null);
         Recorrido original = new Recorrido();
         for (int s = 0; s <= 200; s++) {
             PuntoGps p = punto(s, s * 3.0, s % 2 == 0 ? 150 : null);
@@ -167,7 +167,7 @@ class GuiaYAvisosTest {
         // Lo que hace el servicio: la guía avanza y, si cambia de paso, corta la vuelta (y lo anota en el diario)
         File f = dir.resolve("grabacion.txt").toFile();
         DiarioGrabacion d = new DiarioGrabacion(f);
-        d.empezar(7, s.id(), true, null);
+        d.empezar(7, s.id(), true, false, null);
         Recorrido r = new Recorrido();
         r.cortarPorBloques();
         for (int t = 0; t <= 2000; t++) {

@@ -203,14 +203,15 @@ public class GrabarActivity extends AppCompatActivity {
     private void empezar() {
         GrabacionService s = GrabacionService.actual();
         if (s == null || s.empezada()) return;
+        boolean elegida = !zapatillas.isEmpty();
         String zapatilla = zapatillaElegida();
         if (s.gpsListo()) {
-            s.empezar(zapatilla);
+            s.empezar(elegida, zapatilla);
             return;
         }
         String cuanto = s.precision() == null ? "todavía no tiene señal" : "tiene ±" + Math.round(s.precision()) + " m";
         Dialogos.confirmar(this, "El GPS " + cuanto + ". Si empezás ahora, los primeros metros pueden salir mal.",
-                "Empezar igual", () -> s.empezar(zapatilla));
+                "Empezar igual", () -> s.empezar(elegida, zapatilla));
     }
 
     private void pausaOSeguir() {
@@ -246,6 +247,7 @@ public class GrabarActivity extends AppCompatActivity {
 
     private void guardar(GrabacionService s) {
         String idSesion = s.idSesion();
+        boolean zapatillaElegida = s.zapatillaElegida();
         String idZapatilla = s.idZapatilla();
         try {
             File tcx = s.terminar();
@@ -253,7 +255,7 @@ public class GrabarActivity extends AppCompatActivity {
                 Dialogos.aviso(this, "No se grabó nada", "El GPS no llegó a dar ningún punto. No se guardó nada.");
                 return;
             }
-            startActivity(Grabaciones.cargar(this, tcx, idSesion, idZapatilla));
+            startActivity(Grabaciones.cargar(this, tcx, idSesion, zapatillaElegida, idZapatilla));
             finish();
         } catch (IOException | RuntimeException e) {
             Dialogos.aviso(this, "No se pudo guardar la salida",

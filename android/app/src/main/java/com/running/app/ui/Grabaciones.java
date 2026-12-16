@@ -36,13 +36,16 @@ final class Grabaciones {
         return destino;
     }
 
-    /** Abre Cargar salida con el TCX grabado y, si hay, la sesión y la zapatilla ya elegidas. */
-    static Intent cargar(Context c, File tcx, String idSesion, String idZapatilla) {
+    /**
+     * Abre Cargar salida con el TCX grabado y, si hay, la sesión ya elegida. Si se eligió zapatilla (aunque sea «Sin
+     * zapatilla», null) va siempre en el extra, para que no se preseleccione otra.
+     */
+    static Intent cargar(Context c, File tcx, String idSesion, boolean zapatillaElegida, String idZapatilla) {
         Intent i = new Intent(c, CargarSalidaActivity.class);
         i.setData(uri(c, tcx));
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if (idSesion != null) i.putExtra(CargarSalidaActivity.EXTRA_SESION, idSesion);
-        if (idZapatilla != null) i.putExtra(CargarSalidaActivity.EXTRA_ZAPATILLA, idZapatilla);
+        if (zapatillaElegida) i.putExtra(CargarSalidaActivity.EXTRA_ZAPATILLA, idZapatilla);
         return i;
     }
 

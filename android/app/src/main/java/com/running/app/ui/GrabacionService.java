@@ -91,6 +91,7 @@ public class GrabacionService extends Service implements LocationListener {
 
     private long cicloId = -1;
     private String idSesion;
+    private boolean zapatillaElegida;
     private String idZapatilla;
     private String tituloSesion;
     private Recorrido recorrido = new Recorrido();
@@ -191,12 +192,13 @@ public class GrabacionService extends Service implements LocationListener {
 
     // ---------- lo que pide la pantalla ----------
 
-    /** {@code idZapatilla}: la elegida en la pantalla antes de empezar (null si ninguna). */
-    void empezar(String idZapatilla) {
+    /** {@code zapatillaElegida}: se mostró el desplegable; ahí {@code idZapatilla} null es «Sin zapatilla». */
+    void empezar(boolean zapatillaElegida, String idZapatilla) {
         if (empezada) return;
+        this.zapatillaElegida = zapatillaElegida;
         this.idZapatilla = idZapatilla;
         try {
-            diario.empezar(cicloId, idSesion, guia.porBloques(), idZapatilla);
+            diario.empezar(cicloId, idSesion, guia.porBloques(), zapatillaElegida, idZapatilla);
         } catch (IOException e) {
             error = "No se puede escribir la grabación: " + e.getMessage();
             return;
@@ -213,6 +215,7 @@ public class GrabacionService extends Service implements LocationListener {
         if (empezada) return;
         cicloId = rearmado.cicloId();
         idSesion = rearmado.idSesion();
+        zapatillaElegida = rearmado.zapatillaElegida();
         idZapatilla = rearmado.idZapatilla();
         SesionPlan sesion = buscarSesion(cicloId, idSesion);
         guia = new GuiaSesion(sesion);
@@ -304,6 +307,10 @@ public class GrabacionService extends Service implements LocationListener {
 
     String idSesion() {
         return idSesion;
+    }
+
+    boolean zapatillaElegida() {
+        return zapatillaElegida;
     }
 
     String idZapatilla() {
