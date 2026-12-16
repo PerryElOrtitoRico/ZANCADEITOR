@@ -66,8 +66,10 @@ public class CargarSalidaActivity extends AppCompatActivity {
     private List<OpcionesZapatilla.OpcionZapatilla> zapatillas = List.of();
     /** Dónde arrancó el desplegable de la zapatilla: al corregir, si no se toca, se deja la que tenía la salida. */
     private int zapatillaInicial = -1;
-    /** La zapatilla que ya tenía este mismo TCX si se está recargando; null si no tenía o es nuevo. */
+    /** La zapatilla que ya tenía este mismo TCX si se está recargando (null es «Sin zapatilla»). */
     private String zapatillaGuardada;
+    /** Si este mismo TCX ya estaba cargado: entonces {@link #zapatillaGuardada} vale aunque sea null. */
+    private boolean habiaGuardada;
     private Spinner comoTermine;
     private EditText nota;
     private EditText campoFecha;
@@ -189,6 +191,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
                 yaEstaba = true;
                 if (fc == null) fc = s.fcMedia(); // la FC escrita a mano antes no se pierde al recargar el archivo
                 zapatillaGuardada = s.idZapatilla();
+                habiaGuardada = true;
             }
             campoFc.setText(fc == null ? "" : String.valueOf(fc));
             resumen.setText(TextosSesion.diaYFecha(actividad.fecha()) + "\n"
@@ -246,7 +249,7 @@ public class CargarSalidaActivity extends AppCompatActivity {
             id = aCorregir.idZapatilla();
         } else if (getIntent().hasExtra(EXTRA_ZAPATILLA)) {
             id = getIntent().getStringExtra(EXTRA_ZAPATILLA);
-        } else if (zapatillaGuardada != null) {
+        } else if (habiaGuardada) {
             id = zapatillaGuardada;
         } else {
             int pos = elegirSesion.getSelectedItemPosition();
@@ -345,6 +348,9 @@ public class CargarSalidaActivity extends AppCompatActivity {
             // «Salida extra» desvincula la salida de la sesión a la que estuviera atada; una sesión elegida la vincula
             RegistroArchivo nuevo = idPlan == null ? GuardadoSalida.guardarDesvinculando(registro, salida)
                     : GuardadoSalida.guardar(registro, salida);
+            // Si se tocó el desplegable, la elegida va tal cual (guardar conserva la vieja si la nueva es «Sin zapatilla»);
+            // sin tocarlo queda la que tenía, aunque ya no esté en el plan
+            if (!zapatillas.isEmpty() && elegirZapatilla.getSelectedItemPosition() != zapatillaInicial) nuevo = GuardadoSalida.conZapatilla(nuevo, salida.id(), zapatillaElegida());
             App.almacen().guardarRegistro(plan.cicloId(), nuevo);
             Toast.makeText(this, "Salida guardada", Toast.LENGTH_SHORT).show();
             finish();

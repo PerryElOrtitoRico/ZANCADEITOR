@@ -48,6 +48,17 @@ public final class GuardadoSalida {
         return sincronizar(RegistroMutable.reemplazar(registro, corregida), corregida.id());
     }
 
+    /**
+     * Deja la salida de ese id con la zapatilla elegida tal cual, incluso «Sin zapatilla» (null): {@link #guardar}
+     * conserva la anterior si la nueva no trae, que sirve al reimportar sin elegir pero no cuando se eligió.
+     */
+    public static RegistroArchivo conZapatilla(RegistroArchivo registro, String idSalida, String idZapatilla) {
+        for (SalidaRegistro s : registro.salidas()) {
+            if (s.id().equals(idSalida)) return RegistroMutable.reemplazar(registro, RegistroMutable.conZapatilla(s, idZapatilla));
+        }
+        throw new IllegalArgumentException("No se encontró la salida.");
+    }
+
     /** La salida con el «cómo terminé» y la nota de la anotación de su sesión, donde ella no trae nada. */
     private static SalidaRegistro conLaAnotacion(RegistroArchivo registro, SalidaRegistro s) {
         AnotacionSesion a = s.idPlan() == null ? null : AnotacionesSesion.de(registro, s.idPlan());

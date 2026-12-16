@@ -167,4 +167,18 @@ class GuardadoSalidaTest {
 
         assertEquals(new AnotacionSesion("c1-s1", null, 2, "cambió"), nuevo.anotaciones().get(0));
     }
+
+    @Test
+    void recargarConSinZapatillaElegidaLaSaca() {
+        SalidaRegistro conZ = RegistroMutable.conZapatilla(
+                RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), null, null, null), "z1");
+        RegistroArchivo r = GuardadoSalida.guardar(vacio(), conZ);
+        SalidaRegistro recargada = RegistroMutable.desdeTcx(actividad("2026-10-30T08:10:16.000Z"), null, null, null);
+        RegistroArchivo sinElegir = GuardadoSalida.guardar(r, recargada);
+        assertEquals("z1", sinElegir.salidas().get(0).idZapatilla(), "reimportar sin elegir conserva la zapatilla");
+        RegistroArchivo elegida = GuardadoSalida.conZapatilla(sinElegir, recargada.id(), null);
+        assertEquals(1, elegida.salidas().size());
+        assertNull(elegida.salidas().get(0).idZapatilla());
+        assertEquals("z2", GuardadoSalida.conZapatilla(sinElegir, recargada.id(), "z2").salidas().get(0).idZapatilla());
+    }
 }
