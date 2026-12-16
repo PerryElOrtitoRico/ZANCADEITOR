@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 public class BuscadorFotos {
 
     private static final int MAX = 8;
-    private static final Pattern MURL = Pattern.compile("murl&quot;:&quot;(https://[^&]+)&quot;");
+    private static final Pattern MURL = Pattern.compile("murl&quot;:&quot;(https://.+?)&quot;");
     private static final String AGENTE = "Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/120.0";
 
     private final Function<URI, Optional<String>> traer;
@@ -55,7 +55,29 @@ public class BuscadorFotos {
     }
 
     public Optional<byte[]> bajar(URI imagen) {
-        return pedir(imagen, HttpResponse.BodyHandlers.ofByteArray());
+        if (imagen == null || !"https".equals(imagen.getScheme())) return Optional.empty();
+        try {
+            HttpRequest req = HttpRequest.newBuilder(imagen).timeout(Duration.ofSeconds(8))
+                    .header("User-Agent", AGENTE).build();
+            HttpResponse<java.io.InputStream> r = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
+            try (var in = r.body()) {
+                return r.statusCode() == 200 ? leerImagen(r.headers().firstValue("Content-Type").orElse(""), in) : Optional.empty();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    static final int MAX_BYTES = 5 * 1024 * 1024;
+
+    /** Devuelve los bytes solo si el tipo es image/* y no pasa de 5 MB. */
+    static Optional<byte[]> leerImagen(String contentType, java.io.InputStream in) throws java.io.IOException {
+        if (contentType == null || !contentType.toLowerCase().startsWith("image/")) return Optional.empty();
+        byte[] datos = in.readNBytes(MAX_BYTES + 1);
+        return datos.length > MAX_BYTES ? Optional.empty() : Optional.of(datos);
     }
 
     /** Saca las URLs https de imagen del HTML de resultados, sin repetidas. */
