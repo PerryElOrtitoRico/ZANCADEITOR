@@ -22,14 +22,16 @@ La ventana usa la interfaz común de FrancOS (módulo `francos-ui` del PANEL): b
 
 ## Calzado
 
-En la sección **Calzado** de la PC cargás tus zapatillas: marca y modelo, los **usos** (tipos de salida en los que la ponés), los **km máximos** de vida y los **km previos** (lo que ya tenía antes de usarla acá). Los km se suman solos con las salidas que la tienen elegida.
+En la sección **Calzado** de la PC cargás tus zapatillas: marca y modelo, los **usos** (tipos de salida en los que la ponés), los **km máximos** de vida y los **km previos** (lo que ya tenía antes de usarla acá). Los km se suman solos con las salidas que la tienen elegida; las del celular cuentan en la PC recién después de importar su registro (**Traer del celular** o **Importar registro**). Hasta entonces el celular las suma por su cuenta.
 
 - **Foto:** buscá por marca y modelo (usa Bing Imágenes sin clave, así que puede dejar de andar) o usá **Pegar link…** o **Elegir archivo…**. Se guarda a 600 px como máximo en `~/.local/share/running/zapatillas/<id>.jpg` (o en `$XDG_DATA_HOME/running/zapatillas/`).
 - **Jubilada:** pasa sola al llegar a los km máximos. Sigue pudiéndose elegir y sumando km, pero sin anillo ni porcentaje.
 - **Orden:** las activas de más a menos gastada (km sobre máximo) y después las jubiladas.
 - **Datos:** tabla `zapatilla` y columna `salida_hecha.zapatilla_id` en `running.db`.
 
-El calzado viaja al celular con el plan (**Plan al celular** o el Panel); al guardar o borrar una zapatilla se reenvía solo al Panel.
+El calzado viaja al celular con el plan (**Plan al celular** o el Panel); al guardar o borrar una zapatilla se reenvía solo al Panel, **solo si el Panel está activo** y siempre con el plan del ciclo más reciente (no el que tengas abierto en Plan). Si todavía no hay ningún plan, la barra de estado lo avisa.
+
+En la PC, **Ver lo hecho…** de una salida del plan muestra con qué zapatilla se hizo (solo lectura: se elige en el celular).
 
 En el celular se elige la zapatilla al grabar (sesión o salida libre) y en **Cargar salida**. Viene preseleccionada según el uso: Base (Fundación, Recuperación), Intervalos (Series cortas y largas), Umbral (Tempo, Final rápido, Crucero), Tiradas largas (Larga, Larga final rápido) y Carrera. En una salida libre propone la última usada; siempre queda **Sin zapatilla**. La pestaña **Calzado** muestra las mismas tarjetas.
 
