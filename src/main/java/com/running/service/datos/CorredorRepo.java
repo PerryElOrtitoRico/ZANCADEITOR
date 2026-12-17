@@ -52,7 +52,7 @@ public final class CorredorRepo {
         PerfilVelocidad perfil = PerfilVelocidad.SPEEDSTER;
         Map<Double, Integer> marcas = new TreeMap<>();
         try (Statement st = db.conexion().createStatement()) {
-            try (ResultSet rs = st.executeQuery("SELECT fcu, ritmos_json, perfil FROM perfil WHERE id = 1")) {
+            try (ResultSet rs = st.executeQuery("SELECT fcu, ritmos_json, perfil FROM perfil WHERE usuario_id = 1")) {
                 if (rs.next()) {
                     fcu = rs.getInt(1);
                     try {
@@ -74,7 +74,7 @@ public final class CorredorRepo {
     public void guardar(Corredor corredor) throws SQLException {
         db.transaccion(c -> {
             try (PreparedStatement ps = c.prepareStatement(
-                    "UPDATE perfil SET fcu = ?, ritmos_json = ?, perfil = ? WHERE id = 1")) {
+                    "UPDATE perfil SET fcu = ?, ritmos_json = ?, perfil = ? WHERE usuario_id = 1")) {
                 ps.setInt(1, corredor.fcu());
                 ps.setString(2, GSON.toJson(corredor.ritmos()));
                 ps.setString(3, corredor.perfil().name());
@@ -83,7 +83,7 @@ public final class CorredorRepo {
             try (Statement st = c.createStatement()) {
                 st.executeUpdate("DELETE FROM marca");
             }
-            try (PreparedStatement ps = c.prepareStatement("INSERT INTO marca (km, ritmo_seg_km) VALUES (?, ?)")) {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO marca (usuario_id, km, ritmo_seg_km) VALUES (1, ?, ?)")) {
                 for (Map.Entry<Double, Integer> m : corredor.marcasManual().entrySet()) {
                     ps.setDouble(1, m.getKey());
                     ps.setInt(2, m.getValue());

@@ -67,7 +67,7 @@ class DatabaseTest {
         try (Database db = DatosPrueba.abrir(dir)) {
             try (Statement st = db.conexion().createStatement()) {
                 st.executeUpdate("INSERT INTO plantilla (id, json) VALUES (1, '{no es json')");
-                st.executeUpdate("UPDATE perfil SET ritmos_json = '[[[' WHERE id = 1");
+                st.executeUpdate("UPDATE perfil SET ritmos_json = '[[[' WHERE usuario_id = 1");
             }
             IllegalStateException t = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                     () -> new TablasRepo(db).cargar());

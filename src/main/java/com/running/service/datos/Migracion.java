@@ -75,13 +75,13 @@ final class Migracion {
         }
     }
 
-    private static boolean existeTabla(Statement st, String tabla) throws SQLException {
+    static boolean existeTabla(Statement st, String tabla) throws SQLException {
         try (ResultSet rs = st.executeQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '" + tabla + "'")) {
             return rs.next();
         }
     }
 
-    private static boolean existeColumna(Statement st, String tabla, String columna) throws SQLException {
+    static boolean existeColumna(Statement st, String tabla, String columna) throws SQLException {
         try (ResultSet rs = st.executeQuery("PRAGMA table_info(" + tabla + ")")) {
             while (rs.next()) if (columna.equals(rs.getString("name"))) return true;
         }

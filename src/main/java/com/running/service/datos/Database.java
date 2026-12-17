@@ -22,11 +22,15 @@ public final class Database implements AutoCloseable {
         T ejecutar(Connection c) throws SQLException;
     }
 
+    private static final String PERFIL = "CREATE TABLE IF NOT EXISTS perfil (usuario_id INTEGER PRIMARY KEY,"
+            + " fcu INTEGER NOT NULL, ritmos_json TEXT NOT NULL, perfil TEXT NOT NULL DEFAULT 'SPEEDSTER')";
+    private static final String MARCA = "CREATE TABLE IF NOT EXISTS marca (usuario_id INTEGER NOT NULL, km REAL NOT NULL,"
+            + " ritmo_seg_km INTEGER NOT NULL, PRIMARY KEY (usuario_id, km))";
+
     private static final String[] ESQUEMA = {
-            // Una sola fila (id = 1): ritmos por zona en JSON
-            // Una sola fila (id = 1): FCU (0 = sin cargar), ritmos de McMillan en JSON ('null' = sin cargar) y perfil
-            "CREATE TABLE IF NOT EXISTS perfil (id INTEGER PRIMARY KEY CHECK (id = 1), fcu INTEGER NOT NULL,"
-                    + " ritmos_json TEXT NOT NULL, perfil TEXT NOT NULL DEFAULT 'SPEEDSTER')",
+            // Los datos del corredor, una fila por usuario: FCU (0 = sin cargar), ritmos de McMillan en JSON
+            // ('null' = sin cargar) y perfil de velocidad
+            PERFIL,
             // Una sola fila (id = 1): las tablas del método editadas, en JSON; sin fila valen las originales
             "CREATE TABLE IF NOT EXISTS plantilla (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
             // carrera y semana.semana_carrera quedaron de cuando el plan tenía carrera: ya no se leen
@@ -57,7 +61,7 @@ public final class Database implements AutoCloseable {
             "CREATE TABLE IF NOT EXISTS anotacion_sesion (id_plan TEXT PRIMARY KEY, ciclo_id INTEGER,"
                     + " como_llegue INTEGER, como_termine INTEGER, nota TEXT)",
             // Marcas cargadas a mano: distancia en km y ritmo en s/km
-            "CREATE TABLE IF NOT EXISTS marca (km REAL PRIMARY KEY, ritmo_seg_km INTEGER NOT NULL)",
+            MARCA,
             // Fecha y hora de exportación del registro más nuevo importado de cada ciclo del celular
             "CREATE TABLE IF NOT EXISTS registro_importado (ciclo_id INTEGER PRIMARY KEY, exportado TEXT NOT NULL)",
             // Semanas del plan para las que ya se decidió el ajuste de volumen (aplicado = 1) o se dejó igual (0)
@@ -117,22 +121,73 @@ public final class Database implements AutoCloseable {
         Connection c = DriverManager.getConnection("jdbc:sqlite:" + absoluto);
         try {
             try (Statement st = c.createStatement()) {
+                // Una base nueva no tiene nada que proteger; una con tablas y sin usuario se copia antes de tocarla
+                boolean migrarPerfiles = !Migracion.existeTabla(st, "usuario");
+                if (migrarPerfiles && hayTablas(st)) copiarAntesDePerfiles(absoluto);
                 long ultimoCiclo = Migracion.aVersion2(absoluto, c);
+                c.setAutoCommit(false);
                 for (String sql : ESQUEMA) st.execute(sql);
                 agregarColumna(st, "salida_hecha", "detalle", "TEXT");
                 agregarColumna(st, "salida_hecha", "zapatilla_id", "TEXT");
                 agregarColumna(st, "semana", "tipo", "TEXT NOT NULL DEFAULT 'SUBIDA'");
+                if (migrarPerfiles) aPerfiles(st);
                 if (ultimoCiclo > 0) {
                     st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
                     st.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('ciclo', " + ultimoCiclo + ")");
                 }
-                st.execute("INSERT OR IGNORE INTO perfil (id, fcu, ritmos_json, perfil) VALUES (1, 0, 'null', 'SPEEDSTER')");
+                st.execute("INSERT OR IGNORE INTO perfil (usuario_id, fcu, ritmos_json, perfil)"
+                        + " VALUES (1, 0, 'null', 'SPEEDSTER')");
                 st.execute("PRAGMA user_version = " + Migracion.VERSION);
+                c.commit();
+                c.setAutoCommit(true);
             }
             return new Database(c, absoluto);
         } catch (SQLException e) {
+            if (!c.getAutoCommit()) c.rollback();
             c.close();
             throw e;
+        }
+    }
+
+    /**
+     * Pasa a varios perfiles (16/12/2026): crea el usuario 1 «Franco» y le asigna todo lo que había. {@code perfil} y
+     * {@code marca} se reconstruyen porque cambian de clave. Corre dentro de la transacción de {@link #preparar}.
+     */
+    private static void aPerfiles(Statement st) throws SQLException {
+        for (String tabla : new String[]{"ciclo", "salida_hecha", "anotacion_sesion", "zapatilla"}) {
+            agregarColumna(st, tabla, "usuario_id", "INTEGER NOT NULL DEFAULT 1");
+        }
+        if (!Migracion.existeColumna(st, "perfil", "usuario_id")) {
+            st.execute("ALTER TABLE perfil RENAME TO perfil_viejo");
+            st.execute(PERFIL);
+            st.execute("INSERT INTO perfil (usuario_id, fcu, ritmos_json, perfil)"
+                    + " SELECT 1, fcu, ritmos_json, perfil FROM perfil_viejo");
+            st.execute("DROP TABLE perfil_viejo");
+        }
+        if (!Migracion.existeColumna(st, "marca", "usuario_id")) {
+            st.execute("ALTER TABLE marca RENAME TO marca_vieja");
+            st.execute(MARCA);
+            st.execute("INSERT INTO marca (usuario_id, km, ritmo_seg_km) SELECT 1, km, ritmo_seg_km FROM marca_vieja");
+            st.execute("DROP TABLE marca_vieja");
+        }
+        st.execute("CREATE TABLE usuario (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL)");
+        st.execute("INSERT INTO usuario (id, nombre) VALUES (1, 'Franco')");
+    }
+
+    private static boolean hayTablas(Statement st) throws SQLException {
+        try (java.sql.ResultSet rs = st.executeQuery("SELECT 1 FROM sqlite_master WHERE type = 'table'")) {
+            return rs.next();
+        }
+    }
+
+    private static void copiarAntesDePerfiles(Path archivo) throws SQLException {
+        String sello = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        Path destino = archivo.resolveSibling(archivo.getFileName() + ".antes-de-perfiles-" + sello);
+        try {
+            Files.copy(archivo, destino, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new SQLException("No se pudo copiar la base antes de pasarla a perfiles a " + destino + ": "
+                    + e.getMessage(), e);
         }
     }
 
