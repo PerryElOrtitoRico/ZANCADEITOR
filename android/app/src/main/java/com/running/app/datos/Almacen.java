@@ -326,34 +326,6 @@ public class Almacen {
         guardarPreferencias(o);
     }
 
-    // ---------- RunnerUp ----------
-
-    /** URI (texto) de la carpeta de RunnerUp elegida; null si no hay. */
-    public String carpetaRunnerUp() {
-        return texto(leerPreferencias(), "carpetaRunnerUp");
-    }
-
-    public synchronized void carpetaRunnerUp(String uri) throws IOException {
-        JsonObject o = leerPreferencias();
-        o.addProperty("carpetaRunnerUp", uri);
-        guardarPreferencias(o);
-    }
-
-    /** Claves {@code nombre|modificado} de los archivos de RunnerUp ya avisados (o ignorados). */
-    public Set<String> vistosRunnerUp() {
-        return new HashSet<>(lista(leerPreferencias(), "vistosRunnerUp"));
-    }
-
-    public synchronized void marcarVistosRunnerUp(Collection<String> claves) throws IOException {
-        JsonObject o = leerPreferencias();
-        Set<String> todos = new LinkedHashSet<>(lista(o, "vistosRunnerUp"));
-        todos.addAll(claves);
-        JsonArray a = new JsonArray();
-        for (String c : todos) a.add(c);
-        o.add("vistosRunnerUp", a);
-        guardarPreferencias(o);
-    }
-
     // ---------- Panel ----------
 
     /** Dirección del Panel; null si no está configurada. */

@@ -88,32 +88,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:text="Carpeta de RunnerUp" />
-
-    <TextView
-        android:id="@+id/carpeta_runnerup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/texto" />
-
-    <Button
-        android:id="@+id/elegir_carpeta_runnerup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Elegir carpeta" />
-
-    <TextView
-        style="@style/Running.Etiqueta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="En RunnerUp: Configuración → Cuentas → Archivo, formato TCX, y elegí esta misma carpeta. Al abrir la app te avisa de cada salida nueva." />
-
-    <TextView
-        style="@style/Running.Etiqueta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
         android:text="Conexión al Panel" />
 
     <EditText

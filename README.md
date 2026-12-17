@@ -137,7 +137,7 @@ La fecha de cada salida cargada desde un TCX está en la hora local de la PC o d
 
 ### Grabar la salida con el celular
 
-La app graba la salida sola, sin RunnerUp ni Mi Fitness: GPS del celular (sin servicios de Google), con la pantalla apagada.
+La app graba la salida sola, sin apps aparte: GPS del celular (sin servicios de Google), con la pantalla apagada.
 
 - **Abrir sesión → Grabar esta sesión**: graba con la guía de esa sesión. **Inicio → Grabar salida libre**: sin guía.
 - La primera vez pide la ubicación precisa, las notificaciones y (si hay banda) el Bluetooth, y ofrece sacar la app del ahorro de batería: conviene hacerlo, si no Android puede cortar la grabación.
@@ -147,8 +147,6 @@ La app graba la salida sola, sin RunnerUp ni Mi Fitness: GPS del celular (sin se
 - **Ver detalle** de una salida grabada: **Ver recorrido** (mapa de OpenStreetMap, necesita internet la primera vez que se ve cada zona) y **Compartir TCX**.
 - **Banda de FC** (Exportar → Banda de FC): cualquier banda de pecho Bluetooth con el estándar de FC. Se busca una vez y al grabar se conecta sola.
 - Si Android cierra la app a mitad, lo grabado no se pierde: al volver a Inicio ofrece **Seguir grabando**, **Terminar y cargar** o **Descartar**.
-
-La carpeta de RunnerUp y su aviso siguen funcionando, por si querés usar las dos un tiempo.
 
 ### El balance real es estimado
 
