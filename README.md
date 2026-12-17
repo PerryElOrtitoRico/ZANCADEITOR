@@ -77,7 +77,7 @@ flowchart LR
 
 ## Perfiles
 
-Si corren varias personas con la misma PC, cada una tiene su perfil. Al abrir el programa: con un solo perfil entra directo; con varios aparece la lista y **+ Nuevo perfil…** (el nuevo arranca sin datos ni plan). El menú **Perfil → Cambiar de perfil…** vuelve a la lista y **Renombrar perfil…** cambia el nombre. El título de la ventana dice «ZANCADEITOR — <nombre>».
+Si corren varias personas con la misma PC, cada una tiene su perfil. Al abrir el programa: con un solo perfil entra directo; con varios aparece la lista y **+ Nuevo perfil…** (el nuevo arranca sin datos ni plan). El menú **Perfil → Cambiar de perfil…** vuelve a la lista y **Renombrar perfil…** cambia el nombre. El título de la ventana dice «ZANCADEITOR — <nombre>». Como con un solo perfil el programa abre directo, el segundo se crea desde **Perfil → Cambiar de perfil… → + Nuevo perfil…**; una base nueva arranca con el perfil «Franco».
 
 - **Es de cada perfil:** los datos del corredor, las marcas, los ciclos y planes, las salidas hechas, las anotaciones y el calzado.
 - **Es compartido:** la plantilla y sus tablas.
