@@ -51,8 +51,16 @@ Franco quiere programar el entrenamiento de otra persona con el mismo programa, 
 - **El Panel con otro perfil abierto:** todo lo que sube o baja del Panel queda apagado. El reenvío automático del calzado no hace nada, y «Plan al celular» solo exporta el archivo.
 - **Copia antes de migrar:** antes de migrar la base se guarda una copia de `running.db`, como pide CLAUDE.md para no perder datos.
 
+- **Claves.** Los ids de ciclo, salida del plan y zapatilla son únicos en toda la base. Las salidas hechas tienen id propio de cada celular, así que una misma carrera grabada por dos personas da dos ids. Por eso esas tablas conservan su clave y no hace falta reconstruirlas.
+  - `marca` es la excepción: su clave es `km`, y dos perfiles pueden tener una marca en la misma distancia. Su clave pasa a ser `(usuario_id, km)`.
+  - Si se intenta importar en un perfil una salida que ya existe en otro, se rechaza con aviso. Nunca se pisa.
+- **Km del calzado.** Una zapatilla solo suma salidas de su mismo perfil. `kmHechos` e `idsContados` filtran por perfil.
+- **Registro sin ciclo** (salidas libres): sus salidas van al perfil abierto.
+- **Migración.** Es un paso más del arranque de `Database`, junto a los `agregarColumna`. Solo corre si todavía no existe la tabla `usuario`. La copia de `running.db` se hace en ese momento, una sola vez. `Migracion.VERSION` no se toca.
+- **Sin borrar perfiles.** Renombrar sí, borrar no, así el primer perfil (el del Panel) nunca cambia.
+- **Plantilla y tablas de cálculo** quedan intactas, de una sola fila. Solo `perfil` (los datos del corredor) pasa a tener una fila por usuario.
+
 ## Lo que queda para el constructor
 
 - El esquema exacto y el orden de la migración.
 - Cómo se pasa el perfil activo a los repos y a la interfaz: en PESEITOR hay un `Contexto` con la base, el perfil y el Panel, y conviene copiar ese patrón.
-- Renombrar o borrar perfiles: no se pidió. Si es trivial, renombrar sí; borrar no.
