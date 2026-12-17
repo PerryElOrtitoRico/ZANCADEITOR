@@ -72,6 +72,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private final TablasRepo tablasRepo;
     private final RegistroRepo registroRepo;
     private final com.running.service.datos.ZapatillaRepo zapatillas;
+    /** null si este perfil no usa el Panel. */
     private final PanelCompartido panel;
     private final Consumer<String> estado;
 
@@ -561,7 +562,7 @@ final class PlanPanel extends JPanel implements Recargable {
     private String subirPlanAlPanel(long id, PlanGenerado elPlan, java.util.List<com.running.model.Zona> zonas,
                                     java.util.List<com.running.registro.ZapatillaPlan> calzado) {
         try {
-            ConexionPanel conexion = panel.get();
+            ConexionPanel conexion = conexion();
             if (conexion == null || !conexion.activo()) return "";
             String json = com.running.registro.JsonRunning.aJson(
                     ArmadorPlan.armar(id, elPlan, zonas, calzado, zapatillas.idsContados()));
@@ -579,7 +580,7 @@ final class PlanPanel extends JPanel implements Recargable {
      * salió bien.
      */
     String reenviarPlanAlPanel() {
-        ConexionPanel conexion = panel.get();
+        ConexionPanel conexion = conexion();
         if (conexion == null || !conexion.activo()) return "";
         String falla = "No se pudo actualizar el plan en el Panel; el celular tiene el calzado de antes.";
         try {
@@ -605,7 +606,13 @@ final class PlanPanel extends JPanel implements Recargable {
     }
 
     private void traerDelCelular(boolean silencioso) {
-        ConexionPanel conexion = panel.get();
+        if (panel == null) {
+            if (!silencioso) {
+                Avisos.info(this, "Traer del celular", "Este perfil no usa el Panel: importá el registro desde un archivo.");
+            }
+            return;
+        }
+        ConexionPanel conexion = conexion();
         if (conexion == null || !conexion.activo()) {
             if (!silencioso) {
                 Avisos.info(this, "Traer del celular", "El Panel no está activo: configurá la conexión en el menú Panel.");
@@ -691,10 +698,15 @@ final class PlanPanel extends JPanel implements Recargable {
         }
     }
 
+    /** La conexión con el Panel; null si este perfil no lo usa (solo lo usa el primero). */
+    private ConexionPanel conexion() {
+        return panel == null ? null : panel.get();
+    }
+
     /** Manda las salidas importadas al panel; devuelve el texto para el aviso (vacío si no hay panel activo). */
     private String enviarAlPanel(IntercambioArchivos.Importacion importacion) {
         try {
-            ConexionPanel conexion = panel.get();
+            ConexionPanel conexion = conexion();
             if (conexion == null || !conexion.activo() || importacion.registro() == null) return "";
             PlanArchivo delPlan = null;
             if (plan != null) {

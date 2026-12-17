@@ -3,6 +3,7 @@ package com.running.ui;
 import com.francos.ui.BarraHerramientas;
 import com.francos.ui.BarraLateral;
 import com.francos.ui.Glifo;
+import com.running.model.Usuario;
 import com.running.service.datos.CicloRepo;
 import com.running.service.datos.CorredorRepo;
 import com.running.service.datos.Database;
@@ -30,7 +31,8 @@ final class Contenido extends JPanel {
     private final BarraLateral lateral;
     private final Timer aviso;
 
-    Contenido(Database db, PanelCompartido panel) {
+    /** Con {@code usaPanel} en false (perfiles que no son el primero) no se toca el Panel. */
+    Contenido(Database db, PanelCompartido panel, Usuario usuario, boolean usaPanel) {
         super(new BorderLayout());
         Color verde = Estilo.acento();
         lateral = new BarraLateral()
@@ -43,17 +45,18 @@ final class Contenido extends JPanel {
                 .seccion("Calzado", Glifo.REGISTRO, verde)
                 .seccion("Plantillas", Glifo.LIBRO, verde);
         Runnable irAPlan = () -> lateral.elegir("Plan");
-        // Por ahora siempre el primer perfil (1); elegir otro llega con la pantalla de perfiles
-        PlanPanel plan = new PlanPanel(new CicloRepo(db, 1), new CorredorRepo(db, 1), new TablasRepo(db),
-                new RegistroRepo(db, 1), new com.running.service.datos.ZapatillaRepo(db, 1), panel, this::estado);
+        long u = usuario.id();
+        PlanPanel plan = new PlanPanel(new CicloRepo(db, u), new CorredorRepo(db, u), new TablasRepo(db),
+                new RegistroRepo(db, u), new com.running.service.datos.ZapatillaRepo(db, u), usaPanel ? panel : null,
+                this::estado);
         CardLayout cartas = new CardLayout();
         JPanel centro = new JPanel(cartas);
         centro.add(plan, "Plan");
-        centro.add(new ProgresoPanel(new CicloRepo(db, 1), new CorredorRepo(db, 1), new RegistroRepo(db, 1), this::estado,
+        centro.add(new ProgresoPanel(new CicloRepo(db, u), new CorredorRepo(db, u), new RegistroRepo(db, u), this::estado,
                 irAPlan), "Progreso");
-        centro.add(new MacrocicloPanel(new CicloRepo(db, 1), this::estado, irAPlan), "Macrociclo");
-        centro.add(new CorredorPanel(new CorredorRepo(db, 1), this::estado), "Corredor");
-        centro.add(new CalzadoPanel(new com.running.service.datos.ZapatillaRepo(db, 1),
+        centro.add(new MacrocicloPanel(new CicloRepo(db, u), this::estado, irAPlan), "Macrociclo");
+        centro.add(new CorredorPanel(new CorredorRepo(db, u), this::estado), "Corredor");
+        centro.add(new CalzadoPanel(new com.running.service.datos.ZapatillaRepo(db, u),
                 new com.running.service.fotos.BuscadorFotos(), plan::reenviarPlanAlPanel, this::estado), "Calzado");
         centro.add(new PlantillasPanel(new TablasRepo(db), this::estado), "Plantillas");
 
@@ -75,7 +78,8 @@ final class Contenido extends JPanel {
             barra.setAviso(TextosProgreso.avisoPanel(c.activo(), c.pendientes()));
         });
         aviso.setInitialDelay(0);
-        aviso.start();
+        if (usaPanel) aviso.start();
+        else barra.setAviso("Panel: solo el primer perfil");
 
         JPanel derecha = new JPanel(new BorderLayout());
         derecha.add(barra, BorderLayout.NORTH);
