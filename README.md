@@ -75,6 +75,17 @@ flowchart LR
     R --> P[Plan: larga y pares de semanas con 2-3 días]
 ```
 
+## Perfiles
+
+Si corren varias personas con la misma PC, cada una tiene su perfil. Al abrir el programa: con un solo perfil entra directo; con varios aparece la lista y **+ Nuevo perfil…** (el nuevo arranca sin datos ni plan). El menú **Perfil → Cambiar de perfil…** vuelve a la lista y **Renombrar perfil…** cambia el nombre. El título de la ventana dice «ZANCADEITOR — <nombre>».
+
+- **Es de cada perfil:** los datos del corredor, las marcas, los ciclos y planes, las salidas hechas, las anotaciones y el calzado.
+- **Es compartido:** la plantilla y sus tablas.
+- **Panel:** solo lo usa el primer perfil. Los demás exportan **Plan al celular** como archivo e importan el registro del celular desde un archivo (**Traer del celular** lo avisa).
+- **Registros cruzados:** un registro de otro perfil no se importa y el aviso dice de qué perfil es. Las salidas que ya están en otro perfil no se pisan.
+- **Primera vez:** los datos que ya tenías pasan a ser el perfil «Franco», y antes se guarda una copia `running.db.antes-de-perfiles-<fecha>` al lado de `running.db`.
+- Los perfiles se pueden renombrar, no borrar.
+
 ## Requisitos
 
 - OpenJDK 21 y Maven 3.9.
@@ -96,7 +107,7 @@ mvn test                  # solo los tests
 
 ## Dónde guarda los datos
 
-En `$XDG_DATA_HOME/running/` o, si no está definida, en `~/.local/share/running/`. La base es `running.db`.
+En `$XDG_DATA_HOME/running/` o, si no está definida, en `~/.local/share/running/`. La base es `running.db`, con los datos de todos los perfiles (ver [Perfiles](#perfiles)).
 
 Al abrir por primera vez una base del motor viejo (zonas de FC y ciclo automático), el programa la copia a `running.db.antes-ritmo` y después borra los ciclos viejos y las plantillas editadas. Las salidas hechas y las marcas se conservan.
 
