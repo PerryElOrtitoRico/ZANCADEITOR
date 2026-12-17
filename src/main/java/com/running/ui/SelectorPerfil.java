@@ -35,6 +35,6 @@ final class SelectorPerfil {
     private static Usuario crear(UsuarioRepo repo, String mensaje) throws SQLException {
         String nombre = JOptionPane.showInputDialog(null, mensaje, "Nuevo perfil", JOptionPane.QUESTION_MESSAGE);
         if (nombre == null || nombre.isBlank()) return null;
-        return repo.crear(nombre.trim());
+        return repo.crear(nombre.strip());
     }
 }
