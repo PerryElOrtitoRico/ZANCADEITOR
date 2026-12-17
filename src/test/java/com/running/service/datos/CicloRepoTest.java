@@ -24,11 +24,11 @@ class CicloRepoTest {
     void ciclo_idaYVuelta(@TempDir Path dir) throws Exception {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             assertEquals(7, repo.guardar(plan));
         }
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             assertEquals(plan, repo.cargar(7).orElseThrow());
             List<CicloRepo.Resumen> lista = repo.listar();
             assertEquals(1, lista.size());
@@ -50,22 +50,22 @@ class CicloRepoTest {
         }
         PlanGenerado plan = new PlanGenerado(base.parametros(), semanas, base.avisos());
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
+            new CicloRepo(db, 1).guardar(plan);
         }
         try (Database db = DatosPrueba.abrir(dir)) {
-            assertEquals(plan, new CicloRepo(db).cargar(7).orElseThrow());
+            assertEquals(plan, new CicloRepo(db, 1).cargar(7).orElseThrow());
             // una base de antes de la columna lee SUBIDA
             db.conexion().createStatement().execute("ALTER TABLE semana DROP COLUMN tipo");
         }
         try (Database db = DatosPrueba.abrir(dir)) {
-            assertEquals(TipoSemana.SUBIDA, new CicloRepo(db).cargar(7).orElseThrow().semanas().get(2).tipo());
+            assertEquals(TipoSemana.SUBIDA, new CicloRepo(db, 1).cargar(7).orElseThrow().semanas().get(2).tipo());
         }
     }
 
     @Test
     void siguienteId(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             assertEquals(1, repo.siguienteId());
             repo.guardar(DatosPrueba.plan(7, 1));
             assertEquals(8, repo.siguienteId());
@@ -75,7 +75,7 @@ class CicloRepoTest {
     @Test
     void siguienteId_noReutilizaBorrados(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(DatosPrueba.plan(7, 1));
             repo.borrar(7);
             assertEquals(8, repo.siguienteId());
@@ -88,7 +88,7 @@ class CicloRepoTest {
     @Test
     void avisosNulos_noRompen(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(DatosPrueba.plan(7, 1));
             try (var st = db.conexion().createStatement()) {
                 st.executeUpdate("UPDATE ciclo SET avisos_json = 'null'");
@@ -103,7 +103,7 @@ class CicloRepoTest {
         PlanGenerado segundo = DatosPrueba.plan(7, 2);
         assertNotEquals(primero, segundo);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(primero);
             repo.guardar(segundo);
             assertEquals(segundo, repo.cargar(7).orElseThrow());
@@ -120,7 +120,7 @@ class CicloRepoTest {
                 com.running.model.PerfilVelocidad.SPEEDSTER);
         SesionGenerada editada = new SesionGenerada(original.id(), original.dia(), nueva);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(plan);
             repo.guardarEdicion(7, editada);
             PlanGenerado leido = repo.cargar(7).orElseThrow();
@@ -149,7 +149,7 @@ class CicloRepoTest {
                 com.running.model.PerfilVelocidad.SPEEDSTER);
         SesionGenerada editada = new SesionGenerada(original.id(), original.dia(), nueva);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(plan);
             assertFalse(repo.ajusteDecidido(7, 2));
             // Dejar igual: queda decidida sin tocar las salidas
@@ -181,7 +181,7 @@ class CicloRepoTest {
     @Test
     void borrar(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(DatosPrueba.plan(7, 1));
             repo.guardar(DatosPrueba.plan(8, 1));
             repo.borrar(7);
@@ -207,7 +207,7 @@ class CicloRepoTest {
                 com.running.service.calculo.Tablas.originales(), com.running.service.ritmos.RitmosPrueba.ejemplo(),
                 com.running.model.PerfilVelocidad.SPEEDSTER);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
             repo.guardar(plan);
             repo.guardarEdicion(7, nueva);
 
@@ -224,8 +224,8 @@ class CicloRepoTest {
     void regenerarConOtrasFechas_conservaTodasLasSalidasHechas(@TempDir Path dir) throws Exception {
         PlanGenerado viejo = DatosPrueba.plan(7, 1);
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo repo = new CicloRepo(db);
-            RegistroRepo registro = new RegistroRepo(db);
+            CicloRepo repo = new CicloRepo(db, 1);
+            RegistroRepo registro = new RegistroRepo(db, 1);
             repo.guardar(viejo);
             String idViejo = viejo.semanas().get(0).sesiones().get(0).id();
             registro.importar(DatosPrueba.registro(

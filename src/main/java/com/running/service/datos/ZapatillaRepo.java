@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -20,16 +19,19 @@ import java.util.UUID;
 public final class ZapatillaRepo {
 
     private final Database db;
+    private final long usuario;
 
-    public ZapatillaRepo(Database db) {
+    public ZapatillaRepo(Database db, long usuario) {
         this.db = db;
+        this.usuario = usuario;
     }
 
     public List<Zapatilla> listar() throws SQLException {
         List<Zapatilla> lista = new ArrayList<>();
-        try (Statement st = db.conexion().createStatement();
-                ResultSet rs = st.executeQuery("SELECT id, marca, modelo, usos, km_maximos, km_previos"
-                        + " FROM zapatilla ORDER BY marca, modelo, id")) {
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT id, marca, modelo, usos, km_maximos, km_previos"
+                + " FROM zapatilla WHERE usuario_id = ? ORDER BY marca, modelo, id")) {
+            ps.setLong(1, usuario);
+            ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 List<UsoZapatilla> usos = rs.getString(4).isEmpty() ? List.of()
                         : Arrays.stream(rs.getString(4).split(",")).map(UsoZapatilla::valueOf).toList();
@@ -50,13 +52,14 @@ public final class ZapatillaRepo {
         Zapatilla g = new Zapatilla(z.id() == null ? UUID.randomUUID().toString() : z.id(), z.marca().strip(),
                 z.modelo().strip(), List.copyOf(z.usos()), z.kmMaximos(), z.kmPrevios());
         try (PreparedStatement ps = db.conexion().prepareStatement("INSERT OR REPLACE INTO zapatilla (id, marca, modelo,"
-                + " usos, km_maximos, km_previos) VALUES (?, ?, ?, ?, ?, ?)")) {
+                + " usos, km_maximos, km_previos, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, g.id());
             ps.setString(2, g.marca());
             ps.setString(3, g.modelo());
             ps.setString(4, String.join(",", g.usos().stream().map(UsoZapatilla::name).toList()));
             ps.setDouble(5, g.kmMaximos());
             ps.setDouble(6, g.kmPrevios());
+            ps.setLong(7, usuario);
             ps.executeUpdate();
         }
         return g;
@@ -64,18 +67,21 @@ public final class ZapatillaRepo {
 
     /** Borra la zapatilla; las salidas conservan su id y dejan de coincidir. */
     public void borrar(String id) throws SQLException {
-        try (PreparedStatement ps = db.conexion().prepareStatement("DELETE FROM zapatilla WHERE id = ?")) {
+        try (PreparedStatement ps = db.conexion().prepareStatement("DELETE FROM zapatilla WHERE id = ? AND usuario_id = ?")) {
             ps.setString(1, id);
+            ps.setLong(2, usuario);
             ps.executeUpdate();
         }
     }
 
-    /** Por zapatilla: km previos más los de las salidas importadas que la usaron. */
+    /** Por zapatilla: km previos más los de las salidas importadas del mismo perfil que la usaron. */
     public Map<String, Double> kmHechos() throws SQLException {
         Map<String, Double> km = new LinkedHashMap<>();
-        try (Statement st = db.conexion().createStatement();
-                ResultSet rs = st.executeQuery("SELECT z.id, z.km_previos + COALESCE(SUM(s.metros), 0) / 1000.0"
-                        + " FROM zapatilla z LEFT JOIN salida_hecha s ON s.zapatilla_id = z.id GROUP BY z.id")) {
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT z.id, z.km_previos + COALESCE(SUM(s.metros), 0) / 1000.0"
+                + " FROM zapatilla z LEFT JOIN salida_hecha s ON s.zapatilla_id = z.id AND s.usuario_id = z.usuario_id"
+                + " WHERE z.usuario_id = ? GROUP BY z.id")) {
+            ps.setLong(1, usuario);
+            ResultSet rs = ps.executeQuery();
             while (rs.next()) km.put(rs.getString(1), rs.getDouble(2));
         }
         return km;
@@ -91,9 +97,11 @@ public final class ZapatillaRepo {
     /** Los ids de las salidas que suma {@link #kmHechos()} (las que usaron una zapatilla que existe), de cualquier ciclo. */
     public List<String> idsContados() throws SQLException {
         List<String> ids = new ArrayList<>();
-        try (Statement st = db.conexion().createStatement();
-                ResultSet rs = st.executeQuery("SELECT id FROM salida_hecha"
-                        + " WHERE zapatilla_id IN (SELECT id FROM zapatilla) ORDER BY id")) {
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT id FROM salida_hecha WHERE usuario_id = ?"
+                + " AND zapatilla_id IN (SELECT id FROM zapatilla WHERE usuario_id = ?) ORDER BY id")) {
+            ps.setLong(1, usuario);
+            ps.setLong(2, usuario);
+            ResultSet rs = ps.executeQuery();
             while (rs.next()) ids.add(rs.getString(1));
         }
         return List.copyOf(ids);

@@ -46,7 +46,7 @@ class IntercambioArchivosTest {
     @Test
     void importarRegistro_ejemplo(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             IntercambioArchivos.Importacion r = IntercambioArchivos.importarRegistro(EJEMPLO, repo);
 
             assertEquals(2, r.total());
@@ -88,12 +88,12 @@ class IntercambioArchivosTest {
     @Test
     void importarRegistro_cuentaLasOmitidasDeOtroCiclo(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo ciclos = new CicloRepo(db);
+            CicloRepo ciclos = new CicloRepo(db, 1);
             PlanGenerado a = DatosPrueba.plan(7, 1);
             PlanGenerado b = DatosPrueba.plan(8, 1);
             ciclos.guardar(a);
             ciclos.guardar(b);
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             String idA = a.semanas().get(0).sesiones().get(0).id();
             String idB = b.semanas().get(0).sesiones().get(0).id();
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("x", idA, "2026-11-03", 1800)));
@@ -113,7 +113,7 @@ class IntercambioArchivosTest {
     @Test
     void importarRegistro_archivoInvalido_noCambiaNada(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             Path basura = dir.resolve("basura.json");
             Files.writeString(basura, "esto no es json");
             assertThrows(IllegalArgumentException.class, () -> IntercambioArchivos.importarRegistro(basura, repo));
@@ -130,7 +130,7 @@ class IntercambioArchivosTest {
     @Test
     void importarRegistro_fechaInvalida_noImportaNinguna(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             Path archivo = dir.resolve("reg.json");
             Files.writeString(archivo, JsonRunning.aJson(DatosPrueba.registro(
                     DatosPrueba.salida("ok", null, "2026-11-03", 1800),
@@ -145,7 +145,7 @@ class IntercambioArchivosTest {
     @Test
     void importarDeTextos_importaLosNuevos_yBajaLosViejosYLosRotos(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             var salida = DatosPrueba.salida("a", null, "2026-11-03", 1800);
             var nuevo = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO,
                     com.running.registro.RegistroArchivo.VERSION, java.util.List.of(salida), java.util.List.of(), 7L,

@@ -17,7 +17,7 @@ class CorredorRepoTest {
     @Test
     void vacioAlPrincipio(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            Corredor c = new CorredorRepo(db).cargar();
+            Corredor c = new CorredorRepo(db, 1).cargar();
             assertEquals(0, c.fcu());
             assertNull(c.ritmos());
             assertEquals(PerfilVelocidad.SPEEDSTER, c.perfil());
@@ -29,10 +29,10 @@ class CorredorRepoTest {
     void idaYVuelta(@TempDir Path dir) throws Exception {
         Corredor c = new Corredor(172, RitmosPrueba.ejemplo(), PerfilVelocidad.ENDURANCE_MONSTER, Map.of(5.0, 1500, 21.1, 340));
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CorredorRepo(db).guardar(c);
+            new CorredorRepo(db, 1).guardar(c);
         }
         try (Database db = DatosPrueba.abrir(dir)) {
-            CorredorRepo repo = new CorredorRepo(db);
+            CorredorRepo repo = new CorredorRepo(db, 1);
             assertEquals(c, repo.cargar());
             // Guardar de nuevo reemplaza las marcas en vez de acumularlas
             Corredor otro = new Corredor(0, null, PerfilVelocidad.SPEEDSTER, Map.of(10.0, 3000));

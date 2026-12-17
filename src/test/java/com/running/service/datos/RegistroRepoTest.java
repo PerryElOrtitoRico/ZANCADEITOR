@@ -25,8 +25,8 @@ class RegistroRepoTest {
         String idPlan = idPrimeraSesion(plan);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("a", idPlan, fecha, 1800),
                     DatosPrueba.salida("b", null, fecha, 1200)));
             assertEquals(2, repo.listar(7).size());
@@ -46,10 +46,10 @@ class RegistroRepoTest {
         String idOtro = idPrimeraSesion(otro);
         String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo ciclos = new CicloRepo(db);
+            CicloRepo ciclos = new CicloRepo(db, 1);
             ciclos.guardar(uno);
             ciclos.guardar(otro);
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("a", idUno, fecha, 1800)));
             // Un archivo del otro ciclo no borra lo del primero, ni reemplaza una salida que ya es del primero
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("b", idOtro, fecha, 1500),
@@ -65,8 +65,8 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo ciclos = new CicloRepo(db);
-            RegistroRepo registro = new RegistroRepo(db);
+            CicloRepo ciclos = new CicloRepo(db, 1);
+            RegistroRepo registro = new RegistroRepo(db, 1);
             ciclos.guardar(plan);
             registro.importar(DatosPrueba.registro(DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800)));
             ciclos.borrar(7);
@@ -85,9 +85,9 @@ class RegistroRepoTest {
         PlanGenerado otro = DatosPrueba.plan(8, 1);
         String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(uno);
-            new CicloRepo(db).guardar(otro);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(uno);
+            new CicloRepo(db, 1).guardar(otro);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             assertEquals(0, repo.importar(DatosPrueba.registro(
                     DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800))).omitidas());
             assertEquals(1, repo.importar(DatosPrueba.registro(
@@ -101,8 +101,8 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo ciclos = new CicloRepo(db);
-            RegistroRepo registro = new RegistroRepo(db);
+            CicloRepo ciclos = new CicloRepo(db, 1);
+            RegistroRepo registro = new RegistroRepo(db, 1);
             ciclos.guardar(plan);
             registro.importar(DatosPrueba.registro(
                     DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800),
@@ -120,8 +120,8 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("a", idPrimeraSesion(plan), fecha, 1800),
                     DatosPrueba.salida("b", null, fecha, 1200)));
             assertEquals(2, repo.listar(7).size());
@@ -149,9 +149,9 @@ class RegistroRepoTest {
         PlanGenerado uno = DatosPrueba.plan(7, 1);
         String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            CicloRepo ciclos = new CicloRepo(db);
+            CicloRepo ciclos = new CicloRepo(db, 1);
             ciclos.guardar(uno);
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("x", null, fecha, 1200)));
             // Aparece un ciclo más nuevo que cubre la misma fecha: por fecha le tocaría el 8, pero ya es del 7
             ciclos.guardar(DatosPrueba.plan(8, 1));
@@ -170,8 +170,8 @@ class RegistroRepoTest {
         PlanGenerado uno = DatosPrueba.plan(7, 1);
         String fecha = uno.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(uno);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(uno);
+            RegistroRepo repo = new RegistroRepo(db, 1);
 
             RegistroRepo.Resultado r = repo.importar(DatosPrueba.registro(
                     DatosPrueba.salida("a", idPrimeraSesion(uno), fecha, 1800),
@@ -189,8 +189,8 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String idPlan = idPrimeraSesion(plan);
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             RegistroArchivo r = new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
                     List.of(new AnotacionSesion(idPlan, 5, 3, "con viento")));
             repo.importar(r);
@@ -212,8 +212,8 @@ class RegistroRepoTest {
         }
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(),
                     List.of(new AnotacionSesion(idPrimeraSesion(plan), 4, 4, null))));
             assertEquals(1, repo.listarAnotaciones(7).size());
@@ -223,7 +223,7 @@ class RegistroRepoTest {
     @Test
     void notaUnRegistroMasViejoQueElImportado(@TempDir Path dir) throws Exception {
         try (Database db = DatosPrueba.abrir(dir)) {
-            RegistroRepo repo = new RegistroRepo(db);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             var salida = DatosPrueba.salida("a", null, "2026-11-02", 1800);
             var b = new com.running.registro.RegistroArchivo(com.running.registro.RegistroArchivo.FORMATO, 1,
                     java.util.List.of(salida), java.util.List.of(), 5L, "2026-11-05T10:00:00");
@@ -253,8 +253,8 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(new SalidaRegistro("act:x", null, fecha + "T20:51:02", 2276, 6043, null,
                     null, null, null, null, "tcx", "x", null, detalle), DatosPrueba.salida("m", null, fecha, 1800)));
             List<SalidaRegistro> salidas = repo.listar(7);
@@ -275,7 +275,7 @@ class RegistroRepoTest {
         }
         try (Database db = DatosPrueba.abrir(dir)) {
             PlanGenerado plan = DatosPrueba.plan(7, 1);
-            new CicloRepo(db).guardar(plan);
+            new CicloRepo(db, 1).guardar(plan);
             try (java.sql.ResultSet rs = db.conexion().createStatement().executeQuery("SELECT id, detalle FROM salida_hecha")) {
                 assertTrue(rs.next());
                 assertEquals("v", rs.getString(1));
@@ -290,8 +290,8 @@ class RegistroRepoTest {
         String idPlan = idPrimeraSesion(plan);
         java.time.LocalDate lunes = plan.semanas().get(0).semana().lunes();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(DatosPrueba.salida("con", idPlan, lunes.toString(), 1800),
                     DatosPrueba.salida("extra", null, lunes.plusDays(1).toString(), 1200),
                     DatosPrueba.salida("sinCiclo", null, "2001-01-05", 1200),
@@ -311,8 +311,8 @@ class RegistroRepoTest {
         SalidaRegistro s = new SalidaRegistro("a", null, fecha + "T08:00:00", 1800, 5000, null, null, null, null, null,
                 "celular", null, null, null, "zap-1");
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            RegistroRepo repo = new RegistroRepo(db);
+            new CicloRepo(db, 1).guardar(plan);
+            RegistroRepo repo = new RegistroRepo(db, 1);
             repo.importar(DatosPrueba.registro(s));
             assertEquals("zap-1", repo.listar(7).get(0).idZapatilla());
         }
@@ -323,12 +323,12 @@ class RegistroRepoTest {
         PlanGenerado plan = DatosPrueba.plan(7, 1);
         String fecha = plan.semanas().get(0).semana().lunes().toString();
         try (Database db = DatosPrueba.abrir(dir)) {
-            new CicloRepo(db).guardar(plan);
-            new RegistroRepo(db).importar(DatosPrueba.registro(DatosPrueba.salida("a", null, fecha, 1800)));
+            new CicloRepo(db, 1).guardar(plan);
+            new RegistroRepo(db, 1).importar(DatosPrueba.registro(DatosPrueba.salida("a", null, fecha, 1800)));
             db.conexion().createStatement().execute("ALTER TABLE salida_hecha DROP COLUMN zapatilla_id");
         }
         try (Database db = DatosPrueba.abrir(dir)) {
-            assertEquals(null, new RegistroRepo(db).listar(7).get(0).idZapatilla());
+            assertEquals(null, new RegistroRepo(db, 1).listar(7).get(0).idZapatilla());
         }
     }
 }

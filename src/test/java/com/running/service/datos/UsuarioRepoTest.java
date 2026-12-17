@@ -75,7 +75,7 @@ class UsuarioRepoTest {
                 assertEquals(185, rs.getInt(1));
                 assertEquals("ENDURANCE_MONSTER", rs.getString(2));
             }
-            assertEquals(369, new CorredorRepo(db).cargar().marcasManual().get(10.0));
+            assertEquals(369, new CorredorRepo(db, 1).cargar().marcasManual().get(10.0));
         }
         assertEquals(1, copias(dir));
     }

@@ -46,9 +46,23 @@ public final class CicloRepo {
     private static final Pattern ID_SALIDA = Pattern.compile("^c(\\d+)-");
 
     private final Database db;
+    private final long usuario;
 
-    public CicloRepo(Database db) {
+    /** Solo ve y toca los ciclos de ese perfil. */
+    public CicloRepo(Database db, long usuario) {
         this.db = db;
+        this.usuario = usuario;
+    }
+
+    /** Frena si el ciclo existe y es de otro perfil (los ids de ciclo son únicos en toda la base). */
+    private void exigirPropio(Connection c, long cicloId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM ciclo WHERE id = ? AND usuario_id <> ?")) {
+            ps.setLong(1, cicloId);
+            ps.setLong(2, usuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) throw new IllegalArgumentException("El ciclo " + cicloId + " es de otro perfil.");
+            }
+        }
     }
 
     /** Un id que ningún ciclo usa ni usó (los borrados no se reutilizan); sirve para generar un plan nuevo antes de guardarlo. */
@@ -68,10 +82,11 @@ public final class CicloRepo {
     public long guardar(PlanGenerado plan) throws SQLException {
         long id = cicloDe(plan);
         db.transaccion(c -> {
+            exigirPropio(c, id);
             borrarCiclo(c, id);
             Parametros p = plan.parametros();
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO ciclo (id, distancia, carrera, nivel, dias, inicio,"
-                    + " bloques_json, avisos_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                    + " bloques_json, avisos_json, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 ps.setLong(1, id);
                 ps.setString(2, p.distancia().name());
                 ps.setString(3, p.fin().toString()); // columna vieja «carrera»: guarda el fin del plan
@@ -80,6 +95,7 @@ public final class CicloRepo {
                 ps.setString(6, p.inicio().toString());
                 ps.setString(7, GSON.toJson(p.bloques()));
                 ps.setString(8, GSON.toJson(plan.avisos()));
+                ps.setLong(9, usuario);
                 ps.executeUpdate();
             }
             for (SemanaPlan s : plan.semanas()) {
@@ -101,6 +117,7 @@ public final class CicloRepo {
      */
     public void guardarEdicion(long cicloId, SesionGenerada sesion) throws SQLException {
         db.transaccion(c -> {
+            exigirPropio(c, cicloId);
             editar(c, cicloId, sesion);
             return null;
         });
@@ -109,9 +126,11 @@ public final class CicloRepo {
     /** true si para esa semana del ciclo ya se aplicó o se dejó igual un ajuste de volumen. */
     public boolean ajusteDecidido(long cicloId, int semana) throws SQLException {
         return db.transaccion(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM ajuste_semana WHERE ciclo_id = ? AND semana = ?")) {
+            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM ajuste_semana WHERE ciclo_id = ? AND semana = ?"
+                    + " AND ciclo_id IN (SELECT id FROM ciclo WHERE usuario_id = ?)")) {
                 ps.setLong(1, cicloId);
                 ps.setInt(2, semana);
+                ps.setLong(3, usuario);
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next();
                 }
@@ -126,6 +145,7 @@ public final class CicloRepo {
     public void guardarAjuste(long cicloId, int semana, boolean aplicado, List<SesionGenerada> cambios)
             throws SQLException {
         db.transaccion(c -> {
+            exigirPropio(c, cicloId);
             if (aplicado) {
                 for (SesionGenerada s : cambios) editar(c, cicloId, s);
             }
@@ -186,8 +206,9 @@ public final class CicloRepo {
         Parametros parametros;
         List<String> avisos;
         try (PreparedStatement ps = c.prepareStatement("SELECT distancia, carrera, nivel, dias, inicio, bloques_json,"
-                + " avisos_json FROM ciclo WHERE id = ?")) {
+                + " avisos_json FROM ciclo WHERE id = ? AND usuario_id = ?")) {
             ps.setLong(1, cicloId);
+            ps.setLong(2, usuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return Optional.empty();
                 List<BloquePrograma> bloques = GSON.fromJson(rs.getString(6), LISTA_BLOQUES);
@@ -214,9 +235,10 @@ public final class CicloRepo {
 
     public List<Resumen> listar() throws SQLException {
         List<Resumen> lista = new ArrayList<>();
-        try (Statement st = db.conexion().createStatement();
-             ResultSet rs = st.executeQuery("SELECT c.id, c.distancia, c.inicio,"
-                     + " (SELECT COUNT(*) FROM semana s WHERE s.ciclo_id = c.id) FROM ciclo c ORDER BY c.id")) {
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT c.id, c.distancia, c.inicio,"
+                + " (SELECT COUNT(*) FROM semana s WHERE s.ciclo_id = c.id) FROM ciclo c WHERE c.usuario_id = ? ORDER BY c.id")) {
+            ps.setLong(1, usuario);
+            ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 lista.add(new Resumen(rs.getLong(1), Distancia.valueOf(rs.getString(2)),
                         LocalDate.parse(rs.getString(3)), rs.getInt(4)));
@@ -228,6 +250,7 @@ public final class CicloRepo {
     /** Borra el ciclo y su plan. Lo hecho se conserva. */
     public void borrar(long cicloId) throws SQLException {
         db.transaccion(c -> {
+            exigirPropio(c, cicloId);
             borrarCiclo(c, cicloId);
             // Lo hecho se conserva, pero ya no pertenece a ningún ciclo
             try (PreparedStatement ps = c.prepareStatement("UPDATE salida_hecha SET ciclo_id = NULL WHERE ciclo_id = ?")) {

@@ -43,16 +43,17 @@ final class Contenido extends JPanel {
                 .seccion("Calzado", Glifo.REGISTRO, verde)
                 .seccion("Plantillas", Glifo.LIBRO, verde);
         Runnable irAPlan = () -> lateral.elegir("Plan");
-        PlanPanel plan = new PlanPanel(new CicloRepo(db), new CorredorRepo(db), new TablasRepo(db),
-                new RegistroRepo(db), new com.running.service.datos.ZapatillaRepo(db), panel, this::estado);
+        // Por ahora siempre el primer perfil (1); elegir otro llega con la pantalla de perfiles
+        PlanPanel plan = new PlanPanel(new CicloRepo(db, 1), new CorredorRepo(db, 1), new TablasRepo(db),
+                new RegistroRepo(db, 1), new com.running.service.datos.ZapatillaRepo(db, 1), panel, this::estado);
         CardLayout cartas = new CardLayout();
         JPanel centro = new JPanel(cartas);
         centro.add(plan, "Plan");
-        centro.add(new ProgresoPanel(new CicloRepo(db), new CorredorRepo(db), new RegistroRepo(db), this::estado,
+        centro.add(new ProgresoPanel(new CicloRepo(db, 1), new CorredorRepo(db, 1), new RegistroRepo(db, 1), this::estado,
                 irAPlan), "Progreso");
-        centro.add(new MacrocicloPanel(new CicloRepo(db), this::estado, irAPlan), "Macrociclo");
-        centro.add(new CorredorPanel(new CorredorRepo(db), this::estado), "Corredor");
-        centro.add(new CalzadoPanel(new com.running.service.datos.ZapatillaRepo(db),
+        centro.add(new MacrocicloPanel(new CicloRepo(db, 1), this::estado, irAPlan), "Macrociclo");
+        centro.add(new CorredorPanel(new CorredorRepo(db, 1), this::estado), "Corredor");
+        centro.add(new CalzadoPanel(new com.running.service.datos.ZapatillaRepo(db, 1),
                 new com.running.service.fotos.BuscadorFotos(), plan::reenviarPlanAlPanel, this::estado), "Calzado");
         centro.add(new PlantillasPanel(new TablasRepo(db), this::estado), "Plantillas");
 

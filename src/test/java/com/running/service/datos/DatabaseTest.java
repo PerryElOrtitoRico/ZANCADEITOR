@@ -73,7 +73,7 @@ class DatabaseTest {
                     () -> new TablasRepo(db).cargar());
             assertTrue(t.getMessage().contains("dañadas"), t.getMessage());
             IllegalStateException c = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
-                    () -> new CorredorRepo(db).cargar());
+                    () -> new CorredorRepo(db, 1).cargar());
             assertTrue(c.getMessage().contains("dañados"), c.getMessage());
             // Restaurar arregla las tablas
             assertEquals(com.running.service.calculo.Tablas.originales(), new TablasRepo(db).restaurar());

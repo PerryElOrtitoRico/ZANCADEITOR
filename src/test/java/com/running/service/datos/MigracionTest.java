@@ -75,7 +75,7 @@ class MigracionTest {
             assertEquals(3, contar(db, "SELECT COUNT(*) FROM salida_hecha WHERE ciclo_id IS NULL AND id_plan IS NULL"));
             assertEquals(2, contar(db, "SELECT COUNT(*) FROM marca"));
             assertEquals(2, contar(db, "PRAGMA user_version"));
-            Corredor corredor = new CorredorRepo(db).cargar();
+            Corredor corredor = new CorredorRepo(db, 1).cargar();
             assertEquals(172, corredor.fcu());
             assertNull(corredor.ritmos());
             assertEquals(PerfilVelocidad.SPEEDSTER, corredor.perfil());
@@ -116,7 +116,7 @@ class MigracionTest {
         Path archivo = dir.resolve("running.db");
         baseVieja(archivo);
         try (Database db = Database.abrir(archivo)) {
-            assertEquals(2, new CicloRepo(db).siguienteId());
+            assertEquals(2, new CicloRepo(db, 1).siguienteId());
         }
     }
 }

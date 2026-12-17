@@ -130,6 +130,10 @@ public final class Database implements AutoCloseable {
                 agregarColumna(st, "salida_hecha", "detalle", "TEXT");
                 agregarColumna(st, "salida_hecha", "zapatilla_id", "TEXT");
                 agregarColumna(st, "semana", "tipo", "TEXT NOT NULL DEFAULT 'SUBIDA'");
+                // Siempre, no solo al migrar: una tabla recreada por ESQUEMA nace sin la columna
+                for (String tabla : new String[]{"ciclo", "salida_hecha", "anotacion_sesion", "zapatilla"}) {
+                    agregarColumna(st, tabla, "usuario_id", "INTEGER NOT NULL DEFAULT 1");
+                }
                 if (migrarPerfiles) aPerfiles(st);
                 if (ultimoCiclo > 0) {
                     st.execute("DELETE FROM sqlite_sequence WHERE name = 'ciclo'");
@@ -154,9 +158,6 @@ public final class Database implements AutoCloseable {
      * {@code marca} se reconstruyen porque cambian de clave. Corre dentro de la transacción de {@link #preparar}.
      */
     private static void aPerfiles(Statement st) throws SQLException {
-        for (String tabla : new String[]{"ciclo", "salida_hecha", "anotacion_sesion", "zapatilla"}) {
-            agregarColumna(st, tabla, "usuario_id", "INTEGER NOT NULL DEFAULT 1");
-        }
         if (!Migracion.existeColumna(st, "perfil", "usuario_id")) {
             st.execute("ALTER TABLE perfil RENAME TO perfil_viejo");
             st.execute(PERFIL);
