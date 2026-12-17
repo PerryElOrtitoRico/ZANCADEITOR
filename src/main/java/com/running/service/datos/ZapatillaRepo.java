@@ -51,6 +51,11 @@ public final class ZapatillaRepo {
         if (!(z.kmPrevios() >= 0)) throw new IllegalArgumentException("Los km previos no pueden ser negativos.");
         Zapatilla g = new Zapatilla(z.id() == null ? UUID.randomUUID().toString() : z.id(), z.marca().strip(),
                 z.modelo().strip(), List.copyOf(z.usos()), z.kmMaximos(), z.kmPrevios());
+        try (PreparedStatement ps = db.conexion().prepareStatement("SELECT 1 FROM zapatilla WHERE id = ? AND usuario_id <> ?")) {
+            ps.setString(1, g.id());
+            ps.setLong(2, usuario);
+            if (ps.executeQuery().next()) throw new IllegalArgumentException("La zapatilla es de otro perfil.");
+        }
         try (PreparedStatement ps = db.conexion().prepareStatement("INSERT OR REPLACE INTO zapatilla (id, marca, modelo,"
                 + " usos, km_maximos, km_previos, usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, g.id());

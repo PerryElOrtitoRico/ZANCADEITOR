@@ -156,4 +156,62 @@ class PerfilesTest {
             assertEquals(List.of(), new RegistroRepo(db, 1).listar(7));
         }
     }
+
+    private static RegistroArchivo registroDelCiclo(long cicloId, SalidaRegistro salida) {
+        return new RegistroArchivo(RegistroArchivo.FORMATO, RegistroArchivo.VERSION, List.of(salida), List.of(), cicloId,
+                "2026-12-01T10:00:00");
+    }
+
+    @Test
+    void registroYaImportadoEnOtroPerfilNoSeDaPorImportado(@TempDir Path dir) throws Exception {
+        PlanGenerado plan = DatosPrueba.plan(7, 1);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            long ana = new UsuarioRepo(db).crear("Ana").id();
+            new CicloRepo(db, ana).guardar(plan);
+            RegistroArchivo registro = registroDelCiclo(7, DatosPrueba.salida("a", idPrimeraSesion(plan), lunes(plan), 1800));
+            new RegistroRepo(db, ana).importar(registro);
+            RegistroRepo franco = new RegistroRepo(db, 1);
+            assertTrue(new RegistroRepo(db, ana).yaImportado(registro));
+            assertEquals(false, franco.yaImportado(registro));
+            assertEquals(false, franco.esMasViejoQueElImportado(registro));
+            assertThrows(RegistroDeOtroPerfilException.class, () -> franco.importar(registro));
+        }
+    }
+
+    @Test
+    void traerDelCelularSigueDespuesDeUnRegistroAjeno(@TempDir Path dir) throws Exception {
+        PlanGenerado deAna = DatosPrueba.plan(7, 1);
+        PlanGenerado deFranco = DatosPrueba.plan(8, 1);
+        try (Database db = DatosPrueba.abrir(dir)) {
+            long ana = new UsuarioRepo(db).crear("Ana").id();
+            new CicloRepo(db, ana).guardar(deAna);
+            new CicloRepo(db, 1).guardar(deFranco);
+            var textos = new java.util.LinkedHashMap<String, String>();
+            textos.put("ajeno", com.running.registro.JsonRunning.aJson(
+                    registroDelCiclo(7, DatosPrueba.salida("a", idPrimeraSesion(deAna), lunes(deAna), 1800))));
+            textos.put("propio", com.running.registro.JsonRunning.aJson(
+                    registroDelCiclo(8, DatosPrueba.salida("b", idPrimeraSesion(deFranco), lunes(deFranco), 1800))));
+            var res = IntercambioArchivos.importarDeTextos(textos, new RegistroRepo(db, 1));
+            assertEquals("Este registro es del perfil Ana: abrilo desde ese perfil", res.get(0).omitido());
+            assertEquals(1, res.get(1).importacion().total());
+            assertEquals(List.of("b"), new RegistroRepo(db, 1).listar(8).stream().map(SalidaRegistro::id).toList());
+        }
+    }
+
+    @Test
+    void mensajeCuentaLasDeOtroPerfil() {
+        assertEquals("Se importó 1 salida. 2 salidas son de otro perfil y no se importaron.",
+                new IntercambioArchivos.Importacion(3, 0, 0, 0, new java.util.TreeMap<>(), null, 2).mensaje());
+    }
+
+    @Test
+    void zapatillaDeOtroPerfilNoSeToma(@TempDir Path dir) throws Exception {
+        try (Database db = DatosPrueba.abrir(dir)) {
+            long ana = new UsuarioRepo(db).crear("Ana").id();
+            Zapatilla z = new ZapatillaRepo(db, 1).guardar(new Zapatilla(null, "Nike", "Pegasus",
+                    List.of(UsoZapatilla.BASE), 700, 0));
+            assertThrows(IllegalArgumentException.class, () -> new ZapatillaRepo(db, ana).guardar(z));
+            assertEquals(List.of(z), new ZapatillaRepo(db, 1).listar());
+        }
+    }
 }

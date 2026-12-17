@@ -29,10 +29,15 @@ public final class IntercambioArchivos {
     /**
      * Resultado de importar: las salidas que traía el archivo, cuántas se omitieron por ser de otro ciclo, cuántas
      * venían borradas, cuántas quedaron sin ciclo y cuántas se guardaron en cada ciclo. {@code registro} es el
-     * archivo leído (null si no se lo guardó).
+     * archivo leído (null si no se lo guardó) y {@code deOtroPerfil} las que ya eran de otro perfil y no se tocaron.
      */
     public record Importacion(int total, int omitidas, int borradas, int sinCiclo, SortedMap<Long, Integer> porCiclo,
-                              RegistroArchivo registro) {
+                              RegistroArchivo registro, int deOtroPerfil) {
+        public Importacion(int total, int omitidas, int borradas, int sinCiclo, SortedMap<Long, Integer> porCiclo,
+                           RegistroArchivo registro) {
+            this(total, omitidas, borradas, sinCiclo, porCiclo, registro, 0);
+        }
+
         public Importacion(int total, int omitidas, int borradas, RegistroArchivo registro) {
             this(total, omitidas, borradas, 0, new TreeMap<>(), registro);
         }
@@ -43,7 +48,7 @@ public final class IntercambioArchivos {
 
         public String mensaje() {
             if (total == 0) return "El archivo no tiene salidas.";
-            int nuevas = total - omitidas - borradas;
+            int nuevas = total - omitidas - borradas - deOtroPerfil;
             int conCiclo = porCiclo.values().stream().mapToInt(Integer::intValue).sum();
             List<String> frases = new ArrayList<>();
             if (conCiclo > 0) {
@@ -62,6 +67,10 @@ public final class IntercambioArchivos {
             if (omitidas > 0) {
                 frases.add((omitidas == 1 ? "Se omitió 1 salida" : "Se omitieron " + omitidas)
                         + " por ser de otro ciclo.");
+            }
+            if (deOtroPerfil > 0) {
+                frases.add(deOtroPerfil == 1 ? "1 salida es de otro perfil y no se importó."
+                        : deOtroPerfil + " salidas son de otro perfil y no se importaron.");
             }
             return String.join(" ", frases);
         }
@@ -139,7 +148,7 @@ public final class IntercambioArchivos {
 
     /**
      * Importa los registros ya bajados (nombre → JSON). Saltea, sin tocar nada, los que no sirven y los más viejos que el
-     * último importado de su ciclo. Un error de la base corta y se propaga.
+     * último importado de su ciclo, y los de un ciclo de otro perfil. Un error de la base corta y se propaga.
      */
     public static List<Traido> importarDeTextos(java.util.Map<String, String> textos, RegistroRepo repo)
             throws SQLException {
@@ -160,7 +169,12 @@ public final class IntercambioArchivos {
                 res.add(new Traido(e.getKey(), null, "ya estaba importado"));
                 continue;
             }
-            res.add(new Traido(e.getKey(), importarRegistro(registro, repo), null));
+            try {
+                res.add(new Traido(e.getKey(), importarRegistro(registro, repo), null));
+            } catch (RegistroDeOtroPerfilException ex) {
+                // Sin el punto final: la pantalla lo agrega al armar la línea
+                res.add(new Traido(e.getKey(), null, ex.getMessage().replaceFirst("\\.$", "")));
+            }
         }
         return res;
     }
@@ -169,7 +183,7 @@ public final class IntercambioArchivos {
     public static Importacion importarRegistro(RegistroArchivo registro, RegistroRepo repo) throws SQLException {
         RegistroRepo.Resultado r = repo.importar(registro);
         return new Importacion(registro.salidas().size(), r.omitidas(), r.borradas(), r.sinCiclo(), r.porCiclo(),
-                registro);
+                registro, r.deOtroPerfil());
     }
 
     /** Escribe a un temporal y lo reemplaza, así un corte no deja el archivo a medias. */

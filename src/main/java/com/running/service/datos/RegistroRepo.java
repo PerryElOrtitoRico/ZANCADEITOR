@@ -142,8 +142,11 @@ public final class RegistroRepo {
     private Integer compararConElImportado(RegistroArchivo registro) throws SQLException {
         if (registro.cicloId() == null || registro.exportado() == null) return null;
         try (PreparedStatement ps = db.conexion().prepareStatement(
-                "SELECT exportado FROM registro_importado WHERE ciclo_id = ?")) {
+                // Un ciclo de otro perfil no cuenta: así importar llega a avisar de quién es
+                "SELECT exportado FROM registro_importado WHERE ciclo_id = ?"
+                        + " AND ciclo_id NOT IN (SELECT id FROM ciclo WHERE usuario_id <> ?)")) {
             ps.setLong(1, registro.cicloId());
+            ps.setLong(2, usuario);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? registro.exportado().compareTo(rs.getString(1)) : null;
             }
